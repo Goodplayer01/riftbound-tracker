@@ -1,5 +1,5 @@
 {
- "updatedAt": "2026-11-28T12:47:21.120Z",
+ "updatedAt": "2026-11-29T13:02:03.526Z",
  "currency": "EUR",
  "sets": {
   "OGN": "Origins",
@@ -10,7 +10,7 @@
   "LEGACY": "Legacy"
  },
  "cardmarket": {
-  "guideCreatedAt": "2026-11-27T15:50:01+0100",
+  "guideCreatedAt": "2026-11-29T02:47:06+0100",
   "products": [
    {
     "id": 917595,
@@ -23,7 +23,7 @@
     "avg1": null,
     "avg7": null,
     "avg30": null,
-    "trend": 137.23
+    "trend": 138.33
    },
    {
     "id": 917597,
@@ -36,7 +36,7 @@
     "avg1": null,
     "avg7": null,
     "avg30": null,
-    "trend": 4.9
+    "trend": 4.58
    },
    {
     "id": 917598,
@@ -75,7 +75,7 @@
     "avg1": null,
     "avg7": null,
     "avg30": null,
-    "trend": 164.91
+    "trend": 160.59
    },
    {
     "id": 862274,
@@ -244,7 +244,7 @@
     "avg1": null,
     "avg7": null,
     "avg30": null,
-    "trend": 8.36
+    "trend": 8.21
    },
    {
     "id": 862354,
@@ -335,7 +335,7 @@
     "avg1": null,
     "avg7": null,
     "avg30": null,
-    "trend": 29.58
+    "trend": 27.92
    },
    {
     "id": 848215,
@@ -513,11 +513,11 @@
     "category": "Riftbound Display",
     "display": true,
     "lang": "EN",
-    "low": 85,
+    "low": 83.79,
     "avg1": null,
     "avg7": null,
     "avg30": null,
-    "trend": 91.21
+    "trend": 90.44
    },
    {
     "id": 926395,
@@ -552,11 +552,11 @@
     "category": "Riftbound Champion Decks",
     "display": false,
     "lang": "EN",
-    "low": 14,
+    "low": 12,
     "avg1": null,
     "avg7": null,
     "avg30": null,
-    "trend": 16.77
+    "trend": 15.84
    },
    {
     "id": 897512,
@@ -578,11 +578,11 @@
     "category": "Riftbound Display",
     "display": false,
     "lang": "EN",
-    "low": 549.8,
+    "low": 549,
     "avg1": null,
     "avg7": null,
     "avg30": null,
-    "trend": 551.81
+    "trend": 547.48
    },
    {
     "id": 917622,
@@ -595,7 +595,7 @@
     "avg1": null,
     "avg7": null,
     "avg30": null,
-    "trend": 8.68
+    "trend": 7.35
    },
    {
     "id": 897513,
@@ -621,7 +621,7 @@
     "avg1": null,
     "avg7": null,
     "avg30": null,
-    "trend": 30.61
+    "trend": 30.21
    },
    {
     "id": 920168,
@@ -673,7 +673,7 @@
     "avg1": null,
     "avg7": null,
     "avg30": null,
-    "trend": 21.61
+    "trend": 21.49
    },
    {
     "id": 920170,
@@ -712,7 +712,7 @@
     "avg1": null,
     "avg7": null,
     "avg30": null,
-    "trend": 128.89
+    "trend": 129.21
    },
    {
     "id": 864142,
@@ -790,7 +790,7 @@
     "avg1": null,
     "avg7": null,
     "avg30": null,
-    "trend": 6.7
+    "trend": 6.72
    },
    {
     "id": 866424,
@@ -855,7 +855,7 @@
     "avg1": null,
     "avg7": null,
     "avg30": null,
-    "trend": 0.51
+    "trend": 0.17
    },
    {
     "id": 897496,
@@ -881,7 +881,7 @@
     "avg1": null,
     "avg7": null,
     "avg30": null,
-    "trend": 8.57
+    "trend": 8.81
    },
    {
     "id": 871911,
@@ -920,7 +920,7 @@
     "avg1": null,
     "avg7": null,
     "avg30": null,
-    "trend": 63.03
+    "trend": 55.33
    },
    {
     "id": 871910,
@@ -933,7 +933,7 @@
     "avg1": null,
     "avg7": null,
     "avg30": null,
-    "trend": 17.46
+    "trend": 19.54
    },
    {
     "id": 871909,
@@ -946,7 +946,7 @@
     "avg1": null,
     "avg7": null,
     "avg30": null,
-    "trend": 11.97
+    "trend": 12.16
    },
    {
     "id": 872923,
@@ -959,7 +959,7 @@
     "avg1": null,
     "avg7": null,
     "avg30": null,
-    "trend": 138.66
+    "trend": 136.7
    },
    {
     "id": 884445,
@@ -1011,7 +1011,7 @@
     "avg1": null,
     "avg7": null,
     "avg30": null,
-    "trend": 5.73
+    "trend": 5.69
    },
    {
     "id": 884447,
@@ -1063,7 +1063,7 @@
     "avg1": null,
     "avg7": null,
     "avg30": null,
-    "trend": 767.99
+    "trend": 771.63
    },
    {
     "id": 889063,
@@ -1115,7 +1115,7 @@
     "avg1": null,
     "avg7": null,
     "avg30": null,
-    "trend": 3.46
+    "trend": 3.26
    },
    {
     "id": 886613,
@@ -1154,7 +1154,7 @@
     "avg1": null,
     "avg7": null,
     "avg30": null,
-    "trend": 26.61
+    "trend": 25.05
    },
    {
     "id": 906004,
@@ -1180,7 +1180,7 @@
     "avg1": null,
     "avg7": null,
     "avg30": null,
-    "trend": 10.31
+    "trend": 12.84
    },
    {
     "id": 886611,
@@ -1206,7 +1206,7 @@
     "avg1": null,
     "avg7": null,
     "avg30": null,
-    "trend": 28.47
+    "trend": 27.84
    },
    {
     "id": 877275,
@@ -1219,7 +1219,7 @@
     "avg1": null,
     "avg7": null,
     "avg30": null,
-    "trend": 13.04
+    "trend": 12.76
    },
    {
     "id": 888358,
@@ -1228,11 +1228,11 @@
     "category": "Riftbound Display",
     "display": true,
     "lang": "EN",
-    "low": 88.9,
+    "low": 88,
     "avg1": null,
     "avg7": null,
     "avg30": null,
-    "trend": 117.52
+    "trend": 113.17
    },
    {
     "id": 901070,
@@ -1284,7 +1284,7 @@
     "avg1": null,
     "avg7": null,
     "avg30": null,
-    "trend": 125.28
+    "trend": 125.16
    },
    {
     "id": 888357,
@@ -1297,7 +1297,7 @@
     "avg1": null,
     "avg7": null,
     "avg30": null,
-    "trend": 5.65
+    "trend": 5.53
    },
    {
     "id": 901072,
@@ -1345,11 +1345,11 @@
     "category": "Riftbound Display",
     "display": false,
     "lang": "EN",
-    "low": 598,
+    "low": 597,
     "avg1": null,
     "avg7": null,
     "avg30": null,
-    "trend": 696.19
+    "trend": 680.2
    },
    {
     "id": 898171,
@@ -1401,7 +1401,7 @@
     "avg1": null,
     "avg7": null,
     "avg30": null,
-    "trend": 35.65
+    "trend": 35.41
    },
    {
     "id": 914405,
@@ -1436,7 +1436,7 @@
     "category": "RB Set",
     "display": false,
     "lang": "EN",
-    "low": null,
+    "low": 200,
     "avg1": null,
     "avg7": null,
     "avg30": null,
@@ -1479,7 +1479,7 @@
     "avg1": null,
     "avg7": null,
     "avg30": null,
-    "trend": 13.22
+    "trend": 19.21
    },
    {
     "id": 898215,
@@ -1492,7 +1492,7 @@
     "avg1": null,
     "avg7": null,
     "avg30": null,
-    "trend": 6.28
+    "trend": 8.27
    },
    {
     "id": 888360,
@@ -1505,7 +1505,7 @@
     "avg1": null,
     "avg7": null,
     "avg30": null,
-    "trend": 12.48
+    "trend": 12.9
    },
    {
     "id": 917164,
@@ -1518,7 +1518,7 @@
     "avg1": null,
     "avg7": null,
     "avg30": null,
-    "trend": 146.8
+    "trend": 142.31
    },
    {
     "id": 920098,
@@ -1527,11 +1527,11 @@
     "category": "Riftbound Riftbound Box Sets",
     "display": false,
     "lang": "EN",
-    "low": 179.98,
+    "low": 175,
     "avg1": null,
     "avg7": null,
     "avg30": null,
-    "trend": 134.52
+    "trend": 129.73
    },
    {
     "id": 873304,
@@ -1570,7 +1570,7 @@
     "avg1": null,
     "avg7": null,
     "avg30": null,
-    "trend": 31.41
+    "trend": 30.55
    },
    {
     "id": 887718,
@@ -1618,11 +1618,11 @@
     "category": "Riftbound Riftbound Box Sets",
     "display": false,
     "lang": "EN",
-    "low": 69.9,
+    "low": 60,
     "avg1": null,
     "avg7": null,
     "avg30": null,
-    "trend": 114.72
+    "trend": 116.1
    },
    {
     "id": 922931,
@@ -1635,7 +1635,7 @@
     "avg1": null,
     "avg7": null,
     "avg30": null,
-    "trend": 136.77
+    "trend": 135.79
    }
   ]
  },
@@ -1767,12 +1767,6 @@
    "platform": "shopify"
   },
   {
-   "name": "Epic Card Store GmbH ",
-   "url": "https://epic-card-store.de",
-   "city": "Köln",
-   "platform": "woo"
-  },
-  {
    "name": "Geek Haven",
    "url": "https://geek-haven.de",
    "city": "Bonn",
@@ -1849,12 +1843,6 @@
    "url": "https://kartenbasis.de",
    "city": "Oberhausen",
    "platform": "shopify"
-  },
-  {
-   "name": "Kartenstube",
-   "url": "https://www.kartenstube.com",
-   "city": "Pulheim",
-   "platform": "woo"
   },
   {
    "name": "Lake Cards",
@@ -2046,12 +2034,6 @@
    "name": "Welt der Karten",
    "url": "https://weltderkarten.berlin",
    "city": "Berlin",
-   "platform": "shopify"
-  },
-  {
-   "name": "WestBlueTCG",
-   "url": "https://www.westbluetcg.de",
-   "city": "Leverkusen",
    "platform": "shopify"
   },
   {
