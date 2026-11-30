@@ -1,5 +1,5 @@
 {
- "updatedAt": "2026-11-29T13:02:03.526Z",
+ "updatedAt": "2026-11-30T14:59:44.789Z",
  "currency": "EUR",
  "sets": {
   "OGN": "Origins",
@@ -1767,6 +1767,12 @@
    "platform": "shopify"
   },
   {
+   "name": "Epic Card Store GmbH ",
+   "url": "https://epic-card-store.de",
+   "city": "Köln",
+   "platform": "woo"
+  },
+  {
    "name": "Geek Haven",
    "url": "https://geek-haven.de",
    "city": "Bonn",
@@ -1815,12 +1821,6 @@
    "platform": "woo"
   },
   {
-   "name": "Holon Cardshop",
-   "url": "https://holoncardshop.com",
-   "city": "Zweibrücken",
-   "platform": "woo"
-  },
-  {
    "name": "ITEMSTAR",
    "url": "https://play-itemstar.de",
    "city": "Oldenburg (Oldb)",
@@ -1843,6 +1843,12 @@
    "url": "https://kartenbasis.de",
    "city": "Oberhausen",
    "platform": "shopify"
+  },
+  {
+   "name": "Kartenstube",
+   "url": "https://www.kartenstube.com",
+   "city": "Pulheim",
+   "platform": "woo"
   },
   {
    "name": "Lake Cards",
@@ -2034,6 +2040,12 @@
    "name": "Welt der Karten",
    "url": "https://weltderkarten.berlin",
    "city": "Berlin",
+   "platform": "shopify"
+  },
+  {
+   "name": "WestBlueTCG",
+   "url": "https://www.westbluetcg.de",
+   "city": "Leverkusen",
    "platform": "shopify"
   },
   {
@@ -2393,16 +2405,6 @@
    "preorder": false
   },
   {
-   "shop": "https://holoncardshop.com",
-   "title": "Riftbound Display &#8211; Radiance &#8211; Englisch",
-   "price": 139.99,
-   "available": true,
-   "url": "https://holoncardshop.com/product/riftbound-display-radiance-englisch/",
-   "set": "RAD",
-   "lang": "EN",
-   "preorder": false
-  },
-  {
    "shop": "https://www.mabasso.com",
    "title": "[EN] Riftbound: League of Legends - Radiance - Booster Display",
    "price": 146.99,
@@ -2435,7 +2437,7 @@
   {
    "shop": "https://www.geeksheaven.de",
    "title": "Riftbound League of Legends TCG Spiritforged Jumbo Display (chinesisch)",
-   "price": 69.99,
+   "price": 64.99,
    "available": true,
    "url": "https://www.geeksheaven.de/products/riftbound-league-of-legends-tcg-spiritforged-jumbo-display-chinesisch",
    "set": "SFD",
