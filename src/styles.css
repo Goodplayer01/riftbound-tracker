@@ -461,6 +461,7 @@ textarea.field { min-height: 160px; resize: vertical; font-family: ui-monospace,
 }
 .lang-option:hover { background: var(--primary); color: var(--on-primary); }
 .lang-option.active { font-weight: 600; }
+.lang-option:disabled { opacity: .45; cursor: default; background: transparent; color: var(--text); }
 /* In the sidebar footer the language menu opens upwards. */
 .side-footer .lang-dropdown { top: auto; bottom: calc(100% + 6px); }
 .lang-check {

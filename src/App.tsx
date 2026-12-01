@@ -1020,6 +1020,10 @@ export default function App() {
   /** i18n key of the export dialog title (deck list or borrowed list). */
   const [exportTitleKey, setExportTitleKey] = useState('decks.exportTitle')
   const [deckExportCopied, setDeckExportCopied] = useState(false)
+  /** Deck header Export menu (Wallpaper / Copy deck list) and the short "copied" note on its button. */
+  const [exportMenuOpen, setExportMenuOpen] = useState(false)
+  const exportMenuRef = useRef<HTMLDivElement | null>(null)
+  const [deckListCopied, setDeckListCopied] = useState(false)
   const [deckShotBusy, setDeckShotBusy] = useState(false)
   /** `copied`: the image is in the clipboard (copied right when the preview opens). */
   const [sharePreview, setSharePreview] = useState<{ dataUrl: string; fileName: string; exportText: string; copied: boolean } | null>(null)
@@ -1342,18 +1346,20 @@ export default function App() {
   }
 
   useEffect(() => {
-    if (!langMenuOpen && !rarityMenuOpen && !abilityMenuOpen) return
+    if (!langMenuOpen && !rarityMenuOpen && !abilityMenuOpen && !exportMenuOpen) return
     function onDocPointerDown(e: PointerEvent) {
       const t = e.target as Node
       if (langMenuOpen && langMenuRef.current && !langMenuRef.current.contains(t)) setLangMenuOpen(false)
       if (rarityMenuOpen && rarityMenuRef.current && !rarityMenuRef.current.contains(t)) setRarityMenuOpen(false)
       if (abilityMenuOpen && abilityMenuRef.current && !abilityMenuRef.current.contains(t)) setAbilityMenuOpen(false)
+      if (exportMenuOpen && exportMenuRef.current && !exportMenuRef.current.contains(t)) setExportMenuOpen(false)
     }
     function onKey(e: KeyboardEvent) {
       if (e.key === 'Escape') {
         setLangMenuOpen(false)
         setRarityMenuOpen(false)
         setAbilityMenuOpen(false)
+        setExportMenuOpen(false)
       }
     }
     document.addEventListener('pointerdown', onDocPointerDown)
@@ -3455,20 +3461,30 @@ export default function App() {
       const rows = d.cards.filter((c) => sectionOf(c) === sec)
       if (!rows.length) continue
       lines.push(`${SECTION_LABEL[sec]}:`)
+      const byName = new Map<string, number>()
       for (const row of rows) {
         const card = byId.get(row.id)
-        lines.push(`${row.qty} ${card ? displayCardName(card) : row.id}`)
+        const name = card ? displayCardName(card) : row.id
+        byName.set(name, (byName.get(name) ?? 0) + row.qty)
       }
+      for (const [name, qty] of byName) lines.push(`${qty} ${name}`)
       lines.push('')
     }
     return lines.join('\n').trim()
   }
 
-  function openDeckExport() {
-    if (!activeDeck) return
-    setDeckExportCopied(false)
-    setExportTitleKey('decks.exportTitle')
-    setDeckExportText(formatDeckList(activeDeck))
+  /** Deck list straight into the clipboard; the text dialog only opens when the clipboard refuses. */
+  async function copyDeckList(text: string) {
+    setExportMenuOpen(false)
+    try {
+      await navigator.clipboard.writeText(text)
+      setDeckListCopied(true)
+      window.setTimeout(() => setDeckListCopied(false), 2000)
+    } catch {
+      setDeckExportCopied(false)
+      setExportTitleKey('decks.exportTitle')
+      setDeckExportText(text)
+    }
   }
 
   async function openDeckShare(deck: Deck) {
@@ -5077,9 +5093,37 @@ export default function App() {
                               <span className="deck-acc-count">{deckCount(d)} {cardWord(lang, deckCount(d))}</span>
                               {/* File actions and delete sit up here, so the action row keeps the deck tools in one line. */}
                               <div className="deck-hero-tools" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
-                                <button type="button" className="btn small ghost" onClick={openDeckExport}>
-                                  <Icon name="download" />{t(lang, 'decks.export')}
-                                </button>
+                                <div className="lang-menu" ref={exportMenuRef}>
+                                  <button
+                                    type="button"
+                                    className="btn small ghost"
+                                    aria-haspopup="menu"
+                                    aria-expanded={exportMenuOpen}
+                                    onClick={() => setExportMenuOpen((o) => !o)}
+                                  >
+                                    <Icon name={deckListCopied ? 'check' : 'download'} />{t(lang, deckListCopied ? 'decks.copied' : 'decks.export')}
+                                  </button>
+                                  {exportMenuOpen && (
+                                    <div className="lang-dropdown" role="menu" aria-label={t(lang, 'decks.export')} style={{ left: 'auto', right: 0, minWidth: 200 }}>
+                                      <button
+                                        type="button"
+                                        role="menuitem"
+                                        className="lang-option"
+                                        disabled={!isDeckComplete(d.cards) || deckShotBusy}
+                                        title={isDeckComplete(d.cards) ? undefined : t(lang, 'decks.wallpaperIncomplete')}
+                                        onClick={() => {
+                                          setExportMenuOpen(false)
+                                          void openDeckShare(d)
+                                        }}
+                                      >
+                                        <Icon name="image-down" size={15} />{deckShotBusy ? t(lang, 'decks.shareBusy') : t(lang, 'decks.wallpaper')}
+                                      </button>
+                                      <button type="button" role="menuitem" className="lang-option" onClick={() => void copyDeckList(formatDeckList(d))}>
+                                        <Icon name="copy" size={15} />{t(lang, 'decks.copyList')}
+                                      </button>
+                                    </div>
+                                  )}
+                                </div>
                                 <button
                                   type="button"
                                   className="btn small ghost"
@@ -5129,11 +5173,6 @@ export default function App() {
                               </div>
                             )}
                             <div className="deck-hero-actions" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
-                              {isDeckComplete(d.cards) && (
-                                <button type="button" className="btn small primary" disabled={deckShotBusy} onClick={() => void openDeckShare(d)}>
-                                  <Icon name="share-2" />{deckShotBusy ? t(lang, 'decks.shareBusy') : t(lang, 'decks.share')}
-                                </button>
-                              )}
                               {isDeckComplete(d.cards) && (
                                 <button type="button" className="btn small" onClick={() => openHandTester(d)}>
                                   <Icon name="hand" />{t(lang, 'hand.open')}
@@ -5829,14 +5868,9 @@ export default function App() {
               <button
                 type="button"
                 className="btn small"
-                onClick={() => {
-                  if (!sharePreview) return
-                  setDeckExportCopied(false)
-                  setExportTitleKey('decks.exportTitle')
-                  setDeckExportText(sharePreview.exportText)
-                }}
+                onClick={() => sharePreview && void copyDeckList(sharePreview.exportText)}
               >
-                <Icon name="download" />{t(lang, 'decks.export')}
+                <Icon name={deckListCopied ? 'check' : 'copy'} />{t(lang, deckListCopied ? 'decks.copied' : 'decks.copyList')}
               </button>
               <button type="button" className="btn small" onClick={downloadDeckShare}>
                 <Icon name="image-down" />{t(lang, 'decks.shareSave')}
