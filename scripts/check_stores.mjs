@@ -1,4 +1,4 @@
-import { EVENT_SEARCH_MAX_KM, GERMANY_CIRCLES, eventsToStores, eventKindMatches, formatEntryFee, inEventWindow, isGermanEvent, searchCircles } from '../src/stores.ts'
+import { EVENT_SEARCH_MAX_KM, GERMANY_CIRCLES, eventsToStores, eventKindMatches, eventPlayersFrom, formatEntryFee, inEventWindow, isGermanEvent, searchCircles } from '../src/stores.ts'
 
 function assert(cond, msg) {
   if (!cond) throw new Error(msg)
@@ -91,4 +91,24 @@ console.log('ok')
   if (!m('PRE_RIFT', 'other') || !m('NEXUS_CUP', 'other') || !m(null, 'other') || m('PRE_RIFT', 'nexus')) throw new Error('other')
   if (!m(null, 'all') || !m('NEXUS_NIGHT', 'all')) throw new Error('all')
   console.log('check_stores event kind ok')
+}
+
+// Event players: registered by name, waitlist by position, dropped ones out, 2v2 teams as one entry.
+{
+  const p = (name, tag) => ({ displayName: name, tagLine: tag })
+  const list = eventPlayersFrom({ competeTournaments: [{ tournamentRegistrants: [
+    { status: 'REGISTERED', checkedIn: true, player: p('zed', 'EUW') },
+    { status: 'WAITLISTED', waitlistPosition: 2, player: p('Late', 'B') },
+    { status: 'REGISTERED', checkedIn: false, player: p('Ahri', 'EUW') },
+    { status: 'DROPPED', player: p('Gone', 'X') },
+    { status: 'WAITLISTED', waitlistPosition: 1, player: p('Early', 'A') },
+    { status: 'REGISTERED', player: null, team: { players: [p('Vi', 'a'), p('Jinx', 'b')] } },
+    { status: 'REGISTERED', player: p('  ', 'x') },
+  ] }] })
+  const names = list.map((x) => x.name + (x.waitlist != null ? '@' + x.waitlist : '')).join(',')
+  if (names !== 'Ahri,Vi & Jinx,zed,Early@1,Late@2') throw new Error('players order: ' + names)
+  if (!list.find((x) => x.name === 'zed').checkedIn || list.find((x) => x.name === 'Ahri').checkedIn) throw new Error('check-in')
+  if (list.find((x) => x.name === 'Vi & Jinx').tag !== null || list[0].tag !== 'EUW') throw new Error('tags')
+  if (eventPlayersFrom(null).length || eventPlayersFrom({ competeTournaments: [] }).length) throw new Error('empty')
+  console.log('check_stores event players ok')
 }

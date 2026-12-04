@@ -1471,10 +1471,6 @@ body[data-removing] .deck-split > section:not([data-remove-src]) {
 .store-contact { color: var(--muted); font-size: 12px; line-height: 1.35; word-break: break-word; }
 .store-contact a { color: var(--accent2); text-decoration: none; }
 .store-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
-.store-stock { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 3px; }
-.store-stock li { font-size: 12px; line-height: 1.35; }
-.store-stock .ok { color: #c6e7b0; }
-.store-stock .no { color: var(--muted); }
 .store-stock-more {
   border: none; background: none; padding: 0;
   color: var(--accent2); font: inherit; font-size: 12px;
@@ -1495,6 +1491,20 @@ body[data-removing] .deck-split > section:not([data-remove-src]) {
 .store-event-when { grid-row: span 2; align-self: center; font-size: 12px; font-weight: 700; color: var(--accent2); font-variant-numeric: tabular-nums; }
 .store-event-name { font-size: 12.5px; font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .store-event-meta { font-size: 11.5px; color: var(--muted); }
+/* Event row: the event (opens the official page) and its player list toggle side by side. */
+.store-event-row { display: flex; gap: 6px; align-items: stretch; }
+.store-event-row .store-event { flex: 1; min-width: 0; }
+.store-players-btn { flex-shrink: 0; align-self: stretch; gap: 5px; font-variant-numeric: tabular-nums; }
+.event-players { margin: 4px 0 6px; padding: 8px 10px; border-radius: var(--r-sm); border: 1px solid var(--border); background: rgb(255 255 255 / .02); }
+.event-players-head { font-size: 11.5px; font-weight: 600; color: var(--muted); margin: 2px 0 4px; }
+.event-players-head + .event-players-list + .event-players-head { margin-top: 8px; }
+.event-players-list { margin: 0; padding-left: 22px; display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); column-gap: 18px; row-gap: 2px; font-size: 12.5px; }
+.event-players-list li { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.event-players-list li::marker { color: var(--muted); font-size: 11px; }
+.event-player-name { font-weight: 600; }
+.event-player-tag { color: var(--muted); margin-left: 2px; }
+.event-player-in { color: #c6e7b0; margin-left: 5px; display: inline-flex; vertical-align: -1px; }
+.event-player-in svg { display: inline-block; }
 .stores-map-panel .stores-map-wrap {
   flex: 1;
   min-height: 0;
