@@ -1498,13 +1498,26 @@ body[data-removing] .deck-split > section:not([data-remove-src]) {
 .event-players { margin: 4px 0 6px; padding: 8px 10px; border-radius: var(--r-sm); border: 1px solid var(--border); background: rgb(255 255 255 / .02); }
 .event-players-head { font-size: 11.5px; font-weight: 600; color: var(--muted); margin: 2px 0 4px; }
 .event-players-head + .event-players-list + .event-players-head { margin-top: 8px; }
-.event-players-list { margin: 0; padding-left: 22px; display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); column-gap: 18px; row-gap: 2px; font-size: 12.5px; }
+.event-players-list { margin: 0; padding-left: 22px; display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); column-gap: 18px; row-gap: 2px; font-size: 12.5px; }
 .event-players-list li { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .event-players-list li::marker { color: var(--muted); font-size: 11px; }
 .event-player-name { font-weight: 600; }
 .event-player-tag { color: var(--muted); margin-left: 2px; }
 .event-player-in { color: #c6e7b0; margin-left: 5px; display: inline-flex; vertical-align: -1px; }
 .event-player-in svg { display: inline-block; }
+/* eloshowdown Elo and tier after the name, coloured by tier. */
+.event-player-elo { margin-left: 7px; font-size: 11.5px; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
+.event-player-elo.tier-challenger { color: #f6d27a; }
+.event-player-elo.tier-grandmaster { color: #ff8a80; }
+.event-player-elo.tier-master { color: #d39bff; }
+.event-player-elo.tier-diamond { color: #8cc8ff; }
+.event-player-elo.tier-emerald { color: #6fdca4; }
+.event-player-elo.tier-platinum { color: #7fd9cf; }
+.event-player-elo.tier-gold { color: #e7c25e; }
+.event-player-elo.tier-silver { color: #c8cdd5; }
+.event-player-elo.tier-bronze { color: #d89c70; }
+.event-player-elo.tier-iron { color: #a3a3a3; }
+.event-players-elo-note { margin-top: 8px; font-size: 11.5px; color: var(--muted); }
 .stores-map-panel .stores-map-wrap {
   flex: 1;
   min-height: 0;
