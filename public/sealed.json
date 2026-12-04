@@ -1,5 +1,5 @@
 {
- "updatedAt": "2026-12-03T03:31:40.790Z",
+ "updatedAt": "2026-12-04T05:01:40.697Z",
  "currency": "EUR",
  "sets": {
   "OGN": "Origins",
@@ -1892,6 +1892,12 @@
    "platform": "shopify"
   },
   {
+   "name": "Booster - Trading Cards & more",
+   "url": "https://www.boostertcg.de",
+   "city": "Bremen",
+   "platform": "shopify"
+  },
+  {
    "name": "Break the Case",
    "url": "https://www.breakthecase.de",
    "city": "Frankfurt am Main",
@@ -2021,6 +2027,12 @@
    "name": "Hallicards",
    "url": "https://hallicards.de",
    "city": "Overath",
+   "platform": "shopify"
+  },
+  {
+   "name": "HeartforCards",
+   "url": "https://heartforcards.com",
+   "city": "Ludwigshafen am Rhein",
    "platform": "shopify"
   },
   {
@@ -2154,12 +2166,6 @@
    "url": "https://phoboscards.de",
    "city": "Wuppertal",
    "platform": "shopify"
-  },
-  {
-   "name": "Pinselschwert",
-   "url": "https://pinselschwert.com",
-   "city": "Wülfrath",
-   "platform": "woo"
   },
   {
    "name": "Play Planet Ruhrpottspiele",
@@ -2306,6 +2312,16 @@
    "preorder": false
   },
   {
+   "shop": "https://card-collector.net",
+   "title": "Riftbound: League of Legends TCG - Legacy Booster Display Englisch (24 Packs) ab 29.01.2027",
+   "price": 128.0,
+   "available": true,
+   "url": "https://card-collector.net/products/riftbound-league-of-legends-tcg-legacy-booster-display-englisch-24-packs-ab-29-01-2027",
+   "set": "LEGACY",
+   "lang": "EN",
+   "preorder": false
+  },
+  {
    "shop": "https://www.yugi-oase.de",
    "title": "Riftbound: League of Legends - LEGACY - Display - englisch -",
    "price": 149.0,
@@ -2336,11 +2352,31 @@
    "preorder": false
   },
   {
+   "shop": "https://heartforcards.com",
+   "title": "Riftbound Origins Slim Booster Box – Chinesische Version | 24 Boosterpacks | 5 Karten pro Pack",
+   "price": 64.99,
+   "available": true,
+   "url": "https://heartforcards.com/products/riftbound-origins-slim-booster-box-chinesische-version-24-boosterpacks-5-karten-pro-pack",
+   "set": "OGN",
+   "lang": "ZH",
+   "preorder": false
+  },
+  {
    "shop": "https://www.geeksheaven.de",
    "title": "Riftbound League of Legends TCG Origins Jumbo Display (chinesisch)",
    "price": 69.99,
    "available": true,
    "url": "https://www.geeksheaven.de/products/riftbound-league-of-legends-tcg-origins-jumbo-display-chinesisch",
+   "set": "OGN",
+   "lang": "ZH",
+   "preorder": false
+  },
+  {
+   "shop": "https://heartforcards.com",
+   "title": "Riftbound Origins Jumbo Booster Box – Chinesische Version | 12 Boosterpacks | 14 Karten pro Pack",
+   "price": 79.99,
+   "available": true,
+   "url": "https://heartforcards.com/products/riftbound-origins-jumbo-booster-box-chinesische-version-12-boosterpacks-14-karten-pro-pack",
    "set": "OGN",
    "lang": "ZH",
    "preorder": false
@@ -2399,7 +2435,7 @@
    "shop": "https://battle-bear-kl.de",
    "title": "Riftbound Origins Display (24 Booster) Englisch",
    "price": 200.0,
-   "available": true,
+   "available": false,
    "url": "https://battle-bear-kl.de/products/riftbound-league-of-legends-tcg-origins-booster-display-24-packs-englisch",
    "set": "OGN",
    "lang": "EN",
@@ -2449,18 +2485,18 @@
    "shop": "https://www.geeksheaven.de",
    "title": "Riftbound: League of Legends TCG – Radiance Booster Display - 24 Packs (Englisch)",
    "price": 99.99,
-   "available": true,
+   "available": false,
    "url": "https://www.geeksheaven.de/products/riftbound-league-of-legends-tcg-radiance-booster-display-24-packs-englisch",
    "set": "RAD",
    "lang": "EN",
    "preorder": false
   },
   {
-   "shop": "https://www.chasethemcards.de",
-   "title": "Riftbound Display - Radiance (24 Booster) (ENG)",
-   "price": 109.99,
+   "shop": "https://www.boostertcg.de",
+   "title": "Riftbound: Radiance Display - Englisch",
+   "price": 99.99,
    "available": true,
-   "url": "https://www.chasethemcards.de/products/riftbound-display-radiance-24-booster-eng",
+   "url": "https://www.boostertcg.de/products/riftbound-radiance-display-englisch",
    "set": "RAD",
    "lang": "EN",
    "preorder": false
@@ -2586,11 +2622,31 @@
    "preorder": false
   },
   {
+   "shop": "https://www.chasethemcards.de",
+   "title": "Riftbound Display - Radiance (24 Booster) (ENG)",
+   "price": 129.99,
+   "available": true,
+   "url": "https://www.chasethemcards.de/products/riftbound-display-radiance-24-booster-eng",
+   "set": "RAD",
+   "lang": "EN",
+   "preorder": false
+  },
+  {
    "shop": "https://goose-games.de",
    "title": "Riftbound: League of Legends-TCG – Radiance-Boosterbox - EN",
    "price": 129.99,
    "available": true,
    "url": "https://goose-games.de/products/riftbound-league-of-legends-tcg-radiance-boosterbox-en",
+   "set": "RAD",
+   "lang": "EN",
+   "preorder": false
+  },
+  {
+   "shop": "https://heartforcards.com",
+   "title": "Riftbound: League of Legends TCG – Radiance Booster Display – 24 Boosterpacks – Englisch",
+   "price": 129.99,
+   "available": true,
+   "url": "https://heartforcards.com/products/riftbound-league-of-legends-tcg-radiance-booster-display-24-boosterpacks-englisch",
    "set": "RAD",
    "lang": "EN",
    "preorder": false
@@ -2666,11 +2722,31 @@
    "preorder": false
   },
   {
+   "shop": "https://heartforcards.com",
+   "title": "Riftbound Spiritforged Slim Booster Box – Chinesische Version| 24 Boosterpacks | 5 Karten pro Pack",
+   "price": 69.99,
+   "available": true,
+   "url": "https://heartforcards.com/products/riftbound-spiritforged-slim-booster-box-chinesische-version-24-boosterpacks-5-karten-pro-pack",
+   "set": "SFD",
+   "lang": "ZH",
+   "preorder": false
+  },
+  {
    "shop": "https://cardcosmos.de",
    "title": "Riftbound: League of Legends TCG - Spiritforged Jumbo Display - CHN",
    "price": 79.9,
    "available": false,
    "url": "https://cardcosmos.de/products/riftbound-league-of-legends-spiritforged-jumbo-display-chinesisch",
+   "set": "SFD",
+   "lang": "ZH",
+   "preorder": false
+  },
+  {
+   "shop": "https://heartforcards.com",
+   "title": "Riftbound Spiritforged Jumbo Booster Box – Chinesische Version | 12 Boosterpacks | 14 Karten pro Pack | TCG Display",
+   "price": 99.99,
+   "available": true,
+   "url": "https://heartforcards.com/products/riftbound-spiritforged-jumbo-booster-box-chinesische-version-12-boosterpacks-14-karten-pro-pack-tcg-display",
    "set": "SFD",
    "lang": "ZH",
    "preorder": false
