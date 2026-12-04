@@ -288,6 +288,8 @@ const RB_EVENTS_URL = 'https://events.playriftbound.com/api/gql'
 const RB_EVENTS_QUERIES = {
   search: { name: 'CompeteTournamentSearch', hash: '868030f676276bec926c740aada7129713d4097f6e2dd7c3a0451c4fb43852eb' },
   organizer: { name: 'OrganizerSummary', hash: '3c1b5c84a25e8c304922e4130a99a196e6eac6c90d740690ba1afd0f040010cf' },
+  // One event with its registered players (the public event page; no login needed).
+  event: { name: 'GetCompeteTournamentForRiftboundPlayer', hash: '8e2ea589083e8d44d76670224074d45fa5ad562dc209cb757786b256e84aa191' },
 }
 
 ipcMain.handle('net:rbEvents', async (_e, req) => {
@@ -315,6 +317,9 @@ ipcMain.handle('net:rbEvents', async (_e, req) => {
   } else if (req && req.op === 'organizer' && typeof req.id === 'string' && /^[0-9a-f-]{36}$/i.test(req.id)) {
     op = RB_EVENTS_QUERIES.organizer
     variables = { id: req.id }
+  } else if (req && req.op === 'event' && typeof req.id === 'string' && /^\d{1,30}$/.test(req.id)) {
+    op = RB_EVENTS_QUERIES.event
+    variables = { tournamentId: req.id, includeAdminFields: false }
   } else {
     return { ok: false, error: 'invalid request' }
   }

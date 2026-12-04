@@ -68,7 +68,8 @@ import {
   EventSearchError,
   searchStoresInGermany,
   searchStoresNear,
-  storeReportsStock,
+  eventPlayers,
+  type EventPlayer,
   websiteUrl,
   type StoreHit,
   type StoreSearch,
@@ -949,14 +950,14 @@ export default function App() {
   const [storeBusy, setStoreBusy] = useState(false)
   const [storeError, setStoreError] = useState<string | null>(null)
   const [storeAllGermany, setStoreAllGermany] = useState(false)
-  const [storeStockOnly, setStoreStockOnly] = useState(false)
   /** Only stores with an event today, and only today's events. */
   const [storeWhen, setStoreWhen] = useState<EventWhen>('all')
   const [storeKind, setStoreKind] = useState<EventKind>('all')
   /** Store card under the pointer: its pin stands out on the map. */
   const [storeHoverId, setStoreHoverId] = useState<string | null>(null)
-  /** Store ids whose stock list is expanded past the collapsed preview. */
-  const [storeStockOpen, setStoreStockOpen] = useState<Record<string, boolean>>({})
+  /** Event ids whose player list is open, and the loaded lists (kept while a reopen refreshes them). */
+  const [playersOpen, setPlayersOpen] = useState<Record<string, boolean>>({})
+  const [playersById, setPlayersById] = useState<Record<string, EventPlayer[] | 'loading' | 'error'>>({})
   const [storeEventsOpen, setStoreEventsOpen] = useState<Record<string, boolean>>({})
   const [storeTruncated, setStoreTruncated] = useState(false)
   /** Only the newest store search may show its result; an older, slower one is dropped. */
@@ -3609,7 +3610,7 @@ export default function App() {
   function showStoreResult(res: StoreSearch, center: { lat: number; lng: number }, label: string, km: number) {
     setStoreHits(res.hits)
     setStoreTruncated(res.truncated)
-    setStoreStockOpen({})
+    setPlayersOpen({})
     setStoreEventsOpen({})
     setStoreCenter(center)
     setStoreFetchedKm(km)
@@ -3704,12 +3705,23 @@ export default function App() {
     const now = new Date()
     return storeHits.flatMap((h) => {
       if (!storeAllGermany && h.distanceKm != null && h.distanceKm > storeKm + 0.05) return []
-      if (storeStockOnly && !storeReportsStock(h)) return []
       if (storeWhen === 'all' && storeKind === 'all') return [h]
       const events = h.events.filter((ev) => inEventWindow(ev.startsAt, storeWhen, now) && eventKindMatches(ev.type, storeKind))
       return events.length ? [{ ...h, events }] : []
     })
-  }, [storeHits, storeAllGermany, storeKm, storeStockOnly, storeWhen, storeKind])
+  }, [storeHits, storeAllGermany, storeKm, storeWhen, storeKind])
+
+  /** Opens or closes an event's player list; every opening loads it fresh (sign-ups change). */
+  function togglePlayers(id: string) {
+    const open = !playersOpen[id]
+    setPlayersOpen((prev) => ({ ...prev, [id]: open }))
+    if (!open) return
+    setPlayersById((prev) => (Array.isArray(prev[id]) ? prev : { ...prev, [id]: 'loading' }))
+    eventPlayers(id).then(
+      (list) => setPlayersById((prev) => ({ ...prev, [id]: list })),
+      () => setPlayersById((prev) => (Array.isArray(prev[id]) ? prev : { ...prev, [id]: 'error' })),
+    )
+  }
 
   /** Map tooltip under the store name: its next events with day, time and type. */
   const storeTooltipLines = useCallback((h: StoreHit) => {
@@ -5657,13 +5669,6 @@ export default function App() {
                   void runGermanySearch()
                 }}
               ><Icon name="globe" />{t(lang, 'stores.allGermany')}</button>
-              <button
-                type="button"
-                className={`btn${storeStockOnly ? ' on' : ''}`}
-                aria-pressed={storeStockOnly}
-                title={t(lang, 'stores.stockOnlyHint')}
-                onClick={() => setStoreStockOnly((v) => !v)}
-              ><Icon name="package" />{t(lang, 'stores.stockOnly')}</button>
               <select
                 className="select"
                 style={{ maxWidth: 170 }}
@@ -5731,16 +5736,9 @@ export default function App() {
                 <div className="stores-results">
                   {!storeLabel && <div className="empty">{t(lang, 'stores.listHint')}</div>}
                   {!storeBusy && storeLabel && visibleStoreHits.length === 0 && (
-                    <div className="empty">{storeStockOnly ? t(lang, 'stores.emptyStock') : storeWhen !== 'all' || storeKind !== 'all' ? t(lang, 'stores.emptyWhen') : storeAllGermany ? t(lang, 'stores.emptyGermany') : t(lang, 'stores.empty')}</div>
+                    <div className="empty">{storeWhen !== 'all' || storeKind !== 'all' ? t(lang, 'stores.emptyWhen') : storeAllGermany ? t(lang, 'stores.emptyGermany') : t(lang, 'stores.empty')}</div>
                   )}
                   {visibleStoreHits.map((h) => {
-                    const STOCK_PREVIEW = 4
-                    const products = h.products
-                    const open = !!storeStockOpen[h.id]
-                    const shown = products
-                      ? (open ? products : products.slice(0, STOCK_PREVIEW))
-                      : []
-                    const canToggle = !!products && products.length > STOCK_PREVIEW
                     return (
                       <article
                         key={h.id}
@@ -5784,6 +5782,7 @@ export default function App() {
                                 const fee = formatEntryFee(ev.feeMinor, ev.currency, locale) ?? t(lang, 'stores.eventFree')
                                 return (
                                   <li key={ev.id}>
+                                    <div className="store-event-row">
                                     <button type="button" className="store-event" onClick={() => openLink(eventUrl(ev.id, lang))} title={t(lang, 'stores.eventOpen')}>
                                       <span className="store-event-when">
                                         {when ? when.toLocaleString(locale, { weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '–'}
@@ -5794,6 +5793,55 @@ export default function App() {
                                         {ev.capacity ? ` · ${ev.registered}/${ev.capacity}` : ''}
                                       </span>
                                     </button>
+                                    {ev.registered > 0 && (
+                                      <button
+                                        type="button"
+                                        className={`btn small store-players-btn${playersOpen[ev.id] ? ' on' : ''}`}
+                                        aria-expanded={!!playersOpen[ev.id]}
+                                        title={t(lang, 'stores.playersHint')}
+                                        onClick={() => togglePlayers(ev.id)}
+                                      >
+                                        <Icon name="users" size={14} />{ev.registered}
+                                      </button>
+                                    )}
+                                    </div>
+                                    {playersOpen[ev.id] && (() => {
+                                      const st = playersById[ev.id]
+                                      if (!Array.isArray(st)) {
+                                        return <div className="store-unknown">{t(lang, st === 'error' ? 'stores.playersError' : 'stores.playersLoading')}</div>
+                                      }
+                                      const reg = st.filter((p) => p.waitlist == null)
+                                      const wait = st.filter((p) => p.waitlist != null)
+                                      const checked = reg.filter((p) => p.checkedIn).length
+                                      const row = (p: EventPlayer) => (
+                                        <li key={`${p.name}#${p.tag ?? ''}`}>
+                                          <span className="event-player-name">{p.name}</span>
+                                          {p.tag && <span className="event-player-tag">#{p.tag}</span>}
+                                          {p.checkedIn && <span className="event-player-in" title={t(lang, 'stores.checkedInHint')}><Icon name="check" size={12} /></span>}
+                                        </li>
+                                      )
+                                      return (
+                                        <div className="event-players">
+                                          {reg.length === 0 && wait.length === 0 ? (
+                                            <div className="store-unknown">{t(lang, 'stores.playersNone')}</div>
+                                          ) : (
+                                            <>
+                                              <div className="event-players-head">
+                                                {t(lang, 'stores.playersCount', { n: reg.length })}
+                                                {checked > 0 ? ` · ${t(lang, 'stores.checkedIn', { n: checked })}` : ''}
+                                              </div>
+                                              <ol className="event-players-list">{reg.map(row)}</ol>
+                                              {wait.length > 0 && (
+                                                <>
+                                                  <div className="event-players-head">{t(lang, 'stores.waitlist', { n: wait.length })}</div>
+                                                  <ol className="event-players-list">{wait.map(row)}</ol>
+                                                </>
+                                              )}
+                                            </>
+                                          )}
+                                        </div>
+                                      )
+                                    })()}
                                   </li>
                                 )
                               })}
@@ -5812,29 +5860,6 @@ export default function App() {
                             </ul>
                           )
                         })()}
-                        {products && shown.length > 0 ? (
-                          <ul className="store-stock">
-                            {shown.map((p) => (
-                              <li key={p.name}>
-                                <span className={p.available ? 'ok' : 'no'}>{p.available ? t(lang, 'stores.inStock') : t(lang, 'stores.outOfStock')}</span>
-                                {' · '}{p.name}
-                              </li>
-                            ))}
-                            {canToggle && (
-                              <li>
-                                <button
-                                  type="button"
-                                  className="store-stock-more"
-                                  onClick={() => setStoreStockOpen((prev) => ({ ...prev, [h.id]: !open }))}
-                                >
-                                  <Icon name={open ? 'chevron-up' : 'chevron-down'} size={13} />{open ? t(lang, 'stores.showLess') : t(lang, 'stores.showMore')}
-                                </button>
-                              </li>
-                            )}
-                          </ul>
-                        ) : (
-                          <div className="store-unknown">{t(lang, 'stores.stockUnknown')}</div>
-                        )}
                       </article>
                     )
                   })}

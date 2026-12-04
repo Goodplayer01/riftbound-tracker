@@ -1,7 +1,7 @@
 /** Riftbound stores near a place, from Riot's official event search on playriftbound.com/events
  *  (every store that runs upcoming events, with its events and contact details). It is the only
- *  source: the old UVS retailer list reached end of life. Online stock only from a real Shopify
- *  suggest.json hit whose title contains "riftbound" (available flag); no quantities. */
+ *  source: the old UVS retailer list reached end of life. Each event's registered players come from
+ *  the same API (the public event page). */
 
 export const STORE_LOCATOR_URL = 'https://playriftbound.com/de-DE/events/'
 
@@ -31,12 +31,6 @@ export const STORE_RADIUS_KM_DEFAULT = 50
 
 export type GeoPoint = { lat: number; lng: number; label: string }
 
-/** Real online listing. `available` is the shop's boolean, never a guessed count. */
-export type StoreProduct = {
-  name: string
-  available: boolean
-}
-
 export type StoreHit = {
   id: string
   name: string
@@ -49,8 +43,6 @@ export type StoreHit = {
   lat: number | null
   lng: number | null
   distanceKm: number | null
-  /** null = no real source. Non empty = Shopify titles that matched. */
-  products: StoreProduct[] | null
   /** Upcoming events of this store, soonest first. */
   events: StoreEvent[]
 }
@@ -127,76 +119,9 @@ function textOrNull(v: unknown): string | null {
   return s || null
 }
 
-const SKIP_SHOP = /(^|\.)(instagram|facebook|fb|tiktok|linktr)\.[a-z.]+$|^(wa|t)\.me$/i
-
-function shopOrigin(website: string): string | null {
-  try {
-    const u = new URL(/^https?:\/\//i.test(website) ? website : `https://${website}`)
-    if (u.protocol !== 'https:') return null
-    if (SKIP_SHOP.test(u.hostname)) return null
-    return u.origin
-  } catch {
-    return null
-  }
-}
-
-/** Shopify predictive search. null if the shop does not serve that JSON. */
-async function shopifyRiftbound(website: string): Promise<StoreProduct[] | null> {
-  const origin = shopOrigin(website)
-  if (!origin) return null
-  const params = new URLSearchParams({
-    q: 'riftbound',
-    'resources[type]': 'product',
-    'resources[limit]': '10',
-    'resources[options][unavailable_products]': 'last',
-    'resources[options][fields]': 'title',
-  })
-  let data: {
-    resources?: { results?: { products?: Array<{ title?: string; available?: unknown }> } }
-  }
-  try {
-    data = (await fetchJson(`${origin}/search/suggest.json?${params}`)) as typeof data
-  } catch {
-    return null
-  }
-  const products = data?.resources?.results?.products
-  if (!Array.isArray(products)) return null
-  const out: StoreProduct[] = []
-  const seen = new Set<string>()
-  for (const p of products) {
-    const name = textOrNull(p?.title)
-    if (!name || !/riftbound/i.test(name)) continue
-    if (typeof p.available !== 'boolean') continue
-    const key = name.toLowerCase()
-    if (seen.has(key)) continue
-    seen.add(key)
-    out.push({ name, available: p.available })
-  }
-  out.sort((a, b) => Number(b.available) - Number(a.available))
-  return out.length ? out : null
-}
-
-async function withProducts(hits: StoreHit[]): Promise<StoreHit[]> {
-  const out = hits.slice()
-  let cursor = 0
-  const workers = Array.from({ length: Math.min(4, hits.length) }, async () => {
-    while (cursor < hits.length) {
-      const i = cursor++
-      const products = hits[i].website ? await shopifyRiftbound(hits[i].website!) : null
-      if (products) out[i] = { ...hits[i], products }
-    }
-  })
-  await Promise.all(workers)
-  return out
-}
-
 /** Geographic center of Germany: distance sort origin for "All Germany" without a typed city. */
 export const GERMANY_CENTER = { lat: 51.1657, lng: 10.4515 }
 
-/** True only when Shopify returned a Riftbound title with available === true. */
-export function storeReportsStock(hit: StoreHit) {
-  return !!hit.products?.some((p) => p.available === true)
-}
 
 // ---- Official event search (playriftbound.com/events) ----
 
@@ -241,7 +166,6 @@ export function eventsToStores(edges: EventEdge[], originLat: number, originLng:
         lat,
         lng,
         distanceKm: lat != null && lng != null ? haversineKm(originLat, originLng, lat, lng) : null,
-        products: null,
         events: [],
       }
       byOrg.set(org.id, hit)
@@ -433,8 +357,7 @@ export async function searchStoresNear(
     const l = e.node?.tournament?.tournamentLocation
     return typeof l?.latitude !== 'number' || typeof l?.longitude !== 'number' || haversineKm(lat, lng, l.latitude, l.longitude) <= radiusKm + 0.05
   })
-  const hits = await withContacts(eventsToStores(inside, lat, lng), { lat, lng })
-  return { hits: await withProducts(hits), truncated }
+  return { hits: await withContacts(eventsToStores(inside, lat, lng), { lat, lng }), truncated }
 }
 
 /** Rough box around Germany; neighbours inside it are caught by their country name in the address. */
@@ -465,8 +388,7 @@ export async function searchStoresInGermany(
   const origin = { lat: sortOrigin?.lat ?? GERMANY_CENTER.lat, lng: sortOrigin?.lng ?? GERMANY_CENTER.lng }
   const { edges, truncated } = await searchEventCircles(GERMANY_CIRCLES, EVENT_SEARCH_MAX_KM)
   const stores = eventsToStores(edges.filter((e) => isGermanEvent(e.node?.tournament?.tournamentLocation)), origin.lat, origin.lng)
-  const hits = await withContacts(stores, origin)
-  return { hits: await withProducts(hits), truncated }
+  return { hits: await withContacts(stores, origin), truncated }
 }
 
 export function mapsUrl(hit: StoreHit) {
@@ -506,4 +428,44 @@ export function eventKindMatches(type: string | null, kind: EventKind): boolean 
   if (kind === 'all') return true
   if (kind === 'other') return type !== KIND_TYPES.nexus && type !== KIND_TYPES.skirmish
   return type === KIND_TYPES[kind]
+}
+
+/** A player signed up for an event: Riot ID name and tag. `waitlist` is the waitlist position, null
+ *  for a registered player. 2v2 teams show as one entry with both names. */
+export type EventPlayer = { name: string; tag: string | null; checkedIn: boolean; waitlist: number | null }
+
+type RegistrantPlayer = { displayName?: string | null; tagLine?: string | null } | null
+type Registrant = {
+  status?: string
+  checkedIn?: boolean | null
+  waitlistPosition?: number | null
+  player?: RegistrantPlayer
+  team?: { players?: RegistrantPlayer[] | null } | null
+}
+
+/** Registered players (by name) and the waitlist (by position) from the event query; dropped and
+ *  deregistered entries are left out. */
+export function eventPlayersFrom(data: unknown): EventPlayer[] {
+  const regs = (data as { competeTournaments?: { tournamentRegistrants?: Registrant[] | null }[] } | null)
+    ?.competeTournaments?.[0]?.tournamentRegistrants
+  if (!Array.isArray(regs)) return []
+  const out: EventPlayer[] = []
+  for (const r of regs) {
+    const registered = r?.status === 'REGISTERED'
+    const waitlist = !registered && typeof r?.waitlistPosition === 'number' ? r.waitlistPosition : null
+    if (!registered && waitlist == null) continue
+    const solo = textOrNull(r.player?.displayName)
+    const team = (r.team?.players || []).map((p) => textOrNull(p?.displayName)).filter((n): n is string => !!n)
+    const name = solo ?? (team.length ? team.join(' & ') : null)
+    if (!name) continue
+    out.push({ name, tag: solo ? textOrNull(r.player?.tagLine) : null, checkedIn: r.checkedIn === true, waitlist })
+  }
+  return out.sort((a, b) =>
+    a.waitlist == null && b.waitlist == null ? a.name.localeCompare(b.name, undefined, { sensitivity: 'base' })
+      : (a.waitlist ?? -1) - (b.waitlist ?? -1))
+}
+
+/** Players of one event, live from Riot's event API. Throws EventSearchError when it is not reachable. */
+export async function eventPlayers(id: string): Promise<EventPlayer[]> {
+  return eventPlayersFrom(await rbEvents({ op: 'event', id }))
 }
