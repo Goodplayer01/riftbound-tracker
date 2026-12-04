@@ -613,8 +613,7 @@ const de: Record<string, string> = {
   'borrowed.availShort': 'frei {n}',
 
   'stores.help': 'Läden mit kommenden Riftbound Events aus der offiziellen Event-Suche, mit Kontakt, Terminen und den angemeldeten Spielern.',
-  'stores.homeSave': 'Als Standard-Ort',
-  'stores.homeSaved': 'Standard-Ort',
+  'stores.filter': 'Filter',
   'stores.homeHint': 'Den eingegebenen Ort speichern. Beim Öffnen der Händler wird dann gleich dort gesucht.',
   'stores.homeIs': 'Standard-Ort: {place}. Klicken speichert den eingegebenen Ort (leeres Feld löscht ihn).',
   'stores.eventFree': 'kostenlos',
@@ -1452,8 +1451,7 @@ const en: Record<string, string> = {
   'borrowed.availShort': 'free {n}',
 
   'stores.help': 'Stores with upcoming Riftbound events from the official event search, with contact, dates and the players signed up.',
-  'stores.homeSave': 'Set as home',
-  'stores.homeSaved': 'Home location',
+  'stores.filter': 'Filter',
   'stores.homeHint': 'Save the typed place. Opening the stores then searches there right away.',
   'stores.homeIs': 'Home location: {place}. Click to save the typed place (an empty field clears it).',
   'stores.eventFree': 'free',

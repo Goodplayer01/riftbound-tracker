@@ -1350,6 +1350,22 @@ export default function App() {
     setLangMenuOpen(false)
   }
 
+  /** Eats the click that follows this pointer press, so closing a menu does not also act on what is under it.
+   *  Dropped at the next press if no click came (e.g. the press turned into a drag). */
+  function swallowNextClick() {
+    const stop = (e: Event) => {
+      e.stopPropagation()
+      e.preventDefault()
+      done()
+    }
+    const done = () => {
+      document.removeEventListener('click', stop, true)
+      document.removeEventListener('pointerdown', done, true)
+    }
+    document.addEventListener('click', stop, true)
+    setTimeout(() => document.addEventListener('pointerdown', done, true))
+  }
+
   useEffect(() => {
     if (!langMenuOpen && !rarityMenuOpen && !abilityMenuOpen && !exportMenuOpen) return
     function onDocPointerDown(e: PointerEvent) {
@@ -1357,7 +1373,10 @@ export default function App() {
       if (langMenuOpen && langMenuRef.current && !langMenuRef.current.contains(t)) setLangMenuOpen(false)
       if (rarityMenuOpen && rarityMenuRef.current && !rarityMenuRef.current.contains(t)) setRarityMenuOpen(false)
       if (abilityMenuOpen && abilityMenuRef.current && !abilityMenuRef.current.contains(t)) setAbilityMenuOpen(false)
-      if (exportMenuOpen && exportMenuRef.current && !exportMenuRef.current.contains(t)) setExportMenuOpen(false)
+      if (exportMenuOpen && exportMenuRef.current && !exportMenuRef.current.contains(t)) {
+        setExportMenuOpen(false)
+        swallowNextClick()
+      }
     }
     function onKey(e: KeyboardEvent) {
       if (e.key === 'Escape') {
@@ -1373,7 +1392,7 @@ export default function App() {
       document.removeEventListener('pointerdown', onDocPointerDown)
       document.removeEventListener('keydown', onKey)
     }
-  }, [langMenuOpen, rarityMenuOpen, abilityMenuOpen])
+  }, [langMenuOpen, rarityMenuOpen, abilityMenuOpen, exportMenuOpen])
 
   useEffect(() => {
     // The thumbnail index must be in before the first grid renders, or every tile would start on the full art.
@@ -5629,6 +5648,7 @@ export default function App() {
         {tab === 'stores' && storeView === 'stores' && (
           <div className="stores-page">
             <div className="stores-search">
+              <div className="stores-search-row">
               <SearchInput
                 className="field stores-query"
                 wrapClassName="stores-query-wrap"
@@ -5639,6 +5659,15 @@ export default function App() {
                 placeholder={t(lang, 'stores.queryPh')}
                 aria-label={t(lang, 'stores.query')}
               />
+              <button
+                type="button"
+                className={`btn icon${storeHome && storeHome === storeQuery.trim() ? ' on' : ''}`}
+                title={storeHome ? t(lang, 'stores.homeIs', { place: storeHome }) : t(lang, 'stores.homeHint')}
+                aria-label={storeHome ? t(lang, 'stores.homeIs', { place: storeHome }) : t(lang, 'stores.homeHint')}
+                onClick={saveStoreHome}
+              >
+                <Icon name="map-pin" size={16} />
+              </button>
               <div className="stores-radius-row" title={t(lang, 'stores.radius')}>
                 <input
                   type="range"
@@ -5685,9 +5714,14 @@ export default function App() {
                   void runGermanySearch()
                 }}
               ><Icon name="globe" />{t(lang, 'stores.allGermany')}</button>
+              <button className="btn primary stores-search-go" disabled={storeBusy} onClick={() => void runStoreSearch()}>
+                <Icon name="search" />{storeBusy ? t(lang, 'stores.searching') : t(lang, 'stores.search')}
+              </button>
+              </div>
+              <div className="stores-search-row stores-filter-row">
+              <span className="stores-filter-label"><Icon name="calendar" size={14} />{t(lang, 'stores.filter')}</span>
               <select
-                className="select"
-                style={{ maxWidth: 170 }}
+                className="select stores-filter-select"
                 value={storeWhen}
                 aria-label={t(lang, 'stores.whenHint')}
                 title={t(lang, 'stores.whenHint')}
@@ -5699,8 +5733,7 @@ export default function App() {
                 <option value="week">{t(lang, 'stores.week')}</option>
               </select>
               <select
-                className="select"
-                style={{ maxWidth: 190 }}
+                className="select stores-filter-select"
                 value={storeKind}
                 aria-label={t(lang, 'stores.kindHint')}
                 title={t(lang, 'stores.kindHint')}
@@ -5711,22 +5744,12 @@ export default function App() {
                 <option value="skirmish">Summoner Skirmish</option>
                 <option value="other">{t(lang, 'stores.kindOther')}</option>
               </select>
-              <button className="btn primary" disabled={storeBusy} onClick={() => void runStoreSearch()}>
-                <Icon name="search" />{storeBusy ? t(lang, 'stores.searching') : t(lang, 'stores.search')}
-              </button>
               <button
                 type="button"
-                className={`btn${storeHome && storeHome === storeQuery.trim() ? ' on' : ''}`}
-                title={storeHome ? t(lang, 'stores.homeIs', { place: storeHome }) : t(lang, 'stores.homeHint')}
-                onClick={saveStoreHome}
-              >
-                <Icon name="map-pin" />{storeHome && storeHome === storeQuery.trim() ? t(lang, 'stores.homeSaved') : t(lang, 'stores.homeSave')}
-              </button>
-              <button
-                type="button"
-                className="btn"
+                className="btn ghost stores-official"
                 onClick={() => openLink(STORE_LOCATOR_URL)}
               ><Icon name="external-link" />{t(lang, 'stores.openOfficial')}</button>
+              </div>
             </div>
             <p className="help stores-help">{t(lang, 'stores.help')}</p>
             {storeError && <p className="help" style={{ color: 'var(--danger)' }}>{storeError}</p>}
