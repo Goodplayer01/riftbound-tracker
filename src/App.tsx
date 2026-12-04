@@ -55,6 +55,7 @@ import {
 } from './deckHelpers'
 import { banStatus, type BanStatus } from './banlist'
 import { cardMatchesDomains, deckDropIndex, moveDeckTo } from './domainMatch.ts'
+import { ELO_SITE, loadElo, type PlayerElo } from './elo'
 import {
   STORE_LOCATOR_URL,
   eventUrl,
@@ -958,6 +959,9 @@ export default function App() {
   /** Event ids whose player list is open, and the loaded lists (kept while a reopen refreshes them). */
   const [playersOpen, setPlayersOpen] = useState<Record<string, boolean>>({})
   const [playersById, setPlayersById] = useState<Record<string, EventPlayer[] | 'loading' | 'error'>>({})
+  /** eloshowdown data per Riot player id (null = not tracked there) and the Elo load state per event. */
+  const [eloByPlayer, setEloByPlayer] = useState<Record<string, PlayerElo | null>>({})
+  const [eloState, setEloState] = useState<Record<string, 'loading' | 'done' | 'limited' | 'error'>>({})
   const [storeEventsOpen, setStoreEventsOpen] = useState<Record<string, boolean>>({})
   const [storeTruncated, setStoreTruncated] = useState(false)
   /** Only the newest store search may show its result; an older, slower one is dropped. */
@@ -3718,7 +3722,19 @@ export default function App() {
     if (!open) return
     setPlayersById((prev) => (Array.isArray(prev[id]) ? prev : { ...prev, [id]: 'loading' }))
     eventPlayers(id).then(
-      (list) => setPlayersById((prev) => ({ ...prev, [id]: list })),
+      (list) => {
+        setPlayersById((prev) => ({ ...prev, [id]: list }))
+        const ids = list.flatMap((p) => (p.id ? [p.id] : []))
+        if (!ids.length) return
+        setEloState((prev) => ({ ...prev, [id]: 'loading' }))
+        loadElo(ids).then(
+          ({ elo, limited }) => {
+            setEloByPlayer((prev) => ({ ...prev, ...Object.fromEntries(elo) }))
+            setEloState((prev) => ({ ...prev, [id]: limited ? 'limited' : 'done' }))
+          },
+          () => setEloState((prev) => ({ ...prev, [id]: 'error' })),
+        )
+      },
       () => setPlayersById((prev) => (Array.isArray(prev[id]) ? prev : { ...prev, [id]: 'error' })),
     )
   }
@@ -5818,6 +5834,20 @@ export default function App() {
                                           <span className="event-player-name">{p.name}</span>
                                           {p.tag && <span className="event-player-tag">#{p.tag}</span>}
                                           {p.checkedIn && <span className="event-player-in" title={t(lang, 'stores.checkedInHint')}><Icon name="check" size={12} /></span>}
+                                          {p.id && eloByPlayer[p.id] && (() => {
+                                            const e = eloByPlayer[p.id!]!
+                                            const record = `${e.wins}-${e.losses}-${e.draws}`
+                                            return e.elo != null ? (
+                                              <span
+                                                className={`event-player-elo tier-${e.tier}`}
+                                                title={t(lang, 'stores.eloTitle', { rank: e.rank ?? '–', ranked: e.ranked ?? '–', community: e.community ?? '–', record })}
+                                              >
+                                                {e.elo} · {e.tier === 'placement' ? 'Placement' : e.tier![0].toUpperCase() + e.tier!.slice(1)}
+                                              </span>
+                                            ) : (
+                                              <span className="event-player-elo" title={t(lang, 'stores.eloUnranked', { community: e.community ?? '–', record })}>{record}</span>
+                                            )
+                                          })()}
                                         </li>
                                       )
                                       return (
@@ -5836,6 +5866,13 @@ export default function App() {
                                                   <div className="event-players-head">{t(lang, 'stores.waitlist', { n: wait.length })}</div>
                                                   <ol className="event-players-list">{wait.map(row)}</ol>
                                                 </>
+                                              )}
+                                              {eloState[ev.id] && (
+                                                <div className="event-players-elo-note">
+                                                  {eloState[ev.id] !== 'done' && <span>{t(lang, `stores.elo${eloState[ev.id] === 'loading' ? 'Loading' : eloState[ev.id] === 'limited' ? 'Limited' : 'Error'}`)} · </span>}
+                                                  {/* Attribution the eloshowdown API asks for. */}
+                                                  <button type="button" className="store-stock-more" onClick={() => openLink(ELO_SITE)}>{t(lang, 'stores.eloSource')}</button>
+                                                </div>
                                               )}
                                             </>
                                           )}

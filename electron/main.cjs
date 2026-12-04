@@ -351,6 +351,33 @@ ipcMain.handle('net:rbEvents', async (_e, req) => {
   }
 })
 
+// eloshowdown.com public API: community Elo of event players. Read only and anonymous (60 requests an
+// hour per IP, so every user has their own quota); only these three fixed requests are allowed.
+const ELO_API = 'https://eloshowdown.com/api/v1'
+ipcMain.handle('net:elo', async (_e, req) => {
+  const slug = /^[a-z0-9-]{1,80}$/
+  let url
+  if (req && req.op === 'meta') url = ELO_API + '/meta'
+  else if (req && req.op === 'lookup' && typeof req.id === 'string' && /^[0-9a-f-]{36}$/i.test(req.id)) {
+    url = ELO_API + '/lookup?riftbound_id=' + req.id
+  } else if (req && req.op === 'leaderboard' && typeof req.season === 'string' && typeof req.community === 'string'
+    && slug.test(req.season) && slug.test(req.community)) {
+    url = ELO_API + '/leaderboard/?season=' + req.season + '&community=' + req.community + '&limit=200'
+  } else {
+    return { ok: false, error: 'invalid request' }
+  }
+  try {
+    const res = await fetch(url, {
+      headers: { Accept: 'application/json', 'User-Agent': 'DeakrixRiftboundTracker/' + app.getVersion() + ' (event player Elo)' },
+      signal: AbortSignal.timeout(15000),
+    })
+    if (!res.ok) return { ok: false, status: res.status, error: 'HTTP ' + res.status }
+    return { ok: true, data: await res.json() }
+  } catch (e) {
+    return { ok: false, error: String(e) }
+  }
+})
+
 function publicShopHost(host) {
   if (!host || host.includes(':') || !host.includes('.')) return false
   if (/^\d{1,3}(\.\d{1,3}){3}$/.test(host)) return false

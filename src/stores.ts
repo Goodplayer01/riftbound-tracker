@@ -432,9 +432,9 @@ export function eventKindMatches(type: string | null, kind: EventKind): boolean 
 
 /** A player signed up for an event: Riot ID name and tag. `waitlist` is the waitlist position, null
  *  for a registered player. 2v2 teams show as one entry with both names. */
-export type EventPlayer = { name: string; tag: string | null; checkedIn: boolean; waitlist: number | null }
+export type EventPlayer = { id: string | null; name: string; tag: string | null; checkedIn: boolean; waitlist: number | null }
 
-type RegistrantPlayer = { displayName?: string | null; tagLine?: string | null } | null
+type RegistrantPlayer = { id?: string | null; displayName?: string | null; tagLine?: string | null } | null
 type Registrant = {
   status?: string
   checkedIn?: boolean | null
@@ -458,7 +458,7 @@ export function eventPlayersFrom(data: unknown): EventPlayer[] {
     const team = (r.team?.players || []).map((p) => textOrNull(p?.displayName)).filter((n): n is string => !!n)
     const name = solo ?? (team.length ? team.join(' & ') : null)
     if (!name) continue
-    out.push({ name, tag: solo ? textOrNull(r.player?.tagLine) : null, checkedIn: r.checkedIn === true, waitlist })
+    out.push({ id: solo ? textOrNull(r.player?.id) : null, name, tag: solo ? textOrNull(r.player?.tagLine) : null, checkedIn: r.checkedIn === true, waitlist })
   }
   return out.sort((a, b) =>
     a.waitlist == null && b.waitlist == null ? a.name.localeCompare(b.name, undefined, { sensitivity: 'base' })
