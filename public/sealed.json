@@ -1,5 +1,5 @@
 {
- "updatedAt": "2026-12-08T15:15:18.692Z",
+ "updatedAt": "2026-12-09T17:42:50.068Z",
  "currency": "EUR",
  "sets": {
   "OGN": "Origins",
@@ -10,7 +10,7 @@
   "LEGACY": "Legacy"
  },
  "cardmarket": {
-  "guideCreatedAt": "2026-12-08T01:24:05+0100",
+  "guideCreatedAt": "2026-12-09T01:36:11+0100",
   "products": [
    {
     "id": 917595,
@@ -140,7 +140,7 @@
     "avg1": null,
     "avg7": null,
     "avg30": null,
-    "trend": 36.25
+    "trend": 36.26
    },
    {
     "id": 845721,
@@ -153,7 +153,7 @@
     "avg1": null,
     "avg7": null,
     "avg30": null,
-    "trend": 143.58
+    "trend": 144.31
    },
    {
     "id": 862274,
@@ -162,11 +162,11 @@
     "category": "Riftbound Display",
     "display": true,
     "lang": "ZH",
-    "low": 63,
+    "low": 60,
     "avg1": null,
     "avg7": null,
     "avg30": null,
-    "trend": 70.93
+    "trend": 70.12
    },
    {
     "id": 862272,
@@ -179,7 +179,7 @@
     "avg1": null,
     "avg7": null,
     "avg30": null,
-    "trend": 39.77
+    "trend": 41.64
    },
    {
     "id": 887712,
@@ -201,11 +201,11 @@
     "category": "Riftbound Riftbound Box Sets",
     "display": false,
     "lang": "EN",
-    "low": 385,
+    "low": 389,
     "avg1": null,
     "avg7": null,
     "avg30": null,
-    "trend": 357.84
+    "trend": 358.11
    },
    {
     "id": 873075,
@@ -231,7 +231,7 @@
     "avg1": null,
     "avg7": null,
     "avg30": null,
-    "trend": 59.3
+    "trend": 55.1
    },
    {
     "id": 873123,
@@ -257,7 +257,7 @@
     "avg1": null,
     "avg7": null,
     "avg30": null,
-    "trend": 16.32
+    "trend": 16.05
    },
    {
     "id": 887715,
@@ -296,7 +296,7 @@
     "avg1": null,
     "avg7": null,
     "avg30": null,
-    "trend": 15.51
+    "trend": 17.31
    },
    {
     "id": 887717,
@@ -322,7 +322,7 @@
     "avg1": null,
     "avg7": null,
     "avg30": null,
-    "trend": 8.22
+    "trend": 8.19
    },
    {
     "id": 862354,
@@ -374,7 +374,7 @@
     "avg1": null,
     "avg7": null,
     "avg30": null,
-    "trend": 890.48
+    "trend": 849.29
    },
    {
     "id": 887714,
@@ -396,11 +396,11 @@
     "category": "Riftbound Booster",
     "display": false,
     "lang": "EN",
-    "low": 12,
+    "low": 10,
     "avg1": null,
     "avg7": null,
     "avg30": null,
-    "trend": 14.36
+    "trend": 13.88
    },
    {
     "id": 847069,
@@ -500,11 +500,11 @@
     "category": "Riftbound Champion Decks",
     "display": false,
     "lang": "EN",
-    "low": 7.5,
+    "low": 7.99,
     "avg1": null,
     "avg7": null,
     "avg30": null,
-    "trend": 11.06
+    "trend": 7.53
    },
    {
     "id": 887716,
@@ -539,7 +539,7 @@
     "category": "Riftbound Riftbound Box Sets",
     "display": false,
     "lang": "EN",
-    "low": 43,
+    "low": 30,
     "avg1": null,
     "avg7": null,
     "avg30": null,
@@ -556,7 +556,7 @@
     "avg1": null,
     "avg7": null,
     "avg30": null,
-    "trend": 9.19
+    "trend": 7.75
    },
    {
     "id": 862801,
@@ -582,7 +582,7 @@
     "avg1": null,
     "avg7": null,
     "avg30": null,
-    "trend": 48.12
+    "trend": 34.38
    },
    {
     "id": 897515,
@@ -595,7 +595,7 @@
     "avg1": null,
     "avg7": null,
     "avg30": null,
-    "trend": 89.14
+    "trend": 89.78
    },
    {
     "id": 926395,
@@ -634,7 +634,7 @@
     "avg1": null,
     "avg7": null,
     "avg30": null,
-    "trend": 15
+    "trend": 14.87
    },
    {
     "id": 897512,
@@ -647,7 +647,7 @@
     "avg1": null,
     "avg7": null,
     "avg30": null,
-    "trend": 4.37
+    "trend": 4.36
    },
    {
     "id": 897516,
@@ -660,7 +660,7 @@
     "avg1": null,
     "avg7": null,
     "avg30": null,
-    "trend": 524.74
+    "trend": 539.39
    },
    {
     "id": 917622,
@@ -673,7 +673,7 @@
     "avg1": null,
     "avg7": null,
     "avg30": null,
-    "trend": 21.42
+    "trend": 18.64
    },
    {
     "id": 897513,
@@ -699,7 +699,7 @@
     "avg1": null,
     "avg7": null,
     "avg30": null,
-    "trend": 27.93
+    "trend": 28.26
    },
    {
     "id": 920168,
@@ -734,7 +734,7 @@
     "category": "RB Set",
     "display": false,
     "lang": "EN",
-    "low": 100,
+    "low": 80,
     "avg1": null,
     "avg7": null,
     "avg30": null,
@@ -790,7 +790,7 @@
     "avg1": null,
     "avg7": null,
     "avg30": null,
-    "trend": 129.32
+    "trend": 131.46
    },
    {
     "id": 864142,
@@ -799,7 +799,7 @@
     "category": "Riftbound Display",
     "display": true,
     "lang": "ZH",
-    "low": 44.99,
+    "low": 39.99,
     "avg1": null,
     "avg7": null,
     "avg30": null,
@@ -816,7 +816,7 @@
     "avg1": null,
     "avg7": null,
     "avg30": null,
-    "trend": 37.51
+    "trend": 38.19
    },
    {
     "id": 897506,
@@ -855,7 +855,7 @@
     "avg1": null,
     "avg7": null,
     "avg30": null,
-    "trend": 18.98
+    "trend": 18.86
    },
    {
     "id": 860999,
@@ -868,7 +868,7 @@
     "avg1": null,
     "avg7": null,
     "avg30": null,
-    "trend": 5.88
+    "trend": 5.96
    },
    {
     "id": 866424,
@@ -920,7 +920,7 @@
     "avg1": null,
     "avg7": null,
     "avg30": null,
-    "trend": 757.72
+    "trend": 742.4
    },
    {
     "id": 872892,
@@ -929,7 +929,7 @@
     "category": "Riftbound Booster",
     "display": false,
     "lang": "EN",
-    "low": 2.99,
+    "low": 2,
     "avg1": null,
     "avg7": null,
     "avg30": null,
@@ -1037,7 +1037,7 @@
     "avg1": null,
     "avg7": null,
     "avg30": null,
-    "trend": 129.42
+    "trend": 132.81
    },
    {
     "id": 884445,
@@ -1050,7 +1050,7 @@
     "avg1": null,
     "avg7": null,
     "avg30": null,
-    "trend": 58.32
+    "trend": 57.63
    },
    {
     "id": 884446,
@@ -1059,11 +1059,11 @@
     "category": "Riftbound Display",
     "display": true,
     "lang": "ZH",
-    "low": 33.59,
+    "low": 33.15,
     "avg1": null,
     "avg7": null,
     "avg30": null,
-    "trend": 41.95
+    "trend": 41.1
    },
    {
     "id": 897508,
@@ -1089,7 +1089,7 @@
     "avg1": null,
     "avg7": null,
     "avg30": null,
-    "trend": 5.8
+    "trend": 5.87
    },
    {
     "id": 884447,
@@ -1141,7 +1141,7 @@
     "avg1": null,
     "avg7": null,
     "avg30": null,
-    "trend": 705.59
+    "trend": 685.47
    },
    {
     "id": 889063,
@@ -1154,7 +1154,7 @@
     "avg1": null,
     "avg7": null,
     "avg30": null,
-    "trend": 6.81
+    "trend": 6.38
    },
    {
     "id": 897511,
@@ -1180,7 +1180,7 @@
     "avg1": null,
     "avg7": null,
     "avg30": null,
-    "trend": 75.42
+    "trend": 76.8
    },
    {
     "id": 886610,
@@ -1193,7 +1193,7 @@
     "avg1": null,
     "avg7": null,
     "avg30": null,
-    "trend": 2.9
+    "trend": 2.79
    },
    {
     "id": 886613,
@@ -1232,7 +1232,7 @@
     "avg1": null,
     "avg7": null,
     "avg30": null,
-    "trend": 23.44
+    "trend": 23.1
    },
    {
     "id": 906004,
@@ -1241,11 +1241,11 @@
     "category": "Riftbound Riftbound Box Sets",
     "display": false,
     "lang": "EN",
-    "low": 105,
+    "low": 120,
     "avg1": null,
     "avg7": null,
     "avg30": null,
-    "trend": 156.99
+    "trend": 149.22
    },
    {
     "id": 886612,
@@ -1284,7 +1284,7 @@
     "avg1": null,
     "avg7": null,
     "avg30": null,
-    "trend": 24.49
+    "trend": 23
    },
    {
     "id": 877275,
@@ -1297,7 +1297,7 @@
     "avg1": null,
     "avg7": null,
     "avg30": null,
-    "trend": 13.11
+    "trend": 12.5
    },
    {
     "id": 888358,
@@ -1310,7 +1310,7 @@
     "avg1": null,
     "avg7": null,
     "avg30": null,
-    "trend": 114.79
+    "trend": 112.04
    },
    {
     "id": 901070,
@@ -1362,7 +1362,7 @@
     "avg1": null,
     "avg7": null,
     "avg30": null,
-    "trend": 120.18
+    "trend": 118.69
    },
    {
     "id": 888357,
@@ -1375,7 +1375,7 @@
     "avg1": null,
     "avg7": null,
     "avg30": null,
-    "trend": 5.31
+    "trend": 5.35
    },
    {
     "id": 901072,
@@ -1440,7 +1440,7 @@
     "avg1": null,
     "avg7": null,
     "avg30": null,
-    "trend": 30.18
+    "trend": 28.55
    },
    {
     "id": 914406,
@@ -1479,7 +1479,7 @@
     "avg1": null,
     "avg7": null,
     "avg30": null,
-    "trend": 32.55
+    "trend": 32.62
    },
    {
     "id": 914405,
@@ -1544,7 +1544,7 @@
     "avg1": null,
     "avg7": null,
     "avg30": null,
-    "trend": 30.67
+    "trend": 30.17
    },
    {
     "id": 898216,
@@ -1570,7 +1570,7 @@
     "avg1": null,
     "avg7": null,
     "avg30": null,
-    "trend": 8.18
+    "trend": 7.87
    },
    {
     "id": 888360,
@@ -1583,7 +1583,7 @@
     "avg1": null,
     "avg7": null,
     "avg30": null,
-    "trend": 14.67
+    "trend": 14.66
    },
    {
     "id": 927148,
@@ -1592,7 +1592,7 @@
     "category": "Riftbound Display",
     "display": true,
     "lang": "EN",
-    "low": 144.99,
+    "low": 135,
     "avg1": null,
     "avg7": null,
     "avg30": null,
@@ -1631,11 +1631,11 @@
     "category": "Riftbound Riftbound Box Sets",
     "display": false,
     "lang": "EN",
-    "low": 110,
+    "low": 115,
     "avg1": null,
     "avg7": null,
     "avg30": null,
-    "trend": 116.98
+    "trend": 115.42
    },
    {
     "id": 920098,
@@ -1648,7 +1648,7 @@
     "avg1": null,
     "avg7": null,
     "avg30": null,
-    "trend": 149.08
+    "trend": 159.46
    },
    {
     "id": 873304,
@@ -1661,7 +1661,7 @@
     "avg1": null,
     "avg7": null,
     "avg30": null,
-    "trend": 132.79
+    "trend": 132
    },
    {
     "id": 927129,
@@ -1683,7 +1683,7 @@
     "category": "Riftbound Booster",
     "display": false,
     "lang": "EN",
-    "low": 2250,
+    "low": 1900,
     "avg1": null,
     "avg7": null,
     "avg30": null,
@@ -1700,7 +1700,7 @@
     "avg1": null,
     "avg7": null,
     "avg30": null,
-    "trend": 27.59
+    "trend": 27.81
    },
    {
     "id": 887718,
@@ -1722,7 +1722,7 @@
     "category": "Riftbound Riftbound Box Sets",
     "display": false,
     "lang": "EN",
-    "low": null,
+    "low": 69.95,
     "avg1": null,
     "avg7": null,
     "avg30": null,
@@ -1765,7 +1765,7 @@
     "avg1": null,
     "avg7": null,
     "avg30": null,
-    "trend": 103.41
+    "trend": 102.45
    },
    {
     "id": 927160,
@@ -1856,7 +1856,7 @@
     "avg1": null,
     "avg7": null,
     "avg30": null,
-    "trend": 141.04
+    "trend": 140.96
    }
   ]
  },
@@ -1886,9 +1886,21 @@
    "platform": "shopify"
   },
   {
+   "name": "Brudicards",
+   "url": "https://www.brudicards.de",
+   "city": "Remscheid",
+   "platform": "shopify"
+  },
+  {
    "name": "Card Collector GbR",
    "url": "https://card-collector.net",
    "city": "Alzey",
+   "platform": "shopify"
+  },
+  {
+   "name": "Card Game Store",
+   "url": "https://cardgamestore.de",
+   "city": "Pirk, Grafenwöhr",
    "platform": "shopify"
   },
   {
@@ -1946,21 +1958,33 @@
    "platform": "woo"
   },
   {
+   "name": "Geeksheaven",
+   "url": "https://www.geeksheaven.de",
+   "city": "Weilerswist",
+   "platform": "shopify"
+  },
+  {
+   "name": "Glitchless Game Store",
+   "url": "https://glitchless.de",
+   "city": "Mainz",
+   "platform": "shopify"
+  },
+  {
    "name": "Goose Games GmbH",
    "url": "https://goose-games.de",
    "city": "Wiesbaden",
    "platform": "shopify"
   },
   {
+   "name": "HeartforCards",
+   "url": "https://heartforcards.com",
+   "city": "Ludwigshafen am Rhein",
+   "platform": "shopify"
+  },
+  {
    "name": "Heroes Stash",
    "url": "https://heroes-stash.de",
    "city": "Recklinghausen",
-   "platform": "woo"
-  },
-  {
-   "name": "Holon Cardshop",
-   "url": "https://holoncardshop.com",
-   "city": "Zweibrücken",
    "platform": "woo"
   },
   {
@@ -1991,6 +2015,12 @@
    "name": "lootstore hidden vault",
    "url": "https://lootstore.de",
    "city": "Nürnberg",
+   "platform": "shopify"
+  },
+  {
+   "name": "MaBasso",
+   "url": "https://www.mabasso.com",
+   "city": "Kempen",
    "platform": "shopify"
   },
   {
@@ -2066,6 +2096,12 @@
    "platform": "woo"
   },
   {
+   "name": "TCG-Siegburg",
+   "url": "https://www.tcg-siegburg.de",
+   "city": "Siegburg",
+   "platform": "shopify"
+  },
+  {
    "name": "Topmini - Philipp Steinbrück",
    "url": "https://www.topmini.de",
    "city": "Solingen",
@@ -2100,6 +2136,56 @@
    "set": "LEGACY",
    "lang": "EN",
    "preorder": true
+  },
+  {
+   "shop": "https://www.geeksheaven.de",
+   "title": "Riftbound League of Legends TCG - Origins Slim Display (chinesisch)",
+   "price": 55.99,
+   "available": true,
+   "url": "https://www.geeksheaven.de/products/riftbound-league-of-legends-tcg-origins-slim-display-chinesisch",
+   "set": "OGN",
+   "lang": "ZH",
+   "preorder": false
+  },
+  {
+   "shop": "https://www.geeksheaven.de",
+   "title": "Riftbound League of Legends TCG Origins Jumbo Display (chinesisch)",
+   "price": 69.99,
+   "available": true,
+   "url": "https://www.geeksheaven.de/products/riftbound-league-of-legends-tcg-origins-jumbo-display-chinesisch",
+   "set": "OGN",
+   "lang": "ZH",
+   "preorder": false
+  },
+  {
+   "shop": "https://heartforcards.com",
+   "title": "Riftbound Origins Jumbo Booster Box – Chinesische Version | 12 Boosterpacks | 14 Karten pro Pack",
+   "price": 79.99,
+   "available": true,
+   "url": "https://heartforcards.com/products/riftbound-origins-jumbo-booster-box-chinesische-version-12-boosterpacks-14-karten-pro-pack",
+   "set": "OGN",
+   "lang": "ZH",
+   "preorder": false
+  },
+  {
+   "shop": "https://www.mabasso.com",
+   "title": "[KOR] Riftbound: League of Legends - Origins - Booster Display",
+   "price": 79.99,
+   "available": true,
+   "url": "https://www.mabasso.com/products/kor-riftbound-league-of-legends-origins-booster-display",
+   "set": "OGN",
+   "lang": "KO",
+   "preorder": false
+  },
+  {
+   "shop": "https://www.mabasso.com",
+   "title": "[CN] Riftbound: League of Legends - Origins - Booster Display",
+   "price": 80.0,
+   "available": true,
+   "url": "https://www.mabasso.com/products/cn-riftbound-league-of-legends-origins-booster-display",
+   "set": "OGN",
+   "lang": "ZH",
+   "preorder": false
   },
   {
    "shop": "https://nerdbank.de",
@@ -2142,11 +2228,31 @@
    "preorder": false
   },
   {
+   "shop": "https://www.mabasso.com",
+   "title": "[EN] Riftbound: League of Legends - Origins - Booster Display",
+   "price": 249.99,
+   "available": true,
+   "url": "https://www.mabasso.com/products/riftbound-league-of-legends-tcg-origins-booster-display-24-packs-englisch",
+   "set": "OGN",
+   "lang": "EN",
+   "preorder": false
+  },
+  {
    "shop": "https://cardcosmos.de",
    "title": "Riftbound: League of Legends - Radiance Booster Display - EN",
    "price": 99.9,
    "available": false,
    "url": "https://cardcosmos.de/products/riftbound-league-of-legends-radiance-booster-display-englisch",
+   "set": "RAD",
+   "lang": "EN",
+   "preorder": false
+  },
+  {
+   "shop": "https://www.geeksheaven.de",
+   "title": "Riftbound: League of Legends TCG – Radiance Booster Display - 24 Packs (Englisch)",
+   "price": 99.99,
+   "available": false,
+   "url": "https://www.geeksheaven.de/products/riftbound-league-of-legends-tcg-radiance-booster-display-24-packs-englisch",
    "set": "RAD",
    "lang": "EN",
    "preorder": false
@@ -2252,6 +2358,16 @@
    "preorder": false
   },
   {
+   "shop": "https://heartforcards.com",
+   "title": "Riftbound: League of Legends TCG – Radiance Booster Display – 24 Boosterpacks – Englisch",
+   "price": 129.99,
+   "available": true,
+   "url": "https://heartforcards.com/products/riftbound-league-of-legends-tcg-radiance-booster-display-24-boosterpacks-englisch",
+   "set": "RAD",
+   "lang": "EN",
+   "preorder": false
+  },
+  {
    "shop": "https://lakecards.de",
    "title": "Riftbound: Radiance – Display & Booster (Englisch)",
    "price": 139.99,
@@ -2262,11 +2378,11 @@
    "preorder": false
   },
   {
-   "shop": "https://holoncardshop.com",
-   "title": "Riftbound Display &#8211; Radiance &#8211; Englisch",
-   "price": 139.99,
+   "shop": "https://www.mabasso.com",
+   "title": "[EN] Riftbound: League of Legends - Radiance - Booster Display",
+   "price": 146.99,
    "available": true,
-   "url": "https://holoncardshop.com/product/riftbound-display-radiance-englisch/",
+   "url": "https://www.mabasso.com/products/en-riftbound-league-of-legends-radiance-booster-display",
    "set": "RAD",
    "lang": "EN",
    "preorder": false
@@ -2282,6 +2398,36 @@
    "preorder": false
   },
   {
+   "shop": "https://www.geeksheaven.de",
+   "title": "Riftbound League of Legends TCG Spiritforged Slim Display (Chinesisch)",
+   "price": 59.99,
+   "available": true,
+   "url": "https://www.geeksheaven.de/products/riftbound-league-of-legends-tcg-spiritforged-slim-display-chinesisch",
+   "set": "SFD",
+   "lang": "ZH",
+   "preorder": false
+  },
+  {
+   "shop": "https://www.geeksheaven.de",
+   "title": "Riftbound League of Legends TCG Spiritforged Jumbo Display (chinesisch)",
+   "price": 64.99,
+   "available": true,
+   "url": "https://www.geeksheaven.de/products/riftbound-league-of-legends-tcg-spiritforged-jumbo-display-chinesisch",
+   "set": "SFD",
+   "lang": "ZH",
+   "preorder": false
+  },
+  {
+   "shop": "https://heartforcards.com",
+   "title": "Riftbound Spiritforged Slim Booster Box – Chinesische Version| 24 Boosterpacks | 5 Karten pro Pack",
+   "price": 69.99,
+   "available": true,
+   "url": "https://heartforcards.com/products/riftbound-spiritforged-slim-booster-box-chinesische-version-24-boosterpacks-5-karten-pro-pack",
+   "set": "SFD",
+   "lang": "ZH",
+   "preorder": false
+  },
+  {
    "shop": "https://cardcosmos.de",
    "title": "Riftbound: League of Legends TCG - Spiritforged Jumbo Display - CHN",
    "price": 79.9,
@@ -2292,13 +2438,13 @@
    "preorder": false
   },
   {
-   "shop": "https://nerdbank.de",
-   "title": "Riftbound Spiritforged Display - EN",
-   "price": 184.9,
+   "shop": "https://heartforcards.com",
+   "title": "Riftbound Spiritforged Jumbo Booster Box – Chinesische Version | 12 Boosterpacks | 14 Karten pro Pack | TCG Display",
+   "price": 99.99,
    "available": true,
-   "url": "https://nerdbank.de/products/riftbound-spiritforged-display-en",
+   "url": "https://heartforcards.com/products/riftbound-spiritforged-jumbo-booster-box-chinesische-version-12-boosterpacks-14-karten-pro-pack-tcg-display",
    "set": "SFD",
-   "lang": "EN",
+   "lang": "ZH",
    "preorder": false
   },
   {
@@ -2337,6 +2483,16 @@
    "price": 209.99,
    "available": true,
    "url": "https://goose-games.de/products/riftbound-league-of-legends-tcg-spiritforged-boosterbox-en",
+   "set": "SFD",
+   "lang": "EN",
+   "preorder": false
+  },
+  {
+   "shop": "https://www.mabasso.com",
+   "title": "[EN] Riftbound: League of Legends - Spiritforged - Booster Display",
+   "price": 220.0,
+   "available": true,
+   "url": "https://www.mabasso.com/products/en-riftbound-league-of-legends-spiritforged-booster-display",
    "set": "SFD",
    "lang": "EN",
    "preorder": false
@@ -2392,6 +2548,16 @@
    "preorder": false
   },
   {
+   "shop": "https://www.mabasso.com",
+   "title": "[CN] Riftbound: Unleashed - Slim Booster Display",
+   "price": 60.0,
+   "available": true,
+   "url": "https://www.mabasso.com/products/cn-riftbound-unleashed-slim-booster-display",
+   "set": "UNL",
+   "lang": "ZH",
+   "preorder": false
+  },
+  {
    "shop": "https://www.cardbuddys.de",
    "title": "Riftbound Unleashed Jumbo Booster Display S-CH",
    "price": 69.95,
@@ -2399,6 +2565,26 @@
    "url": "https://www.cardbuddys.de/products/riftbound-unleashed-jumbo-booster-display-s-ch",
    "set": "UNL",
    "lang": "ZH",
+   "preorder": false
+  },
+  {
+   "shop": "https://www.mabasso.com",
+   "title": "[CN] Riftbound: Unleashed - Jumbo Booster Display",
+   "price": 70.0,
+   "available": true,
+   "url": "https://www.mabasso.com/products/cn-riftbound-unleashed-jumbo-booster-display",
+   "set": "UNL",
+   "lang": "ZH",
+   "preorder": false
+  },
+  {
+   "shop": "https://www.geeksheaven.de",
+   "title": "Riftbound Unleashed - Display (englisch)",
+   "price": 169.99,
+   "available": false,
+   "url": "https://www.geeksheaven.de/products/riftbound-unleashed-display-englisch-vorbestellung",
+   "set": "UNL",
+   "lang": "EN",
    "preorder": false
   },
   {
@@ -2449,6 +2635,16 @@
    "url": "https://www.ztcards.de/products/riftbound-vendetta-display",
    "set": "VEN",
    "lang": null,
+   "preorder": false
+  },
+  {
+   "shop": "https://www.geeksheaven.de",
+   "title": "Riftbound: League of Legends Vendetta Booster Display (24 Booster) (Englisch)",
+   "price": 149.99,
+   "available": true,
+   "url": "https://www.geeksheaven.de/products/riftbound-league-of-legends-vendetta-booster-display-24-booster-englisch",
+   "set": "VEN",
+   "lang": "EN",
    "preorder": false
   },
   {
