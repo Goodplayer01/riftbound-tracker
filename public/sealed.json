@@ -1,5 +1,5 @@
 {
- "updatedAt": "2026-12-09T17:42:50.068Z",
+ "updatedAt": "2026-12-10T19:20:33.468Z",
  "currency": "EUR",
  "sets": {
   "OGN": "Origins",
@@ -1868,6 +1868,12 @@
    "platform": "woo"
   },
   {
+   "name": "Arcane Area GmbH",
+   "url": "https://www.arcanearea.com",
+   "city": "Hamm",
+   "platform": "shopify"
+  },
+  {
    "name": "Battle Bear Kaiserslautern",
    "url": "https://battle-bear-kl.de",
    "city": "Kaiserslautern",
@@ -1886,9 +1892,9 @@
    "platform": "shopify"
   },
   {
-   "name": "Brudicards",
-   "url": "https://www.brudicards.de",
-   "city": "Remscheid",
+   "name": "Caiko TCG",
+   "url": "https://www.caikotcg.com",
+   "city": "Düsseldorf",
    "platform": "shopify"
   },
   {
@@ -1898,9 +1904,9 @@
    "platform": "shopify"
   },
   {
-   "name": "Card Game Store",
+   "name": "Card Game Store Grafenwöhr",
    "url": "https://cardgamestore.de",
-   "city": "Pirk, Grafenwöhr",
+   "city": "Grafenwöhr, Pirk",
    "platform": "shopify"
   },
   {
@@ -1934,6 +1940,12 @@
    "platform": "woo"
   },
   {
+   "name": "DrisoCard",
+   "url": "https://drisocard.de",
+   "city": "Neustadt an der Aisch",
+   "platform": "woo"
+  },
+  {
    "name": "Duality Games",
    "url": "https://dualitygames.de",
    "city": null,
@@ -1958,12 +1970,6 @@
    "platform": "woo"
   },
   {
-   "name": "Geeksheaven",
-   "url": "https://www.geeksheaven.de",
-   "city": "Weilerswist",
-   "platform": "shopify"
-  },
-  {
    "name": "Glitchless Game Store",
    "url": "https://glitchless.de",
    "city": "Mainz",
@@ -1985,6 +1991,12 @@
    "name": "Heroes Stash",
    "url": "https://heroes-stash.de",
    "city": "Recklinghausen",
+   "platform": "woo"
+  },
+  {
+   "name": "Holon Cardshop",
+   "url": "https://holoncardshop.com",
+   "city": "Zweibrücken",
    "platform": "woo"
   },
   {
@@ -2015,12 +2027,6 @@
    "name": "lootstore hidden vault",
    "url": "https://lootstore.de",
    "city": "Nürnberg",
-   "platform": "shopify"
-  },
-  {
-   "name": "MaBasso",
-   "url": "https://www.mabasso.com",
-   "city": "Kempen",
    "platform": "shopify"
   },
   {
@@ -2096,12 +2102,6 @@
    "platform": "woo"
   },
   {
-   "name": "TCG-Siegburg",
-   "url": "https://www.tcg-siegburg.de",
-   "city": "Siegburg",
-   "platform": "shopify"
-  },
-  {
    "name": "Topmini - Philipp Steinbrück",
    "url": "https://www.topmini.de",
    "city": "Solingen",
@@ -2112,6 +2112,12 @@
    "url": "https://unboxed-tcg.de",
    "city": "Meine",
    "platform": "woo"
+  },
+  {
+   "name": "WestBlueTCG",
+   "url": "https://www.westbluetcg.de",
+   "city": "Leverkusen",
+   "platform": "shopify"
   },
   {
    "name": "ZTCards",
@@ -2138,51 +2144,11 @@
    "preorder": true
   },
   {
-   "shop": "https://www.geeksheaven.de",
-   "title": "Riftbound League of Legends TCG - Origins Slim Display (chinesisch)",
-   "price": 55.99,
-   "available": true,
-   "url": "https://www.geeksheaven.de/products/riftbound-league-of-legends-tcg-origins-slim-display-chinesisch",
-   "set": "OGN",
-   "lang": "ZH",
-   "preorder": false
-  },
-  {
-   "shop": "https://www.geeksheaven.de",
-   "title": "Riftbound League of Legends TCG Origins Jumbo Display (chinesisch)",
-   "price": 69.99,
-   "available": true,
-   "url": "https://www.geeksheaven.de/products/riftbound-league-of-legends-tcg-origins-jumbo-display-chinesisch",
-   "set": "OGN",
-   "lang": "ZH",
-   "preorder": false
-  },
-  {
    "shop": "https://heartforcards.com",
    "title": "Riftbound Origins Jumbo Booster Box – Chinesische Version | 12 Boosterpacks | 14 Karten pro Pack",
    "price": 79.99,
    "available": true,
    "url": "https://heartforcards.com/products/riftbound-origins-jumbo-booster-box-chinesische-version-12-boosterpacks-14-karten-pro-pack",
-   "set": "OGN",
-   "lang": "ZH",
-   "preorder": false
-  },
-  {
-   "shop": "https://www.mabasso.com",
-   "title": "[KOR] Riftbound: League of Legends - Origins - Booster Display",
-   "price": 79.99,
-   "available": true,
-   "url": "https://www.mabasso.com/products/kor-riftbound-league-of-legends-origins-booster-display",
-   "set": "OGN",
-   "lang": "KO",
-   "preorder": false
-  },
-  {
-   "shop": "https://www.mabasso.com",
-   "title": "[CN] Riftbound: League of Legends - Origins - Booster Display",
-   "price": 80.0,
-   "available": true,
-   "url": "https://www.mabasso.com/products/cn-riftbound-league-of-legends-origins-booster-display",
    "set": "OGN",
    "lang": "ZH",
    "preorder": false
@@ -2208,16 +2174,6 @@
    "preorder": false
   },
   {
-   "shop": "https://battle-bear-kl.de",
-   "title": "Riftbound Origins Display (24 Booster) Englisch",
-   "price": 200.0,
-   "available": true,
-   "url": "https://battle-bear-kl.de/products/riftbound-league-of-legends-tcg-origins-booster-display-24-packs-englisch",
-   "set": "OGN",
-   "lang": "EN",
-   "preorder": false
-  },
-  {
    "shop": "https://pokeminati.de",
    "title": "Riftbound League of Legends Origins Display",
    "price": 200.0,
@@ -2228,11 +2184,11 @@
    "preorder": false
   },
   {
-   "shop": "https://www.mabasso.com",
-   "title": "[EN] Riftbound: League of Legends - Origins - Booster Display",
-   "price": 249.99,
+   "shop": "https://battle-bear-kl.de",
+   "title": "Riftbound Origins Display (24 Booster) Englisch",
+   "price": 200.0,
    "available": true,
-   "url": "https://www.mabasso.com/products/riftbound-league-of-legends-tcg-origins-booster-display-24-packs-englisch",
+   "url": "https://battle-bear-kl.de/products/riftbound-league-of-legends-tcg-origins-booster-display-24-packs-englisch",
    "set": "OGN",
    "lang": "EN",
    "preorder": false
@@ -2243,16 +2199,6 @@
    "price": 99.9,
    "available": false,
    "url": "https://cardcosmos.de/products/riftbound-league-of-legends-radiance-booster-display-englisch",
-   "set": "RAD",
-   "lang": "EN",
-   "preorder": false
-  },
-  {
-   "shop": "https://www.geeksheaven.de",
-   "title": "Riftbound: League of Legends TCG – Radiance Booster Display - 24 Packs (Englisch)",
-   "price": 99.99,
-   "available": false,
-   "url": "https://www.geeksheaven.de/products/riftbound-league-of-legends-tcg-radiance-booster-display-24-packs-englisch",
    "set": "RAD",
    "lang": "EN",
    "preorder": false
@@ -2338,21 +2284,21 @@
    "preorder": false
   },
   {
-   "shop": "https://goose-games.de",
-   "title": "Riftbound: League of Legends-TCG – Radiance-Boosterbox - EN",
-   "price": 129.99,
-   "available": true,
-   "url": "https://goose-games.de/products/riftbound-league-of-legends-tcg-radiance-boosterbox-en",
-   "set": "RAD",
-   "lang": "EN",
-   "preorder": false
-  },
-  {
    "shop": "https://www.chasethemcards.de",
    "title": "Riftbound Display - Radiance (24 Booster) (ENG)",
    "price": 129.99,
    "available": true,
    "url": "https://www.chasethemcards.de/products/riftbound-display-radiance-24-booster-eng",
+   "set": "RAD",
+   "lang": "EN",
+   "preorder": false
+  },
+  {
+   "shop": "https://goose-games.de",
+   "title": "Riftbound: League of Legends-TCG – Radiance-Boosterbox - EN",
+   "price": 129.99,
+   "available": true,
+   "url": "https://goose-games.de/products/riftbound-league-of-legends-tcg-radiance-boosterbox-en",
    "set": "RAD",
    "lang": "EN",
    "preorder": false
@@ -2378,11 +2324,11 @@
    "preorder": false
   },
   {
-   "shop": "https://www.mabasso.com",
-   "title": "[EN] Riftbound: League of Legends - Radiance - Booster Display",
-   "price": 146.99,
+   "shop": "https://holoncardshop.com",
+   "title": "Riftbound Display &#8211; Radiance &#8211; Englisch",
+   "price": 139.99,
    "available": true,
-   "url": "https://www.mabasso.com/products/en-riftbound-league-of-legends-radiance-booster-display",
+   "url": "https://holoncardshop.com/product/riftbound-display-radiance-englisch/",
    "set": "RAD",
    "lang": "EN",
    "preorder": false
@@ -2393,26 +2339,6 @@
    "price": 44.99,
    "available": true,
    "url": "https://lakecards.de/products/riftbound-spiritforged-display-booster-chinesisch-slim?variant=58914114339151",
-   "set": "SFD",
-   "lang": "ZH",
-   "preorder": false
-  },
-  {
-   "shop": "https://www.geeksheaven.de",
-   "title": "Riftbound League of Legends TCG Spiritforged Slim Display (Chinesisch)",
-   "price": 59.99,
-   "available": true,
-   "url": "https://www.geeksheaven.de/products/riftbound-league-of-legends-tcg-spiritforged-slim-display-chinesisch",
-   "set": "SFD",
-   "lang": "ZH",
-   "preorder": false
-  },
-  {
-   "shop": "https://www.geeksheaven.de",
-   "title": "Riftbound League of Legends TCG Spiritforged Jumbo Display (chinesisch)",
-   "price": 64.99,
-   "available": true,
-   "url": "https://www.geeksheaven.de/products/riftbound-league-of-legends-tcg-spiritforged-jumbo-display-chinesisch",
    "set": "SFD",
    "lang": "ZH",
    "preorder": false
@@ -2445,6 +2371,16 @@
    "url": "https://heartforcards.com/products/riftbound-spiritforged-jumbo-booster-box-chinesische-version-12-boosterpacks-14-karten-pro-pack-tcg-display",
    "set": "SFD",
    "lang": "ZH",
+   "preorder": false
+  },
+  {
+   "shop": "https://nerdbank.de",
+   "title": "Riftbound Spiritforged Display - EN",
+   "price": 184.9,
+   "available": false,
+   "url": "https://nerdbank.de/products/riftbound-spiritforged-display-en",
+   "set": "SFD",
+   "lang": "EN",
    "preorder": false
   },
   {
@@ -2483,16 +2419,6 @@
    "price": 209.99,
    "available": true,
    "url": "https://goose-games.de/products/riftbound-league-of-legends-tcg-spiritforged-boosterbox-en",
-   "set": "SFD",
-   "lang": "EN",
-   "preorder": false
-  },
-  {
-   "shop": "https://www.mabasso.com",
-   "title": "[EN] Riftbound: League of Legends - Spiritforged - Booster Display",
-   "price": 220.0,
-   "available": true,
-   "url": "https://www.mabasso.com/products/en-riftbound-league-of-legends-spiritforged-booster-display",
    "set": "SFD",
    "lang": "EN",
    "preorder": false
@@ -2548,16 +2474,6 @@
    "preorder": false
   },
   {
-   "shop": "https://www.mabasso.com",
-   "title": "[CN] Riftbound: Unleashed - Slim Booster Display",
-   "price": 60.0,
-   "available": true,
-   "url": "https://www.mabasso.com/products/cn-riftbound-unleashed-slim-booster-display",
-   "set": "UNL",
-   "lang": "ZH",
-   "preorder": false
-  },
-  {
    "shop": "https://www.cardbuddys.de",
    "title": "Riftbound Unleashed Jumbo Booster Display S-CH",
    "price": 69.95,
@@ -2565,26 +2481,6 @@
    "url": "https://www.cardbuddys.de/products/riftbound-unleashed-jumbo-booster-display-s-ch",
    "set": "UNL",
    "lang": "ZH",
-   "preorder": false
-  },
-  {
-   "shop": "https://www.mabasso.com",
-   "title": "[CN] Riftbound: Unleashed - Jumbo Booster Display",
-   "price": 70.0,
-   "available": true,
-   "url": "https://www.mabasso.com/products/cn-riftbound-unleashed-jumbo-booster-display",
-   "set": "UNL",
-   "lang": "ZH",
-   "preorder": false
-  },
-  {
-   "shop": "https://www.geeksheaven.de",
-   "title": "Riftbound Unleashed - Display (englisch)",
-   "price": 169.99,
-   "available": false,
-   "url": "https://www.geeksheaven.de/products/riftbound-unleashed-display-englisch-vorbestellung",
-   "set": "UNL",
-   "lang": "EN",
    "preorder": false
   },
   {
@@ -2635,16 +2531,6 @@
    "url": "https://www.ztcards.de/products/riftbound-vendetta-display",
    "set": "VEN",
    "lang": null,
-   "preorder": false
-  },
-  {
-   "shop": "https://www.geeksheaven.de",
-   "title": "Riftbound: League of Legends Vendetta Booster Display (24 Booster) (Englisch)",
-   "price": 149.99,
-   "available": true,
-   "url": "https://www.geeksheaven.de/products/riftbound-league-of-legends-vendetta-booster-display-24-booster-englisch",
-   "set": "VEN",
-   "lang": "EN",
    "preorder": false
   },
   {
