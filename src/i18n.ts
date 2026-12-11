@@ -787,6 +787,7 @@ const de: Record<string, string> = {
   'deck.sanitizedDomain': '{n} Karte{plural} passen nicht zur Legend Domain',
   'deck.sanitizedBattlefield': '{n} Battlefield Karte{plural} über dem Namenslimit entfernt',
 
+  'card.foilOnlyHint': 'Diese Karte gibt es nur als Foil.',
   'card.enlarge': 'Karte vergrößern',
   'card.enlargeClose': 'Schließen',
   'card.prev': 'Vorherige Karte (← oder A)',
@@ -1625,6 +1626,7 @@ const en: Record<string, string> = {
   'deck.sanitizedDomain': '{n} card{plural} do not match Legend domain',
   'deck.sanitizedBattlefield': 'removed {n} Battlefield card{plural} over name limit',
 
+  'card.foilOnlyHint': 'This card only exists as a foil.',
   'card.enlarge': 'Enlarge card',
   'card.enlargeClose': 'Close',
   'card.prev': 'Previous card (← or A)',

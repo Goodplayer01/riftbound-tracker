@@ -788,6 +788,8 @@ function CardTile({
         <ArtImg src={cardThumb(c)} />
         {n > 0 && <div className="badge">x{n}</div>}
         <div className="flags">
+          {/* Rift Atlas style marker: this print only exists as a foil. */}
+          {foilOnly && <span className="flag foil-flag" title={t(lang, 'card.foilOnlyHint')}>Foil</span>}
           {artFlag}
           {/* One badge per deck, stacked: deck name and copies, click opens that deck. More than three decks:
               two badges and "+N decks", which opens the card detail with every deck. */}
