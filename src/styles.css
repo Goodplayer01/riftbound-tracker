@@ -493,6 +493,10 @@ textarea.field { min-height: 160px; resize: vertical; font-family: ui-monospace,
 .flag.signed { color: var(--warn); border-color: rgb(var(--warn-rgb) / .45); }
 .flag.over { color: #9ec2ff; border-color: rgba(110,168,255,.45); }
 .flag.alt { color: #c9a0ff; border-color: rgba(201,160,255,.35); }
+.flag.foil-flag {
+  background: linear-gradient(115deg, #ffd9ec, #dbe6ff 35%, #d4fbef 65%, #fff1c6);
+  color: #26262e; border-color: rgb(255 255 255 / .55); font-weight: 600;
+}
 .select { max-width: 220px; }
 
 .section-title { margin: 0 0 2px; font-size: 28px; font-weight: 700; letter-spacing: -.025em; line-height: 1.15; }

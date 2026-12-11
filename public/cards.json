@@ -10,7 +10,8 @@
     "RAD": "Radiance",
     "SFD-NN": "Spiritforged | Nexus Night",
     "VEN-NN": "Vendetta | Nexus Night",
-    "RAD-NN": "Radiance | Nexus Night"
+    "RAD-NN": "Radiance | Nexus Night",
+    "PROMO": "Promos"
   },
   "cards": [
     {
@@ -44433,6 +44434,7383 @@
         "nexus-night"
       ],
       "rulesText": null
+    },
+    {
+      "id": "kda-001-p",
+      "name": "Ahri",
+      "subtitle": "Nine-Tailed Fox",
+      "code": "KDA-001-P",
+      "cn": 1,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Legend"
+      ],
+      "superTypes": [],
+      "rarity": "Showcase",
+      "domains": [
+        "Calm",
+        "Mind"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/KDA-001-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "k-da-couture-collection"
+      ],
+      "rulesText": "When an enemy unit attacks a battlefield you control, give it -1 [S] this turn, to a minimum of 1 [S]."
+    },
+    {
+      "id": "ogn-303a-kr-p",
+      "name": "Ahri",
+      "subtitle": "Nine-Tailed Fox",
+      "code": "OGN-303A-KR-P",
+      "cn": 303,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Legend"
+      ],
+      "superTypes": [],
+      "rarity": "Showcase",
+      "domains": [
+        "Calm",
+        "Mind"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/OGN-303a-KR-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "korean-edition"
+      ],
+      "rulesText": "When an enemy unit attacks a battlefield you control, give it -1 [S] this turn, to a minimum of 1 [S]."
+    },
+    {
+      "id": "ogn-255-mb-p",
+      "name": "Ahri",
+      "subtitle": "Nine-Tailed Fox",
+      "code": "OGN-255-MB-P",
+      "cn": 255,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Legend"
+      ],
+      "superTypes": [],
+      "rarity": "Rare",
+      "domains": [
+        "Calm",
+        "Mind"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/OGN-255-MB-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "metal-best-of"
+      ],
+      "rulesText": "When an enemy unit attacks a battlefield you control, give it -1 [S] this turn, to a minimum of 1 [S]."
+    },
+    {
+      "id": "ogn-255-mp-p",
+      "name": "Ahri",
+      "subtitle": "Nine-Tailed Fox",
+      "code": "OGN-255-MP-P",
+      "cn": 255,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Legend"
+      ],
+      "superTypes": [],
+      "rarity": "Rare",
+      "domains": [
+        "Calm",
+        "Mind"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/OGN-255-MP-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "metal-prize-wall"
+      ],
+      "rulesText": "When an enemy unit attacks a battlefield you control, give it -1 [S] this turn, to a minimum of 1 [S]."
+    },
+    {
+      "id": "ogn-303-rc-p",
+      "name": "Ahri",
+      "subtitle": "Nine-Tailed Fox",
+      "code": "OGN-303-RC-P",
+      "cn": 303,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Legend"
+      ],
+      "superTypes": [],
+      "rarity": "Showcase",
+      "domains": [
+        "Calm",
+        "Mind"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/OGN-303-RC-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "metal-regional-championship"
+      ],
+      "rulesText": "When an enemy unit attacks a battlefield you control, give it -1 [S] this turn, to a minimum of 1 [S]."
+    },
+    {
+      "id": "ven-139a-p",
+      "name": "Akali",
+      "subtitle": "Rogue Assassin",
+      "code": "VEN-139A-P",
+      "cn": 139,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Legend"
+      ],
+      "superTypes": [],
+      "rarity": "Showcase",
+      "domains": [
+        "Fury",
+        "Calm"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/VEN-139a-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "gift-of-the-rift-promo"
+      ],
+      "rulesText": "[Empower] [3][A] ([3][A]: Empower this. Use only if not Empowered.)\n[Action][>] [T]: If it's your turn, move a friendly unit in a showdown to base and if I'm [Empowered], ready it."
+    },
+    {
+      "id": "kda-004-p",
+      "name": "Akali",
+      "subtitle": "Rogue Assassin",
+      "code": "KDA-004-P",
+      "cn": 4,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Legend"
+      ],
+      "superTypes": [],
+      "rarity": "Showcase",
+      "domains": [
+        "Fury",
+        "Calm"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/KDA-004-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "k-da-couture-collection"
+      ],
+      "rulesText": "[Empower] [3][A] ([3][A]: Empower this. Use only if not Empowered.)\n[Action][>] [T]: If it's your turn, move a friendly unit in a showdown to base and if I'm [Empowered], ready it."
+    },
+    {
+      "id": "ven-139-mb-p",
+      "name": "Akali",
+      "subtitle": "Rogue Assassin",
+      "code": "VEN-139-MB-P",
+      "cn": 139,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Legend"
+      ],
+      "superTypes": [],
+      "rarity": "Rare",
+      "domains": [
+        "Fury",
+        "Calm"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/VEN-139-MB-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "metal-best-of"
+      ],
+      "rulesText": "[Empower] [3][A] ([3][A]: Empower this. Use only if not Empowered.)\n[Action][>] [T]: If it's your turn, move a friendly unit in a showdown to base and if I'm [Empowered], ready it."
+    },
+    {
+      "id": "ven-139-mp-p",
+      "name": "Akali",
+      "subtitle": "Rogue Assassin",
+      "code": "VEN-139-MP-P",
+      "cn": 139,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Legend"
+      ],
+      "superTypes": [],
+      "rarity": "Rare",
+      "domains": [
+        "Fury",
+        "Calm"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/VEN-139-MP-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "metal-prize-wall"
+      ],
+      "rulesText": "[Empower] [3][A] ([3][A]: Empower this. Use only if not Empowered.)\n[Action][>] [T]: If it's your turn, move a friendly unit in a showdown to base and if I'm [Empowered], ready it."
+    },
+    {
+      "id": "ven-189-rc-p",
+      "name": "Akali",
+      "subtitle": "Rogue Assassin",
+      "code": "VEN-189-RC-P",
+      "cn": 189,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Legend"
+      ],
+      "superTypes": [],
+      "rarity": "Showcase",
+      "domains": [
+        "Fury",
+        "Calm"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/VEN-189-RC-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "metal-regional-championship"
+      ],
+      "rulesText": "[Empower] [3][A] ([3][A]: Empower this. Use only if not Empowered.)\n[Action][>] [T]: If it's your turn, move a friendly unit in a showdown to base and if I'm [Empowered], ready it."
+    },
+    {
+      "id": "ogn-275a",
+      "name": "Altar to Unity",
+      "subtitle": null,
+      "code": "OGN-275A",
+      "cn": 275,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Battlefield"
+      ],
+      "superTypes": [],
+      "rarity": "Showcase",
+      "domains": [
+        "Colorless"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/OGN-275a.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "teamfight-tactics-paris-open-promo"
+      ],
+      "rulesText": "When you hold here, play a 1 [S] Recruit unit token in your base."
+    },
+    {
+      "id": "ven-153-mb-p",
+      "name": "Ambessa",
+      "subtitle": "Matriarch of War",
+      "code": "VEN-153-MB-P",
+      "cn": 153,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Legend"
+      ],
+      "superTypes": [],
+      "rarity": "Rare",
+      "domains": [
+        "Body",
+        "Order"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/VEN-153-MB-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "metal-best-of"
+      ],
+      "rulesText": "When you empower something else, empower me. (I become Empowered if I'm not already.)\nDisempower me, [A], [T]: Ready a unit."
+    },
+    {
+      "id": "ven-153-mp-p",
+      "name": "Ambessa",
+      "subtitle": "Matriarch of War",
+      "code": "VEN-153-MP-P",
+      "cn": 153,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Legend"
+      ],
+      "superTypes": [],
+      "rarity": "Rare",
+      "domains": [
+        "Body",
+        "Order"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/VEN-153-MP-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "metal-prize-wall"
+      ],
+      "rulesText": "When you empower something else, empower me. (I become Empowered if I'm not already.)\nDisempower me, [A], [T]: Ready a unit."
+    },
+    {
+      "id": "ven-196-rc-p",
+      "name": "Ambessa",
+      "subtitle": "Matriarch of War",
+      "code": "VEN-196-RC-P",
+      "cn": 196,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Legend"
+      ],
+      "superTypes": [],
+      "rarity": "Showcase",
+      "domains": [
+        "Body",
+        "Order"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/VEN-196-RC-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "metal-regional-championship"
+      ],
+      "rulesText": "When you empower something else, empower me. (I become Empowered if I'm not already.)\nDisempower me, [A], [T]: Ready a unit."
+    },
+    {
+      "id": "t1a-001-p",
+      "name": "Ambessa",
+      "subtitle": "The Wolf",
+      "code": "T1A-001-P",
+      "cn": 1,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Unit"
+      ],
+      "superTypes": [
+        "Champion"
+      ],
+      "rarity": "Showcase",
+      "domains": [
+        "Body"
+      ],
+      "energy": 4,
+      "might": 4,
+      "image": "https://static.dotgg.gg/riftbound/cards/T1A-001-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "t1-worlds-player-bundle-doran"
+      ],
+      "rulesText": "[Empower] [3][Body] ([3][Body]: Empower me. Use only if not Empowered.)\n[Empowered][>] I have +3 [S] and can't be dealt damage unless I'm in combat."
+    },
+    {
+      "id": "t1s-001-p",
+      "name": "Ambessa",
+      "subtitle": "The Wolf",
+      "code": "T1S-001-P",
+      "cn": 1,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Unit"
+      ],
+      "superTypes": [
+        "Champion"
+      ],
+      "rarity": "Showcase",
+      "domains": [
+        "Body"
+      ],
+      "energy": 4,
+      "might": 4,
+      "image": "https://static.dotgg.gg/riftbound/cards/T1S-001-P.webp",
+      "signed": true,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "t1-worlds-signature-doran"
+      ],
+      "rulesText": "[Empower] [3][Body] ([3][Body]: Empower me. Use only if not Empowered.)\n[Empowered][>] I have +3 [S] and can't be dealt damage unless I'm in combat."
+    },
+    {
+      "id": "ogs-017-mb-p",
+      "name": "Annie",
+      "subtitle": "Dark Child",
+      "code": "OGS-017-MB-P",
+      "cn": 17,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Legend"
+      ],
+      "superTypes": [
+        "Champion"
+      ],
+      "rarity": "Rare",
+      "domains": [
+        "Fury",
+        "Chaos"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/OGS-017-MB-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "metal-best-of"
+      ],
+      "rulesText": "At the end of your turn, ready 2 runes."
+    },
+    {
+      "id": "ogs-017-mp-p",
+      "name": "Annie",
+      "subtitle": "Dark Child",
+      "code": "OGS-017-MP-P",
+      "cn": 17,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Legend"
+      ],
+      "superTypes": [
+        "Champion"
+      ],
+      "rarity": "Rare",
+      "domains": [
+        "Fury",
+        "Chaos"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/OGS-017-MP-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "metal-prize-wall"
+      ],
+      "rulesText": "At the end of your turn, ready 2 runes."
+    },
+    {
+      "id": "ogs-025-rc-p",
+      "name": "Annie",
+      "subtitle": "Dark Child",
+      "code": "OGS-025-RC-P",
+      "cn": 25,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Legend"
+      ],
+      "superTypes": [
+        "Champion"
+      ],
+      "rarity": "Showcase",
+      "domains": [
+        "Fury",
+        "Chaos"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/OGS-025-RC-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "metal-regional-championship"
+      ],
+      "rulesText": "At the end of your turn, ready 2 runes."
+    },
+    {
+      "id": "rad-179-star",
+      "name": "Aphelios",
+      "subtitle": "Exalted",
+      "code": "RAD-179*",
+      "cn": 179,
+      "set": "RAD",
+      "setName": "Radiance",
+      "types": [
+        "Unit"
+      ],
+      "superTypes": [
+        "Champion"
+      ],
+      "rarity": "Showcase",
+      "domains": [
+        "Calm"
+      ],
+      "energy": 4,
+      "might": 4,
+      "image": "https://static.dotgg.gg/riftbound/cards/RAD-179-STAR.webp",
+      "signed": true,
+      "overnumbered": true,
+      "altArt": false,
+      "tags": [
+        "signed",
+        "overnumbered",
+        "showcase"
+      ],
+      "rulesText": "When you attach an Equipment to me, choose one that hasn't been chosen this turn —Ready 2 runes.Channel 1 rune exhausted.Buff a friendly unit."
+    },
+    {
+      "id": "ogn-276a",
+      "name": "Aspirant's Climb",
+      "subtitle": null,
+      "code": "OGN-276A",
+      "cn": 276,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Battlefield"
+      ],
+      "superTypes": [],
+      "rarity": "Showcase",
+      "domains": [
+        "Colorless"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/OGN-276a.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "worlds-bundle-2025-promo"
+      ],
+      "rulesText": "Increase the points needed to win the game by 1."
+    },
+    {
+      "id": "sfd-197-mb-p",
+      "name": "Azir",
+      "subtitle": "Emperor of the Sands",
+      "code": "SFD-197-MB-P",
+      "cn": 197,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Legend"
+      ],
+      "superTypes": [],
+      "rarity": "Rare",
+      "domains": [
+        "Calm",
+        "Order"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/SFD-197-MB-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "metal-best-of"
+      ],
+      "rulesText": "Your Sand Soldiers have [Weaponmaster].\n[1], [T]: Play a 2 [S] Sand Soldier unit token to your base. Use only if you've played an Equipment this turn."
+    },
+    {
+      "id": "sfd-197-mp-p",
+      "name": "Azir",
+      "subtitle": "Emperor of the Sands",
+      "code": "SFD-197-MP-P",
+      "cn": 197,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Legend"
+      ],
+      "superTypes": [],
+      "rarity": "Rare",
+      "domains": [
+        "Calm",
+        "Order"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/SFD-197-MP-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "metal-prize-wall"
+      ],
+      "rulesText": "Your Sand Soldiers have [Weaponmaster].\n[1], [T]: Play a 2 [S] Sand Soldier unit token to your base. Use only if you've played an Equipment this turn."
+    },
+    {
+      "id": "sfd-247-rc-p",
+      "name": "Azir",
+      "subtitle": "Emperor of the Sands",
+      "code": "SFD-247-RC-P",
+      "cn": 247,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Legend"
+      ],
+      "superTypes": [],
+      "rarity": "Showcase",
+      "domains": [
+        "Calm",
+        "Order"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/SFD-247-RC-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "metal-regional-championship"
+      ],
+      "rulesText": "Your Sand Soldiers have [Weaponmaster].\n[1], [T]: Play a 2 [S] Sand Soldier unit token to your base. Use only if you've played an Equipment this turn."
+    },
+    {
+      "id": "ogn-278a",
+      "name": "Bandle Tree",
+      "subtitle": null,
+      "code": "OGN-278A",
+      "cn": 278,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Battlefield"
+      ],
+      "superTypes": [],
+      "rarity": "Showcase",
+      "domains": [
+        "Colorless"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/OGN-278a.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "worlds-bundle-2025-promo"
+      ],
+      "rulesText": "You may hide an additional card here."
+    },
+    {
+      "id": "rad-158-w26-p",
+      "name": "Black Market",
+      "subtitle": null,
+      "code": "RAD-158-W26-P",
+      "cn": 158,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Battlefield"
+      ],
+      "superTypes": [],
+      "rarity": "Showcase",
+      "domains": [],
+      "energy": 0,
+      "might": 0,
+      "image": "https://static.dotgg.gg/riftbound/cards/RAD-158-W26-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "worlds-2026"
+      ],
+      "rulesText": "[A][A]: Draw 1. Each player may use this ability once on their turn (even if they don't control this battlefield)."
+    },
+    {
+      "id": "sfd-178a-p",
+      "name": "Blade of the Ruined King",
+      "subtitle": null,
+      "code": "SFD-178A-P",
+      "cn": 178,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Gear"
+      ],
+      "superTypes": [],
+      "rarity": "Epic",
+      "domains": [
+        "Order"
+      ],
+      "energy": 3,
+      "might": 4,
+      "image": "https://static.dotgg.gg/riftbound/cards/SFD-178a-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "regional-qualifier-bologna-champion-promo"
+      ],
+      "rulesText": "[Equip] — [Order], Kill a friendly unit (Pay the cost: Attach this to a unit you control.)"
+    },
+    {
+      "id": "ven-r04-cn-p",
+      "name": "Body Rune",
+      "subtitle": null,
+      "code": "VEN-R04-CN-P",
+      "cn": 126,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Rune"
+      ],
+      "superTypes": [
+        "Basic"
+      ],
+      "rarity": "Showcase",
+      "domains": [
+        "Body"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/VEN-R04-CN-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "chinese-promo"
+      ],
+      "rulesText": "[NO TEXT]"
+    },
+    {
+      "id": "sfd-r04b",
+      "name": "Body Rune",
+      "subtitle": null,
+      "code": "SFD-R04B",
+      "cn": 126,
+      "set": "SFD-NN",
+      "setName": "Spiritforged | Nexus Night",
+      "types": [
+        "Rune"
+      ],
+      "superTypes": [
+        "Basic"
+      ],
+      "rarity": "Showcase",
+      "domains": [
+        "Body"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/SFD-R04b.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "spiritforged-nexus-night-promo"
+      ],
+      "rulesText": "[NO TEXT]"
+    },
+    {
+      "id": "unl-r04c-p",
+      "name": "Body Rune",
+      "subtitle": null,
+      "code": "UNL-R04C-P",
+      "cn": 126,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Rune"
+      ],
+      "superTypes": [
+        "Basic"
+      ],
+      "rarity": "Showcase",
+      "domains": [
+        "Body"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/UNL-R04c-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "unleashed-regional-promo"
+      ],
+      "rulesText": "[NO TEXT]"
+    },
+    {
+      "id": "sfd-118a-p",
+      "name": "Boneshiver",
+      "subtitle": null,
+      "code": "SFD-118A-P",
+      "cn": 118,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Gear"
+      ],
+      "superTypes": [],
+      "rarity": "Epic",
+      "domains": [
+        "Body"
+      ],
+      "energy": 3,
+      "might": 2,
+      "image": "https://static.dotgg.gg/riftbound/cards/SFD-118a-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "regional-qualifier-bologna-participation-promo"
+      ],
+      "rulesText": "[Equip] [1][Body] ([1][Body]: Attach this to a unit you control.)"
+    },
+    {
+      "id": "ogn-068a",
+      "name": "Caitlyn",
+      "subtitle": "Patrolling",
+      "code": "OGN-068A",
+      "cn": 68,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Unit"
+      ],
+      "superTypes": [
+        "Champion"
+      ],
+      "rarity": "Showcase",
+      "domains": [
+        "Calm"
+      ],
+      "energy": 3,
+      "might": 3,
+      "image": "https://static.dotgg.gg/riftbound/cards/OGN-068a.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "arcane-box-set-promo"
+      ],
+      "rulesText": "I must be assigned combat damage last.\n[T]: Deal damage equal to my Might to a unit at a battlefield. Use this ability only while I'm at a battlefield."
+    },
+    {
+      "id": "arc-002",
+      "name": "Caitlyn",
+      "subtitle": "Patrolling",
+      "code": "ARC-002",
+      "cn": 2,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Unit"
+      ],
+      "superTypes": [
+        "Champion"
+      ],
+      "rarity": "Showcase",
+      "domains": [
+        "Calm"
+      ],
+      "energy": 3,
+      "might": 3,
+      "image": "https://static.dotgg.gg/riftbound/cards/ARC-002.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "chinese-arcane-box-set-promo"
+      ],
+      "rulesText": "I must be assigned combat damage last.\n[T]: Deal damage equal to my Might to a unit at a battlefield. Use this ability only while I'm at a battlefield."
+    },
+    {
+      "id": "ven-r02-cn-p",
+      "name": "Calm Rune",
+      "subtitle": null,
+      "code": "VEN-R02-CN-P",
+      "cn": 42,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Rune"
+      ],
+      "superTypes": [
+        "Basic"
+      ],
+      "rarity": "Showcase",
+      "domains": [
+        "Calm"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/VEN-R02-CN-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "chinese-promo"
+      ],
+      "rulesText": "[NO TEXT]"
+    },
+    {
+      "id": "sfd-r02b",
+      "name": "Calm Rune",
+      "subtitle": null,
+      "code": "SFD-R02B",
+      "cn": 42,
+      "set": "SFD-NN",
+      "setName": "Spiritforged | Nexus Night",
+      "types": [
+        "Rune"
+      ],
+      "superTypes": [
+        "Basic"
+      ],
+      "rarity": "Showcase",
+      "domains": [
+        "Calm"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/SFD-R02b.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "spiritforged-nexus-night-promo"
+      ],
+      "rulesText": "[NO TEXT]"
+    },
+    {
+      "id": "unl-r02c-p",
+      "name": "Calm Rune",
+      "subtitle": null,
+      "code": "UNL-R02C-P",
+      "cn": 42,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Rune"
+      ],
+      "superTypes": [
+        "Basic"
+      ],
+      "rarity": "Showcase",
+      "domains": [
+        "Calm"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/UNL-R02c-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "unleashed-regional-promo"
+      ],
+      "rulesText": "[NO TEXT]"
+    },
+    {
+      "id": "ven-r05-cn-p",
+      "name": "Chaos Rune",
+      "subtitle": null,
+      "code": "VEN-R05-CN-P",
+      "cn": 166,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Rune"
+      ],
+      "superTypes": [
+        "Basic"
+      ],
+      "rarity": "Showcase",
+      "domains": [
+        "Chaos"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/VEN-R05-CN-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "chinese-promo"
+      ],
+      "rulesText": "[NO TEXT]"
+    },
+    {
+      "id": "sfd-r05b",
+      "name": "Chaos Rune",
+      "subtitle": null,
+      "code": "SFD-R05B",
+      "cn": 166,
+      "set": "SFD-NN",
+      "setName": "Spiritforged | Nexus Night",
+      "types": [
+        "Rune"
+      ],
+      "superTypes": [
+        "Basic"
+      ],
+      "rarity": "Showcase",
+      "domains": [
+        "Chaos"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/SFD-R05b.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "spiritforged-nexus-night-promo"
+      ],
+      "rulesText": "[NO TEXT]"
+    },
+    {
+      "id": "unl-r05c-p",
+      "name": "Chaos Rune",
+      "subtitle": null,
+      "code": "UNL-R05C-P",
+      "cn": 166,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Rune"
+      ],
+      "superTypes": [
+        "Basic"
+      ],
+      "rarity": "Showcase",
+      "domains": [
+        "Chaos"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/UNL-R05c-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "unleashed-regional-promo"
+      ],
+      "rulesText": "[NO TEXT]"
+    },
+    {
+      "id": "rad-160-w26-p",
+      "name": "Cosmic Vista",
+      "subtitle": null,
+      "code": "RAD-160-W26-P",
+      "cn": 160,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Battlefield"
+      ],
+      "superTypes": [],
+      "rarity": "Showcase",
+      "domains": [],
+      "energy": 0,
+      "might": 0,
+      "image": "https://static.dotgg.gg/riftbound/cards/RAD-160-W26-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "worlds-2026"
+      ],
+      "rulesText": "When you hold here, if your Rune Deck is empty, you score 1 point."
+    },
+    {
+      "id": "ogn-253-mb-p",
+      "name": "Darius",
+      "subtitle": "Hand of Noxus",
+      "code": "OGN-253-MB-P",
+      "cn": 253,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Legend"
+      ],
+      "superTypes": [],
+      "rarity": "Rare",
+      "domains": [
+        "Fury",
+        "Order"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/OGN-253-MB-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "metal-best-of"
+      ],
+      "rulesText": "[T]: [Reaction], [Legion] — [Add] [1]. (Abilities that add resources can't be reacted to. Get the effect if you've played a card this turn.)"
+    },
+    {
+      "id": "ogn-253-mp-p",
+      "name": "Darius",
+      "subtitle": "Hand of Noxus",
+      "code": "OGN-253-MP-P",
+      "cn": 253,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Legend"
+      ],
+      "superTypes": [],
+      "rarity": "Rare",
+      "domains": [
+        "Fury",
+        "Order"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/OGN-253-MP-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "metal-prize-wall"
+      ],
+      "rulesText": "[T]: [Reaction], [Legion] — [Add] [1]. (Abilities that add resources can't be reacted to. Get the effect if you've played a card this turn.)"
+    },
+    {
+      "id": "ogn-302-rc-p",
+      "name": "Darius",
+      "subtitle": "Hand of Noxus",
+      "code": "OGN-302-RC-P",
+      "cn": 302,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Legend"
+      ],
+      "superTypes": [],
+      "rarity": "Showcase",
+      "domains": [
+        "Fury",
+        "Order"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/OGN-302-RC-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "metal-regional-championship"
+      ],
+      "rulesText": "[T]: [Reaction], [Legion] — [Add] [1]. (Abilities that add resources can't be reacted to. Get the effect if you've played a card this turn.)"
+    },
+    {
+      "id": "unl-197-mp-p",
+      "name": "Diana",
+      "subtitle": "Scorn of the Moon",
+      "code": "UNL-197-MP-P",
+      "cn": 197,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Legend"
+      ],
+      "superTypes": [],
+      "rarity": "Rare",
+      "domains": [
+        "Mind",
+        "Chaos"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/UNL-197-MP-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "metal-prize-wall"
+      ],
+      "rulesText": "[Reaction][>] [T]: [Add] [1]. Spend this Energy only during showdowns. (Abilities that add resources can't be reacted to.)"
+    },
+    {
+      "id": "unl-234-rc-p",
+      "name": "Diana",
+      "subtitle": "Scorn of the Moon",
+      "code": "UNL-234-RC-P",
+      "cn": 234,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Legend"
+      ],
+      "superTypes": [],
+      "rarity": "Showcase",
+      "domains": [
+        "Mind",
+        "Chaos"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/UNL-234-RC-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "metal-regional-championship"
+      ],
+      "rulesText": "[Reaction][>] [T]: [Add] [1]. Spend this Energy only during showdowns. (Abilities that add resources can't be reacted to.)"
+    },
+    {
+      "id": "sfd-185-mb-p",
+      "name": "Draven",
+      "subtitle": "Glorious Executioner",
+      "code": "SFD-185-MB-P",
+      "cn": 185,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Legend"
+      ],
+      "superTypes": [],
+      "rarity": "Rare",
+      "domains": [
+        "Fury",
+        "Chaos"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/SFD-185-MB-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "metal-best-of"
+      ],
+      "rulesText": "When you win a combat, draw 1. (You win if only your units remain after combat.)"
+    },
+    {
+      "id": "sfd-185-mp-p",
+      "name": "Draven",
+      "subtitle": "Glorious Executioner",
+      "code": "SFD-185-MP-P",
+      "cn": 185,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Legend"
+      ],
+      "superTypes": [],
+      "rarity": "Rare",
+      "domains": [
+        "Fury",
+        "Chaos"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/SFD-185-MP-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "metal-prize-wall"
+      ],
+      "rulesText": "When you win a combat, draw 1. (You win if only your units remain after combat.)"
+    },
+    {
+      "id": "sfd-242-rc-p",
+      "name": "Draven",
+      "subtitle": "Glorious Executioner",
+      "code": "SFD-242-RC-P",
+      "cn": 242,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Legend"
+      ],
+      "superTypes": [],
+      "rarity": "Showcase",
+      "domains": [
+        "Fury",
+        "Chaos"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/SFD-242-RC-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "metal-regional-championship"
+      ],
+      "rulesText": "When you win a combat, draw 1. (You win if only your units remain after combat.)"
+    },
+    {
+      "id": "sfd-139-p2",
+      "name": "Edge of Night",
+      "subtitle": null,
+      "code": "SFD-139-P2",
+      "cn": 139,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Gear"
+      ],
+      "superTypes": [],
+      "rarity": "Rare",
+      "domains": [
+        "Chaos"
+      ],
+      "energy": 3,
+      "might": 2,
+      "image": "https://static.dotgg.gg/riftbound/cards/SFD-139-P2.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "spiritforged-march-2026-summoner-skirmish-champion-promo"
+      ],
+      "rulesText": "[Hidden] (Hide now for [A] to react with later for [0].)\nWhen you play this from face down, attach it to a unit you control here.\n[Equip] [C] ([C]: Attach this to a unit you control.)"
+    },
+    {
+      "id": "rad-168-rc-p",
+      "name": "Ekko",
+      "subtitle": "Boy Who Shattered Time",
+      "code": "RAD-168-RC-P",
+      "cn": 168,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Legend"
+      ],
+      "superTypes": [],
+      "rarity": "Showcase",
+      "domains": [
+        "Fury",
+        "Mind"
+      ],
+      "energy": 0,
+      "might": 0,
+      "image": "https://static.dotgg.gg/riftbound/cards/RAD-168-RC-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "metal-regional-championship"
+      ],
+      "rulesText": "[Empower] — [1], [T] (Use only if not Empowered.)\nDisempower me, [T]: Reduce the cost of the next unit you play this turn by [2][A] and give it \"Kill me at end of turn.\""
+    },
+    {
+      "id": "rad-139-m-p",
+      "name": "Ekko",
+      "subtitle": "Boy Who Shattered Time",
+      "code": "RAD-139-M-P",
+      "cn": 139,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Legend"
+      ],
+      "superTypes": [],
+      "rarity": "Rare",
+      "domains": [
+        "Fury",
+        "Mind"
+      ],
+      "energy": 0,
+      "might": 0,
+      "image": "https://static.dotgg.gg/riftbound/cards/RAD-139-M-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "metal"
+      ],
+      "rulesText": "[Empower] — [1], [T] (Use only if not Empowered.)\nDisempower me, [T]: Reduce the cost of the next unit you play this turn by [2][A] and give it \"Kill me at end of turn.\""
+    },
+    {
+      "id": "rad-021b-p",
+      "name": "Ekko",
+      "subtitle": "Revolutionary",
+      "code": "RAD-021B-P",
+      "cn": 21,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Unit"
+      ],
+      "superTypes": [
+        "Champion"
+      ],
+      "rarity": "Showcase",
+      "domains": [
+        "Fury"
+      ],
+      "energy": 5,
+      "might": 4,
+      "image": "https://static.dotgg.gg/riftbound/cards/RAD-021b-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "radiance-champion-promo"
+      ],
+      "rulesText": "I enter ready.\n[Assault] (+1 [S] while I'm an attacker.)\n[Action][>] Discard 1, [1][Fury]: Banish me, then play me to your base, ignoring my cost."
+    },
+    {
+      "id": "kda-002-p",
+      "name": "Evelynn",
+      "subtitle": "Agony's Embrace",
+      "code": "KDA-002-P",
+      "cn": 2,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Legend"
+      ],
+      "superTypes": [],
+      "rarity": "Showcase",
+      "domains": [
+        "Body",
+        "Chaos"
+      ],
+      "energy": 0,
+      "might": 0,
+      "image": "https://static.dotgg.gg/riftbound/cards/KDA-002-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "k-da-couture-collection"
+      ],
+      "rulesText": "Once each turn, when you play a card from face down, draw 1. Then, if it's not your turn, discard 1."
+    },
+    {
+      "id": "rad-175-rc-p",
+      "name": "Evelynn",
+      "subtitle": "Agony's Embrace",
+      "code": "RAD-175-RC-P",
+      "cn": 175,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Legend"
+      ],
+      "superTypes": [],
+      "rarity": "Showcase",
+      "domains": [
+        "Body",
+        "Chaos"
+      ],
+      "energy": 0,
+      "might": 0,
+      "image": "https://static.dotgg.gg/riftbound/cards/RAD-175-RC-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "metal-regional-championship"
+      ],
+      "rulesText": "Once each turn, when you play a card from face down, draw 1. Then, if it's not your turn, discard 1."
+    },
+    {
+      "id": "rad-153-m-p",
+      "name": "Evelynn",
+      "subtitle": "Agony's Embrace",
+      "code": "RAD-153-M-P",
+      "cn": 153,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Legend"
+      ],
+      "superTypes": [],
+      "rarity": "Rare",
+      "domains": [
+        "Body",
+        "Chaos"
+      ],
+      "energy": 0,
+      "might": 0,
+      "image": "https://static.dotgg.gg/riftbound/cards/RAD-153-M-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "metal"
+      ],
+      "rulesText": "Once each turn, when you play a card from face down, draw 1. Then, if it's not your turn, discard 1."
+    },
+    {
+      "id": "rad-180-star",
+      "name": "Ezreal",
+      "subtitle": "Dashing",
+      "code": "RAD-180*",
+      "cn": 180,
+      "set": "RAD",
+      "setName": "Radiance",
+      "types": [
+        "Unit"
+      ],
+      "superTypes": [
+        "Champion"
+      ],
+      "rarity": "Showcase",
+      "domains": [
+        "Mind"
+      ],
+      "energy": 4,
+      "might": 3,
+      "image": "https://static.dotgg.gg/riftbound/cards/RAD-180-STAR.webp",
+      "signed": true,
+      "overnumbered": true,
+      "altArt": false,
+      "tags": [
+        "signed",
+        "overnumbered",
+        "showcase"
+      ],
+      "rulesText": "When I attack or defend, deal damage equal to my Might to an enemy unit here.\nI don't deal combat damage.\n[Mind]: [Action] — Move me to your base."
+    },
+    {
+      "id": "sfd-082b-t4-p",
+      "name": "Ezreal",
+      "subtitle": "Dashing",
+      "code": "SFD-082B-T4-P",
+      "cn": 82,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Unit"
+      ],
+      "superTypes": [
+        "Champion"
+      ],
+      "rarity": "Showcase",
+      "domains": [
+        "Mind"
+      ],
+      "energy": 4,
+      "might": 3,
+      "image": "https://static.dotgg.gg/riftbound/cards/SFD-082b-T4-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "chinese-spiritforged-regional-open-top-4"
+      ],
+      "rulesText": "When I attack or defend, deal damage equal to my Might to an enemy unit here.\nI don't deal combat damage.\n[Mind]: [Action] — Move me to your base."
+    },
+    {
+      "id": "sfd-082a-t64-p",
+      "name": "Ezreal",
+      "subtitle": "Dashing",
+      "code": "SFD-082A-T64-P",
+      "cn": 82,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Unit"
+      ],
+      "superTypes": [
+        "Champion"
+      ],
+      "rarity": "Showcase",
+      "domains": [
+        "Mind"
+      ],
+      "energy": 4,
+      "might": 3,
+      "image": "https://static.dotgg.gg/riftbound/cards/SFD-082a-T64-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "chinese-spiritforged-regional-open-top-64"
+      ],
+      "rulesText": "When I attack or defend, deal damage equal to my Might to an enemy unit here.\nI don't deal combat damage.\n[Mind]: [Action] — Move me to your base."
+    },
+    {
+      "id": "sfd-082b-t8-p",
+      "name": "Ezreal",
+      "subtitle": "Dashing",
+      "code": "SFD-082B-T8-P",
+      "cn": 82,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Unit"
+      ],
+      "superTypes": [
+        "Champion"
+      ],
+      "rarity": "Showcase",
+      "domains": [
+        "Mind"
+      ],
+      "energy": 4,
+      "might": 3,
+      "image": "https://static.dotgg.gg/riftbound/cards/SFD-082b-T8-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "chinese-spiritforged-regional-open-top-8"
+      ],
+      "rulesText": "When I attack or defend, deal damage equal to my Might to an enemy unit here.\nI don't deal combat damage.\n[Mind]: [Action] — Move me to your base."
+    },
+    {
+      "id": "sfd-082b-w-p",
+      "name": "Ezreal",
+      "subtitle": "Dashing",
+      "code": "SFD-082B-W-P",
+      "cn": 82,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Unit"
+      ],
+      "superTypes": [
+        "Champion"
+      ],
+      "rarity": "Showcase",
+      "domains": [
+        "Mind"
+      ],
+      "energy": 4,
+      "might": 3,
+      "image": "https://static.dotgg.gg/riftbound/cards/SFD-082b-W-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "chinese-spiritforged-regional-open-winner"
+      ],
+      "rulesText": "When I attack or defend, deal damage equal to my Might to an enemy unit here.\nI don't deal combat damage.\n[Mind]: [Action] — Move me to your base."
+    },
+    {
+      "id": "sfd-199-mb-p",
+      "name": "Ezreal",
+      "subtitle": "Prodigal Explorer",
+      "code": "SFD-199-MB-P",
+      "cn": 199,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Legend"
+      ],
+      "superTypes": [],
+      "rarity": "Rare",
+      "domains": [
+        "Mind",
+        "Chaos"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/SFD-199-MB-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "metal-best-of"
+      ],
+      "rulesText": "[T]: [Reaction] — Draw 1. Use only if you've chosen enemy units and/or gear twice this turn with spells or unit abilities."
+    },
+    {
+      "id": "sfd-199-mp-p",
+      "name": "Ezreal",
+      "subtitle": "Prodigal Explorer",
+      "code": "SFD-199-MP-P",
+      "cn": 199,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Legend"
+      ],
+      "superTypes": [],
+      "rarity": "Rare",
+      "domains": [
+        "Mind",
+        "Chaos"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/SFD-199-MP-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "metal-prize-wall"
+      ],
+      "rulesText": "[T]: [Reaction] — Draw 1. Use only if you've chosen enemy units and/or gear twice this turn with spells or unit abilities."
+    },
+    {
+      "id": "sfd-248-rc-p",
+      "name": "Ezreal",
+      "subtitle": "Prodigal Explorer",
+      "code": "SFD-248-RC-P",
+      "cn": 248,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Legend"
+      ],
+      "superTypes": [],
+      "rarity": "Showcase",
+      "domains": [
+        "Mind",
+        "Chaos"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/SFD-248-RC-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "metal-regional-championship"
+      ],
+      "rulesText": "[T]: [Reaction] — Draw 1. Use only if you've chosen enemy units and/or gear twice this turn with spells or unit abilities."
+    },
+    {
+      "id": "sfd-205-mb-p",
+      "name": "Fiora",
+      "subtitle": "Grand Duelist",
+      "code": "SFD-205-MB-P",
+      "cn": 205,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Legend"
+      ],
+      "superTypes": [],
+      "rarity": "Rare",
+      "domains": [
+        "Body",
+        "Order"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/SFD-205-MB-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "metal-best-of"
+      ],
+      "rulesText": "When one of your units becomes [Mighty], you may exhaust me to channel 1 rune exhausted. (A unit is Mighty while it has 5+ [S].)"
+    },
+    {
+      "id": "sfd-205-mp-p",
+      "name": "Fiora",
+      "subtitle": "Grand Duelist",
+      "code": "SFD-205-MP-P",
+      "cn": 205,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Legend"
+      ],
+      "superTypes": [],
+      "rarity": "Rare",
+      "domains": [
+        "Body",
+        "Order"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/SFD-205-MP-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "metal-prize-wall"
+      ],
+      "rulesText": "When one of your units becomes [Mighty], you may exhaust me to channel 1 rune exhausted. (A unit is Mighty while it has 5+ [S].)"
+    },
+    {
+      "id": "sfd-251-rc-p",
+      "name": "Fiora",
+      "subtitle": "Grand Duelist",
+      "code": "SFD-251-RC-P",
+      "cn": 251,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Legend"
+      ],
+      "superTypes": [],
+      "rarity": "Showcase",
+      "domains": [
+        "Body",
+        "Order"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/SFD-251-RC-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "metal-regional-championship"
+      ],
+      "rulesText": "When one of your units becomes [Mighty], you may exhaust me to channel 1 rune exhausted. (A unit is Mighty while it has 5+ [S].)"
+    },
+    {
+      "id": "rad-r01",
+      "name": "Fury Rune",
+      "subtitle": null,
+      "code": "RAD-R01",
+      "cn": 7,
+      "set": "RAD",
+      "setName": "Radiance",
+      "types": [
+        "Rune"
+      ],
+      "superTypes": [
+        "Basic"
+      ],
+      "rarity": "Common",
+      "domains": [
+        "Fury"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/RAD-R01.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [],
+      "rulesText": "[NO TEXT]"
+    },
+    {
+      "id": "ven-r01-cn-p",
+      "name": "Fury Rune",
+      "subtitle": null,
+      "code": "VEN-R01-CN-P",
+      "cn": 7,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Rune"
+      ],
+      "superTypes": [
+        "Basic"
+      ],
+      "rarity": "Showcase",
+      "domains": [
+        "Fury"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/VEN-R01-CN-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "chinese-promo"
+      ],
+      "rulesText": "[NO TEXT]"
+    },
+    {
+      "id": "sfd-r01b",
+      "name": "Fury Rune",
+      "subtitle": null,
+      "code": "SFD-R01B",
+      "cn": 7,
+      "set": "SFD-NN",
+      "setName": "Spiritforged | Nexus Night",
+      "types": [
+        "Rune"
+      ],
+      "superTypes": [
+        "Basic"
+      ],
+      "rarity": "Showcase",
+      "domains": [
+        "Fury"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/SFD-R01b.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "spiritforged-nexus-night-promo"
+      ],
+      "rulesText": "[NO TEXT]"
+    },
+    {
+      "id": "unl-r01c-p",
+      "name": "Fury Rune",
+      "subtitle": null,
+      "code": "UNL-R01C-P",
+      "cn": 7,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Rune"
+      ],
+      "superTypes": [
+        "Basic"
+      ],
+      "rarity": "Showcase",
+      "domains": [
+        "Fury"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/UNL-R01c-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "unleashed-regional-promo"
+      ],
+      "rulesText": "[NO TEXT]"
+    },
+    {
+      "id": "t1a-003-p",
+      "name": "Galio",
+      "subtitle": "Indefatigable",
+      "code": "T1A-003-P",
+      "cn": 3,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Unit"
+      ],
+      "superTypes": [
+        "Champion"
+      ],
+      "rarity": "Showcase",
+      "domains": [
+        "Order"
+      ],
+      "energy": 3,
+      "might": 6,
+      "image": "https://static.dotgg.gg/riftbound/cards/T1A-003-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "t1-worlds-player-bundle-faker"
+      ],
+      "rulesText": "[Deflect] (Opponents must pay [A] to choose me with a spell or ability.)\n[Tank] (I must be assigned combat damage first.)\nI don't deal combat damage."
+    },
+    {
+      "id": "t1s-003-p",
+      "name": "Galio",
+      "subtitle": "Indefatigable",
+      "code": "T1S-003-P",
+      "cn": 3,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Unit"
+      ],
+      "superTypes": [
+        "Champion"
+      ],
+      "rarity": "Showcase",
+      "domains": [
+        "Order"
+      ],
+      "energy": 3,
+      "might": 6,
+      "image": "https://static.dotgg.gg/riftbound/cards/T1S-003-P.webp",
+      "signed": true,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "t1-worlds-signature-faker"
+      ],
+      "rulesText": "[Deflect] (Opponents must pay [A] to choose me with a spell or ability.)\n[Tank] (I must be assigned combat damage first.)\nI don't deal combat damage."
+    },
+    {
+      "id": "ogs-023-mb-p",
+      "name": "Garen",
+      "subtitle": "Might of Demacia",
+      "code": "OGS-023-MB-P",
+      "cn": 23,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Legend"
+      ],
+      "superTypes": [
+        "Champion"
+      ],
+      "rarity": "Rare",
+      "domains": [
+        "Body",
+        "Order"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/OGS-023-MB-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "metal-best-of"
+      ],
+      "rulesText": "When you conquer, if you have 4+ units at that battlefield, draw 2."
+    },
+    {
+      "id": "ogs-023-mp-p",
+      "name": "Garen",
+      "subtitle": "Might of Demacia",
+      "code": "OGS-023-MP-P",
+      "cn": 23,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Legend"
+      ],
+      "superTypes": [
+        "Champion"
+      ],
+      "rarity": "Rare",
+      "domains": [
+        "Body",
+        "Order"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/OGS-023-MP-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "metal-prize-wall"
+      ],
+      "rulesText": "When you conquer, if you have 4+ units at that battlefield, draw 2."
+    },
+    {
+      "id": "ogs-028-rc-p",
+      "name": "Garen",
+      "subtitle": "Might of Demacia",
+      "code": "OGS-028-RC-P",
+      "cn": 28,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Legend"
+      ],
+      "superTypes": [
+        "Champion"
+      ],
+      "rarity": "Showcase",
+      "domains": [
+        "Body",
+        "Order"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/OGS-028-RC-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "metal-regional-championship"
+      ],
+      "rulesText": "When you conquer, if you have 4+ units at that battlefield, draw 2."
+    },
+    {
+      "id": "sfd-051-p2",
+      "name": "Guardian Angel",
+      "subtitle": null,
+      "code": "SFD-051-P2",
+      "cn": 51,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Gear"
+      ],
+      "superTypes": [],
+      "rarity": "Rare",
+      "domains": [
+        "Calm"
+      ],
+      "energy": 2,
+      "might": 1,
+      "image": "https://static.dotgg.gg/riftbound/cards/SFD-051-P2.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "spiritforged-april-2026-summoner-skirmish-champion-promo"
+      ],
+      "rulesText": "[Equip] [Calm] ([Calm]: Attach this to a unit you control.)"
+    },
+    {
+      "id": "ogn-111a",
+      "name": "Heimerdinger",
+      "subtitle": "Inventor",
+      "code": "OGN-111A",
+      "cn": 111,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Unit"
+      ],
+      "superTypes": [
+        "Champion"
+      ],
+      "rarity": "Showcase",
+      "domains": [
+        "Mind"
+      ],
+      "energy": 3,
+      "might": 3,
+      "image": "https://static.dotgg.gg/riftbound/cards/OGN-111a.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "arcane-box-set-promo"
+      ],
+      "rulesText": "I have all [T] abilities of all friendly legends, units, and gear."
+    },
+    {
+      "id": "arc-003",
+      "name": "Heimerdinger",
+      "subtitle": "Inventor",
+      "code": "ARC-003",
+      "cn": 3,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Unit"
+      ],
+      "superTypes": [
+        "Champion"
+      ],
+      "rarity": "Showcase",
+      "domains": [
+        "Mind"
+      ],
+      "energy": 3,
+      "might": 3,
+      "image": "https://static.dotgg.gg/riftbound/cards/ARC-003.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "chinese-arcane-box-set-promo"
+      ],
+      "rulesText": "I have all [T] abilities of all friendly legends, units, and gear."
+    },
+    {
+      "id": "rad-163-w26-p",
+      "name": "Hunter's Circle",
+      "subtitle": null,
+      "code": "RAD-163-W26-P",
+      "cn": 163,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Battlefield"
+      ],
+      "superTypes": [],
+      "rarity": "Showcase",
+      "domains": [],
+      "energy": 0,
+      "might": 0,
+      "image": "https://static.dotgg.gg/riftbound/cards/RAD-163-W26-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "worlds-2026"
+      ],
+      "rulesText": "For each player, the first unit or gear they play here on their turn costs [1] less."
+    },
+    {
+      "id": "ven-109-p2",
+      "name": "Illaoi",
+      "subtitle": "Prophet of the Great Kraken",
+      "code": "VEN-109-P2",
+      "cn": 109,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Unit"
+      ],
+      "superTypes": [
+        "Champion"
+      ],
+      "rarity": "Rare",
+      "domains": [
+        "Chaos"
+      ],
+      "energy": 6,
+      "might": 4,
+      "image": "https://static.dotgg.gg/riftbound/cards/VEN-109-P2.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "summoners-skirmish-champion-promo"
+      ],
+      "rulesText": "When you play me or when I score, play a [1] [S] Tentacle unit token from Bilgewater.\nI have +1 [S] for each token unit you control."
+    },
+    {
+      "id": "sfd-195a-p",
+      "name": "Irelia",
+      "subtitle": "Blade Dancer",
+      "code": "SFD-195A-P",
+      "cn": 195,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Legend"
+      ],
+      "superTypes": [],
+      "rarity": "Showcase",
+      "domains": [
+        "Calm",
+        "Chaos"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/SFD-195a-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "lunar-revel-bundle-2026"
+      ],
+      "rulesText": "When you choose a friendly unit, you may exhaust me and pay [A] to ready it.\nWhen you conquer, you may pay [1] to ready me."
+    },
+    {
+      "id": "sfd-195-mb-p",
+      "name": "Irelia",
+      "subtitle": "Blade Dancer",
+      "code": "SFD-195-MB-P",
+      "cn": 195,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Legend"
+      ],
+      "superTypes": [],
+      "rarity": "Rare",
+      "domains": [
+        "Calm",
+        "Chaos"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/SFD-195-MB-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "metal-best-of"
+      ],
+      "rulesText": "When you choose a friendly unit, you may exhaust me and pay [A] to ready it.\nWhen you conquer, you may pay [1] to ready me."
+    },
+    {
+      "id": "sfd-195-mp-p",
+      "name": "Irelia",
+      "subtitle": "Blade Dancer",
+      "code": "SFD-195-MP-P",
+      "cn": 195,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Legend"
+      ],
+      "superTypes": [],
+      "rarity": "Rare",
+      "domains": [
+        "Calm",
+        "Chaos"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/SFD-195-MP-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "metal-prize-wall"
+      ],
+      "rulesText": "When you choose a friendly unit, you may exhaust me and pay [A] to ready it.\nWhen you conquer, you may pay [1] to ready me."
+    },
+    {
+      "id": "sfd-246-rc-p",
+      "name": "Irelia",
+      "subtitle": "Blade Dancer",
+      "code": "SFD-246-RC-P",
+      "cn": 246,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Legend"
+      ],
+      "superTypes": [],
+      "rarity": "Showcase",
+      "domains": [
+        "Calm",
+        "Chaos"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/SFD-246-RC-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "metal-regional-championship"
+      ],
+      "rulesText": "When you choose a friendly unit, you may exhaust me and pay [A] to ready it.\nWhen you conquer, you may pay [1] to ready me."
+    },
+    {
+      "id": "sgn-002-003-p",
+      "name": "Ivern",
+      "subtitle": "Green Father",
+      "code": "SGN-002/003-P",
+      "cn": 2,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Legend"
+      ],
+      "superTypes": [],
+      "rarity": "Showcase",
+      "domains": [
+        "Calm",
+        "Order"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/SGN-002/003-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo"
+      ],
+      "rulesText": "When you conquer or hold, you may exhaust me to replace that battlefield with a Brush battlefield token. (Bird, Cat, Dog, Poro, and Ivern units have +1 [S] in Brush. It can be swapped back when scored.)"
+    },
+    {
+      "id": "unl-195-mp-p",
+      "name": "Ivern",
+      "subtitle": "Green Father",
+      "code": "UNL-195-MP-P",
+      "cn": 195,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Legend"
+      ],
+      "superTypes": [],
+      "rarity": "Rare",
+      "domains": [
+        "Calm",
+        "Order"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/UNL-195-MP-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "metal-prize-wall"
+      ],
+      "rulesText": "When you conquer or hold, you may exhaust me to replace that battlefield with a Brush battlefield token. (Bird, Cat, Dog, Poro, and Ivern units have +1 [S] in Brush. It can be swapped back when scored.)"
+    },
+    {
+      "id": "unl-233-rc-p",
+      "name": "Ivern",
+      "subtitle": "Green Father",
+      "code": "UNL-233-RC-P",
+      "cn": 233,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Legend"
+      ],
+      "superTypes": [],
+      "rarity": "Showcase",
+      "domains": [
+        "Calm",
+        "Order"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/UNL-233-RC-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "metal-regional-championship"
+      ],
+      "rulesText": "When you conquer or hold, you may exhaust me to replace that battlefield with a Brush battlefield token. (Bird, Cat, Dog, Poro, and Ivern units have +1 [S] in Brush. It can be swapped back when scored.)"
+    },
+    {
+      "id": "rad-176-rc-p",
+      "name": "Jarvan IV",
+      "subtitle": "Exemplar of Demacia",
+      "code": "RAD-176-RC-P",
+      "cn": 176,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Legend"
+      ],
+      "superTypes": [],
+      "rarity": "Showcase",
+      "domains": [
+        "Body",
+        "Order"
+      ],
+      "energy": 0,
+      "might": 0,
+      "image": "https://static.dotgg.gg/riftbound/cards/RAD-176-RC-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "metal-regional-championship"
+      ],
+      "rulesText": "When you play a gear with [Deploy], you may exhaust me and pay [A] to move a friendly unit to that battlefield."
+    },
+    {
+      "id": "rad-155-m-p",
+      "name": "Jarvan IV",
+      "subtitle": "Exemplar of Demacia",
+      "code": "RAD-155-M-P",
+      "cn": 155,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Legend"
+      ],
+      "superTypes": [],
+      "rarity": "Rare",
+      "domains": [
+        "Body",
+        "Order"
+      ],
+      "energy": 0,
+      "might": 0,
+      "image": "https://static.dotgg.gg/riftbound/cards/RAD-155-M-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "metal"
+      ],
+      "rulesText": "When you play a gear with [Deploy], you may exhaust me and pay [A] to move a friendly unit to that battlefield."
+    },
+    {
+      "id": "sfd-193-mb-p",
+      "name": "Jax",
+      "subtitle": "Grandmaster at Arms",
+      "code": "SFD-193-MB-P",
+      "cn": 193,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Legend"
+      ],
+      "superTypes": [],
+      "rarity": "Rare",
+      "domains": [
+        "Calm",
+        "Body"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/SFD-193-MB-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "metal-best-of"
+      ],
+      "rulesText": "[1], [T]: Attach a detached Equipment you control to a unit you control.\n[T]: Attach an attached Equipment you control to a unit you control."
+    },
+    {
+      "id": "sfd-193-mp-p",
+      "name": "Jax",
+      "subtitle": "Grandmaster at Arms",
+      "code": "SFD-193-MP-P",
+      "cn": 193,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Legend"
+      ],
+      "superTypes": [],
+      "rarity": "Rare",
+      "domains": [
+        "Calm",
+        "Body"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/SFD-193-MP-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "metal-prize-wall"
+      ],
+      "rulesText": "[1], [T]: Attach a detached Equipment you control to a unit you control.\n[T]: Attach an attached Equipment you control to a unit you control."
+    },
+    {
+      "id": "sfd-245-rc-p",
+      "name": "Jax",
+      "subtitle": "Grandmaster at Arms",
+      "code": "SFD-245-RC-P",
+      "cn": 245,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Legend"
+      ],
+      "superTypes": [],
+      "rarity": "Showcase",
+      "domains": [
+        "Calm",
+        "Body"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/SFD-245-RC-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "metal-regional-championship"
+      ],
+      "rulesText": "[1], [T]: Attach a detached Equipment you control to a unit you control.\n[T]: Attach an attached Equipment you control to a unit you control."
+    },
+    {
+      "id": "ven-149-mb-p",
+      "name": "Jayce",
+      "subtitle": "Defender of Tomorrow",
+      "code": "VEN-149-MB-P",
+      "cn": 149,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Legend"
+      ],
+      "superTypes": [],
+      "rarity": "Rare",
+      "domains": [
+        "Mind",
+        "Body"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/VEN-149-MB-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "metal-best-of"
+      ],
+      "rulesText": "[Empower] [2][A][A] ([2][A][A]: Empower me. Use only if not Empowered.)\n[1], [T]: Ready a gear.\n[Empowered][>] [1], [T]: Ready 2 gear."
+    },
+    {
+      "id": "ven-149-mp-p",
+      "name": "Jayce",
+      "subtitle": "Defender of Tomorrow",
+      "code": "VEN-149-MP-P",
+      "cn": 149,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Legend"
+      ],
+      "superTypes": [],
+      "rarity": "Rare",
+      "domains": [
+        "Mind",
+        "Body"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/VEN-149-MP-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "metal-prize-wall"
+      ],
+      "rulesText": "[Empower] [2][A][A] ([2][A][A]: Empower me. Use only if not Empowered.)\n[1], [T]: Ready a gear.\n[Empowered][>] [1], [T]: Ready 2 gear."
+    },
+    {
+      "id": "ven-194-rc-p",
+      "name": "Jayce",
+      "subtitle": "Defender of Tomorrow",
+      "code": "VEN-194-RC-P",
+      "cn": 194,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Legend"
+      ],
+      "superTypes": [],
+      "rarity": "Showcase",
+      "domains": [
+        "Mind",
+        "Body"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/VEN-194-RC-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "metal-regional-championship"
+      ],
+      "rulesText": "[Empower] [2][A][A] ([2][A][A]: Empower me. Use only if not Empowered.)\n[1], [T]: Ready a gear.\n[Empowered][>] [1], [T]: Ready 2 gear."
+    },
+    {
+      "id": "unl-181-mp-p",
+      "name": "Jhin",
+      "subtitle": "Virtuoso",
+      "code": "UNL-181-MP-P",
+      "cn": 181,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Legend"
+      ],
+      "superTypes": [],
+      "rarity": "Rare",
+      "domains": [
+        "Fury",
+        "Mind"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/UNL-181-MP-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "metal-prize-wall"
+      ],
+      "rulesText": "When you play a spell, if you spent [4] or more, you may banish it. Then, if there are four spells banished with me, put each in its trash, channel 4 runes, and draw 1."
+    },
+    {
+      "id": "unl-226-rc-p",
+      "name": "Jhin",
+      "subtitle": "Virtuoso",
+      "code": "UNL-226-RC-P",
+      "cn": 226,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Legend"
+      ],
+      "superTypes": [],
+      "rarity": "Showcase",
+      "domains": [
+        "Fury",
+        "Mind"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/UNL-226-RC-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "metal-regional-championship"
+      ],
+      "rulesText": "When you play a spell, if you spent [4] or more, you may banish it. Then, if there are four spells banished with me, put each in its trash, channel 4 runes, and draw 1."
+    },
+    {
+      "id": "ogn-030-kr-p",
+      "name": "Jinx",
+      "subtitle": "Demolitionist",
+      "code": "OGN-030-KR-P",
+      "cn": 30,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Unit"
+      ],
+      "superTypes": [
+        "Champion"
+      ],
+      "rarity": "Rare",
+      "domains": [
+        "Fury"
+      ],
+      "energy": 3,
+      "might": 4,
+      "image": "https://static.dotgg.gg/riftbound/cards/OGN-030-KR-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "korean-promo"
+      ],
+      "rulesText": "[Accelerate] (You may pay [1][Fury] as an additional cost to have me enter ready.)\n[Assault 2] (+2 [S] while I'm an attacker.)\nWhen you play me, discard 2."
+    },
+    {
+      "id": "ogn-251-mb-p",
+      "name": "Jinx",
+      "subtitle": "Loose Cannon",
+      "code": "OGN-251-MB-P",
+      "cn": 251,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Legend"
+      ],
+      "superTypes": [],
+      "rarity": "Rare",
+      "domains": [
+        "Fury",
+        "Chaos"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/OGN-251-MB-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "metal-best-of"
+      ],
+      "rulesText": "At start of your Beginning Phase, draw 1 if you have one or fewer cards in your hand."
+    },
+    {
+      "id": "ogn-251-mp-p",
+      "name": "Jinx",
+      "subtitle": "Loose Cannon",
+      "code": "OGN-251-MP-P",
+      "cn": 251,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Legend"
+      ],
+      "superTypes": [],
+      "rarity": "Rare",
+      "domains": [
+        "Fury",
+        "Chaos"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/OGN-251-MP-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "metal-prize-wall"
+      ],
+      "rulesText": "At start of your Beginning Phase, draw 1 if you have one or fewer cards in your hand."
+    },
+    {
+      "id": "ogn-301-rc-p",
+      "name": "Jinx",
+      "subtitle": "Loose Cannon",
+      "code": "OGN-301-RC-P",
+      "cn": 301,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Legend"
+      ],
+      "superTypes": [],
+      "rarity": "Showcase",
+      "domains": [
+        "Fury",
+        "Chaos"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/OGN-301-RC-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "metal-regional-championship"
+      ],
+      "rulesText": "At start of your Beginning Phase, draw 1 if you have one or fewer cards in your hand."
+    },
+    {
+      "id": "ogn-251-k-p",
+      "name": "Jinx",
+      "subtitle": "Loose Cannon",
+      "code": "OGN-251-K-P",
+      "cn": 251,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Legend"
+      ],
+      "superTypes": [],
+      "rarity": "Rare",
+      "domains": [
+        "Fury",
+        "Chaos"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/OGN-251-K-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "project-k-promo"
+      ],
+      "rulesText": "At start of your Beginning Phase, draw 1 if you have one or fewer cards in your hand."
+    },
+    {
+      "id": "ogn-202b",
+      "name": "Jinx",
+      "subtitle": "Rebel",
+      "code": "OGN-202B",
+      "cn": 202,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Unit"
+      ],
+      "superTypes": [
+        "Champion"
+      ],
+      "rarity": "Showcase",
+      "domains": [
+        "Chaos"
+      ],
+      "energy": 5,
+      "might": 5,
+      "image": "https://static.dotgg.gg/riftbound/cards/OGN-202b.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "arcane-box-set-promo"
+      ],
+      "rulesText": "When you discard one or more cards, ready me and give me +1 [S] this turn."
+    },
+    {
+      "id": "arc-005",
+      "name": "Jinx",
+      "subtitle": "Rebel",
+      "code": "ARC-005",
+      "cn": 5,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Unit"
+      ],
+      "superTypes": [
+        "Champion"
+      ],
+      "rarity": "Showcase",
+      "domains": [
+        "Chaos"
+      ],
+      "energy": 5,
+      "might": 5,
+      "image": "https://static.dotgg.gg/riftbound/cards/ARC-005.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "chinese-arcane-box-set-promo"
+      ],
+      "rulesText": "When you discard one or more cards, ready me and give me +1 [S] this turn."
+    },
+    {
+      "id": "rad-178-star",
+      "name": "K'Sante",
+      "subtitle": "Courageous",
+      "code": "RAD-178*",
+      "cn": 178,
+      "set": "RAD",
+      "setName": "Radiance",
+      "types": [
+        "Unit"
+      ],
+      "superTypes": [
+        "Champion"
+      ],
+      "rarity": "Showcase",
+      "domains": [
+        "Body"
+      ],
+      "energy": 5,
+      "might": 4,
+      "image": "https://static.dotgg.gg/riftbound/cards/RAD-178-STAR.webp",
+      "signed": true,
+      "overnumbered": true,
+      "altArt": false,
+      "tags": [
+        "signed",
+        "overnumbered",
+        "showcase"
+      ],
+      "rulesText": "[Accelerate] (You may pay [1][Body] as an additional cost to have me enter ready.)\n[Shield 2] (+2 [S] while I'm a defender.)\nWhen I hold, channel 1 rune."
+    },
+    {
+      "id": "rad-178a-p",
+      "name": "K'Sante",
+      "subtitle": "Courageous",
+      "code": "RAD-178A-P",
+      "cn": 178,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Unit"
+      ],
+      "superTypes": [
+        "Champion"
+      ],
+      "rarity": "Showcase",
+      "domains": [
+        "Body"
+      ],
+      "energy": 5,
+      "might": 4,
+      "image": "https://static.dotgg.gg/riftbound/cards/RAD-178a-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "radiance-champion-promo"
+      ],
+      "rulesText": "[Accelerate] (You may pay [1][Body] as an additional cost to have me enter ready.)\n[Shield 2] (+2 [S] while I'm a defender.)\nWhen I hold, channel 1 rune."
+    },
+    {
+      "id": "rad-086b-p",
+      "name": "K'Sante",
+      "subtitle": "Courageous",
+      "code": "RAD-086B-P",
+      "cn": 86,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Unit"
+      ],
+      "superTypes": [
+        "Champion"
+      ],
+      "rarity": "Showcase",
+      "domains": [
+        "Body"
+      ],
+      "energy": 5,
+      "might": 4,
+      "image": "https://static.dotgg.gg/riftbound/cards/RAD-086b-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "radiance-top-8-promo"
+      ],
+      "rulesText": "[Accelerate] (You may pay [1][Body] as an additional cost to have me enter ready.)\n[Shield 2] (+2 [S] while I'm a defender.)\nWhen I hold, channel 1 rune."
+    },
+    {
+      "id": "rad-172-rc-p",
+      "name": "K'Sante",
+      "subtitle": "Pride of Nazumah",
+      "code": "RAD-172-RC-P",
+      "cn": 172,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Legend"
+      ],
+      "superTypes": [],
+      "rarity": "Showcase",
+      "domains": [
+        "Body",
+        "Calm"
+      ],
+      "energy": 0,
+      "might": 0,
+      "image": "https://static.dotgg.gg/riftbound/cards/RAD-172-RC-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "metal-regional-championship"
+      ],
+      "rulesText": "[1], [T]: Give a friendly unit \"I have [Assault] equal to my [Shield]\" this turn. (+1 [S] for each instance of Assault while it's an attacker.)"
+    },
+    {
+      "id": "rad-147-m-p",
+      "name": "K'Sante",
+      "subtitle": "Pride of Nazumah",
+      "code": "RAD-147-M-P",
+      "cn": 147,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Legend"
+      ],
+      "superTypes": [],
+      "rarity": "Rare",
+      "domains": [
+        "Body",
+        "Calm"
+      ],
+      "energy": 0,
+      "might": 0,
+      "image": "https://static.dotgg.gg/riftbound/cards/RAD-147-M-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "metal"
+      ],
+      "rulesText": "[1], [T]: Give a friendly unit \"I have [Assault] equal to my [Shield]\" this turn. (+1 [S] for each instance of Assault while it's an attacker.)"
+    },
+    {
+      "id": "kda-003-p",
+      "name": "Kai'Sa",
+      "subtitle": "Daughter of the Void",
+      "code": "KDA-003-P",
+      "cn": 3,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Legend"
+      ],
+      "superTypes": [],
+      "rarity": "Showcase",
+      "domains": [
+        "Fury",
+        "Mind"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/KDA-003-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "k-da-couture-collection"
+      ],
+      "rulesText": "[T]: [Reaction] — [Add] [A]. Use only to play spells. (Abilities that add resources can't be reacted to.)"
+    },
+    {
+      "id": "ogn-247-mb-p",
+      "name": "Kai'Sa",
+      "subtitle": "Daughter of the Void",
+      "code": "OGN-247-MB-P",
+      "cn": 247,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Legend"
+      ],
+      "superTypes": [],
+      "rarity": "Rare",
+      "domains": [
+        "Fury",
+        "Mind"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/OGN-247-MB-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "metal-best-of"
+      ],
+      "rulesText": "[T]: [Reaction] — [Add] [A]. Use only to play spells. (Abilities that add resources can't be reacted to.)"
+    },
+    {
+      "id": "ogn-247-mp-p",
+      "name": "Kai'Sa",
+      "subtitle": "Daughter of the Void",
+      "code": "OGN-247-MP-P",
+      "cn": 247,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Legend"
+      ],
+      "superTypes": [],
+      "rarity": "Rare",
+      "domains": [
+        "Fury",
+        "Mind"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/OGN-247-MP-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "metal-prize-wall"
+      ],
+      "rulesText": "[T]: [Reaction] — [Add] [A]. Use only to play spells. (Abilities that add resources can't be reacted to.)"
+    },
+    {
+      "id": "ogn-299-rc-p",
+      "name": "Kai'Sa",
+      "subtitle": "Daughter of the Void",
+      "code": "OGN-299-RC-P",
+      "cn": 299,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Legend"
+      ],
+      "superTypes": [],
+      "rarity": "Showcase",
+      "domains": [
+        "Fury",
+        "Mind"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/OGN-299-RC-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "metal-regional-championship"
+      ],
+      "rulesText": "[T]: [Reaction] — [Add] [A]. Use only to play spells. (Abilities that add resources can't be reacted to.)"
+    },
+    {
+      "id": "ven-134-p2",
+      "name": "Kayle",
+      "subtitle": "Justified",
+      "code": "VEN-134-P2",
+      "cn": 134,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Unit"
+      ],
+      "superTypes": [
+        "Champion"
+      ],
+      "rarity": "Rare",
+      "domains": [
+        "Order"
+      ],
+      "energy": 3,
+      "might": 3,
+      "image": "https://static.dotgg.gg/riftbound/cards/VEN-134-P2.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "summoners-skirmish-champion-promo"
+      ],
+      "rulesText": "[Empower] [3] ([3]: Empower me.)\nI can be [Empowered] up to three times.\nI have +2 [S] for each time I'm [Empowered].\nWhile I'm [Empowered] three times, I have [Deflect 3] and [Ganking]."
+    },
+    {
+      "id": "rad-182-star",
+      "name": "Kayn",
+      "subtitle": "Unleashed",
+      "code": "RAD-182*",
+      "cn": 182,
+      "set": "RAD",
+      "setName": "Radiance",
+      "types": [
+        "Unit"
+      ],
+      "superTypes": [
+        "Champion"
+      ],
+      "rarity": "Showcase",
+      "domains": [
+        "Chaos"
+      ],
+      "energy": 6,
+      "might": 6,
+      "image": "https://static.dotgg.gg/riftbound/cards/RAD-182-STAR.webp",
+      "signed": true,
+      "overnumbered": true,
+      "altArt": false,
+      "tags": [
+        "signed",
+        "overnumbered",
+        "showcase"
+      ],
+      "rulesText": "[Ganking] (I can move from battlefield to battlefield.)\nIf I have moved twice this turn, I don't take damage."
+    },
+    {
+      "id": "ven-155-mb-p",
+      "name": "Kennen",
+      "subtitle": "Heart of the Tempest",
+      "code": "VEN-155-MB-P",
+      "cn": 155,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Legend"
+      ],
+      "superTypes": [],
+      "rarity": "Rare",
+      "domains": [
+        "Order",
+        "Chaos"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/VEN-155-MB-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "metal-best-of"
+      ],
+      "rulesText": "When you play a card from anywhere other than your hand, empower me.\n[Action][>] Disempower me, [T]: Give a unit [Assault 2] this turn. (+2 [S] while it's an attacker.)"
+    },
+    {
+      "id": "ven-155-mp-p",
+      "name": "Kennen",
+      "subtitle": "Heart of the Tempest",
+      "code": "VEN-155-MP-P",
+      "cn": 155,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Legend"
+      ],
+      "superTypes": [],
+      "rarity": "Rare",
+      "domains": [
+        "Order",
+        "Chaos"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/VEN-155-MP-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "metal-prize-wall"
+      ],
+      "rulesText": "When you play a card from anywhere other than your hand, empower me.\n[Action][>] Disempower me, [T]: Give a unit [Assault 2] this turn. (+2 [S] while it's an attacker.)"
+    },
+    {
+      "id": "ven-197-rc-p",
+      "name": "Kennen",
+      "subtitle": "Heart of the Tempest",
+      "code": "VEN-197-RC-P",
+      "cn": 197,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Legend"
+      ],
+      "superTypes": [],
+      "rarity": "Showcase",
+      "domains": [
+        "Order",
+        "Chaos"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/VEN-197-RC-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "metal-regional-championship"
+      ],
+      "rulesText": "When you play a card from anywhere other than your hand, empower me.\n[Action][>] Disempower me, [T]: Give a unit [Assault 2] this turn. (+2 [S] while it's an attacker.)"
+    },
+    {
+      "id": "unl-201-mp-p",
+      "name": "Kha'Zix",
+      "subtitle": "Voidreaver",
+      "code": "UNL-201-MP-P",
+      "cn": 201,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Legend"
+      ],
+      "superTypes": [],
+      "rarity": "Rare",
+      "domains": [
+        "Body",
+        "Chaos"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/UNL-201-MP-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "metal-prize-wall"
+      ],
+      "rulesText": "When you win a combat, gain 1 XP.\nSpend 1 XP, [T]: [Buff] a unit.\nSpend 2 XP, [T]: Move an exhausted friendly unit from a battlefield to its base."
+    },
+    {
+      "id": "unl-236-rc-p",
+      "name": "Kha'Zix",
+      "subtitle": "Voidreaver",
+      "code": "UNL-236-RC-P",
+      "cn": 236,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Legend"
+      ],
+      "superTypes": [],
+      "rarity": "Showcase",
+      "domains": [
+        "Body",
+        "Chaos"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/UNL-236-RC-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "metal-regional-championship"
+      ],
+      "rulesText": "When you win a combat, gain 1 XP.\nSpend 1 XP, [T]: [Buff] a unit.\nSpend 2 XP, [T]: Move an exhausted friendly unit from a battlefield to its base."
+    },
+    {
+      "id": "unl-199-mp-p",
+      "name": "LeBlanc",
+      "subtitle": "Deceiver",
+      "code": "UNL-199-MP-P",
+      "cn": 199,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Legend"
+      ],
+      "superTypes": [],
+      "rarity": "Rare",
+      "domains": [
+        "Mind",
+        "Order"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/UNL-199-MP-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "metal-prize-wall"
+      ],
+      "rulesText": "When you conquer or hold, you may discard 1 and exhaust me to play a ready Reflection unit token there. It becomes a copy of another unit there. Give it [Temporary]."
+    },
+    {
+      "id": "unl-235-rc-p",
+      "name": "LeBlanc",
+      "subtitle": "Deceiver",
+      "code": "UNL-235-RC-P",
+      "cn": 235,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Legend"
+      ],
+      "superTypes": [],
+      "rarity": "Showcase",
+      "domains": [
+        "Mind",
+        "Order"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/UNL-235-RC-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "metal-regional-championship"
+      ],
+      "rulesText": "When you conquer or hold, you may discard 1 and exhaust me to play a ready Reflection unit token there. It becomes a copy of another unit there. Give it [Temporary]."
+    },
+    {
+      "id": "ogn-257-mb-p",
+      "name": "Lee Sin",
+      "subtitle": "Blind Monk",
+      "code": "OGN-257-MB-P",
+      "cn": 257,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Legend"
+      ],
+      "superTypes": [],
+      "rarity": "Rare",
+      "domains": [
+        "Calm",
+        "Body"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/OGN-257-MB-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "metal-best-of"
+      ],
+      "rulesText": "[1], [T]: Buff a friendly unit. (If it doesn't have a buff, it gets a +1 [S] buff.)"
+    },
+    {
+      "id": "ogn-257-mp-p",
+      "name": "Lee Sin",
+      "subtitle": "Blind Monk",
+      "code": "OGN-257-MP-P",
+      "cn": 257,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Legend"
+      ],
+      "superTypes": [],
+      "rarity": "Rare",
+      "domains": [
+        "Calm",
+        "Body"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/OGN-257-MP-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "metal-prize-wall"
+      ],
+      "rulesText": "[1], [T]: Buff a friendly unit. (If it doesn't have a buff, it gets a +1 [S] buff.)"
+    },
+    {
+      "id": "ogn-304-rc-p",
+      "name": "Lee Sin",
+      "subtitle": "Blind Monk",
+      "code": "OGN-304-RC-P",
+      "cn": 304,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Legend"
+      ],
+      "superTypes": [],
+      "rarity": "Showcase",
+      "domains": [
+        "Calm",
+        "Body"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/OGN-304-RC-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "metal-regional-championship"
+      ],
+      "rulesText": "[1], [T]: Buff a friendly unit. (If it doesn't have a buff, it gets a +1 [S] buff.)"
+    },
+    {
+      "id": "ogn-261-mb-p",
+      "name": "Leona",
+      "subtitle": "Radiant Dawn",
+      "code": "OGN-261-MB-P",
+      "cn": 261,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Legend"
+      ],
+      "superTypes": [],
+      "rarity": "Rare",
+      "domains": [
+        "Calm",
+        "Order"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/OGN-261-MB-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "metal-best-of"
+      ],
+      "rulesText": "When you stun one or more enemy units, buff a friendly unit. (If it doesn't have a buff, it gets a +1 [S] buff.)"
+    },
+    {
+      "id": "ogn-261-mp-p",
+      "name": "Leona",
+      "subtitle": "Radiant Dawn",
+      "code": "OGN-261-MP-P",
+      "cn": 261,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Legend"
+      ],
+      "superTypes": [],
+      "rarity": "Rare",
+      "domains": [
+        "Calm",
+        "Order"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/OGN-261-MP-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "metal-prize-wall"
+      ],
+      "rulesText": "When you stun one or more enemy units, buff a friendly unit. (If it doesn't have a buff, it gets a +1 [S] buff.)"
+    },
+    {
+      "id": "ogn-306-rc-p",
+      "name": "Leona",
+      "subtitle": "Radiant Dawn",
+      "code": "OGN-306-RC-P",
+      "cn": 306,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Legend"
+      ],
+      "superTypes": [],
+      "rarity": "Showcase",
+      "domains": [
+        "Calm",
+        "Order"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/OGN-306-RC-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "metal-regional-championship"
+      ],
+      "rulesText": "When you stun one or more enemy units, buff a friendly unit. (If it doesn't have a buff, it gets a +1 [S] buff.)"
+    },
+    {
+      "id": "sgn-001-003-p",
+      "name": "Lillia",
+      "subtitle": "Bashful Bloom",
+      "code": "SGN-001/003-P",
+      "cn": 1,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Legend"
+      ],
+      "superTypes": [],
+      "rarity": "Showcase",
+      "domains": [
+        "Calm",
+        "Mind"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/SGN-001/003-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo"
+      ],
+      "rulesText": "[4], [T]: Play a ready 3 [S] Sprite unit token with [Temporary]. This ability costs [1] less for each friendly unit with [Temporary]."
+    },
+    {
+      "id": "unl-189-mp-p",
+      "name": "Lillia",
+      "subtitle": "Bashful Bloom",
+      "code": "UNL-189-MP-P",
+      "cn": 189,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Legend"
+      ],
+      "superTypes": [],
+      "rarity": "Rare",
+      "domains": [
+        "Calm",
+        "Mind"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/UNL-189-MP-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "metal-prize-wall"
+      ],
+      "rulesText": "[4], [T]: Play a ready 3 [S] Sprite unit token with [Temporary]. This ability costs [1] less for each friendly unit with [Temporary]."
+    },
+    {
+      "id": "unl-230-rc-p",
+      "name": "Lillia",
+      "subtitle": "Bashful Bloom",
+      "code": "UNL-230-RC-P",
+      "cn": 230,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Legend"
+      ],
+      "superTypes": [],
+      "rarity": "Showcase",
+      "domains": [
+        "Calm",
+        "Mind"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/UNL-230-RC-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "metal-regional-championship"
+      ],
+      "rulesText": "[4], [T]: Play a ready 3 [S] Sprite unit token with [Temporary]. This ability costs [1] less for each friendly unit with [Temporary]."
+    },
+    {
+      "id": "unl-082a-t32-p",
+      "name": "Lillia",
+      "subtitle": "Fae Fawn",
+      "code": "UNL-082A-T32-P",
+      "cn": 82,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Unit"
+      ],
+      "superTypes": [
+        "Champion"
+      ],
+      "rarity": "Showcase",
+      "domains": [
+        "Mind"
+      ],
+      "energy": 3,
+      "might": 3,
+      "image": "https://static.dotgg.gg/riftbound/cards/UNL-082a-T32-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "chinese-unleashed-regional-open-top-32"
+      ],
+      "rulesText": "[Accelerate] (You may pay [1][Mind] as an additional cost to have me enter ready.)\nWhen I move from a location, play a 3 [S] Sprite unit token with [Temporary] there. (Kill it at the start of its controller's Beginning Phase, before scoring.)"
+    },
+    {
+      "id": "unl-082b-t4-p",
+      "name": "Lillia",
+      "subtitle": "Fae Fawn",
+      "code": "UNL-082B-T4-P",
+      "cn": 82,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Unit"
+      ],
+      "superTypes": [
+        "Champion"
+      ],
+      "rarity": "Showcase",
+      "domains": [
+        "Mind"
+      ],
+      "energy": 3,
+      "might": 3,
+      "image": "https://static.dotgg.gg/riftbound/cards/UNL-082b-T4-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "chinese-unleashed-regional-open-top-4"
+      ],
+      "rulesText": "[Accelerate] (You may pay [1][Mind] as an additional cost to have me enter ready.)\nWhen I move from a location, play a 3 [S] Sprite unit token with [Temporary] there. (Kill it at the start of its controller's Beginning Phase, before scoring.)"
+    },
+    {
+      "id": "unl-082a-t8-p",
+      "name": "Lillia",
+      "subtitle": "Fae Fawn",
+      "code": "UNL-082A-T8-P",
+      "cn": 82,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Unit"
+      ],
+      "superTypes": [
+        "Champion"
+      ],
+      "rarity": "Showcase",
+      "domains": [
+        "Mind"
+      ],
+      "energy": 3,
+      "might": 3,
+      "image": "https://static.dotgg.gg/riftbound/cards/UNL-082a-T8-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "chinese-unleashed-regional-open-top-8"
+      ],
+      "rulesText": "[Accelerate] (You may pay [1][Mind] as an additional cost to have me enter ready.)\nWhen I move from a location, play a 3 [S] Sprite unit token with [Temporary] there. (Kill it at the start of its controller's Beginning Phase, before scoring.)"
+    },
+    {
+      "id": "unl-082b-p",
+      "name": "Lillia",
+      "subtitle": "Fae Fawn",
+      "code": "UNL-082B-P",
+      "cn": 82,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Unit"
+      ],
+      "superTypes": [
+        "Champion"
+      ],
+      "rarity": "Showcase",
+      "domains": [
+        "Mind"
+      ],
+      "energy": 3,
+      "might": 3,
+      "image": "https://static.dotgg.gg/riftbound/cards/UNL-082b-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "chinese-unleashed-regional-open"
+      ],
+      "rulesText": "[Accelerate] (You may pay [1][Mind] as an additional cost to have me enter ready.)\nWhen I move from a location, play a 3 [S] Sprite unit token with [Temporary] there. (Kill it at the start of its controller's Beginning Phase, before scoring.)"
+    },
+    {
+      "id": "unl-058-p-champion",
+      "name": "Lillia",
+      "subtitle": "Protector of Dreams",
+      "code": "UNL-058-P-CHAMPION",
+      "cn": 58,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Unit"
+      ],
+      "superTypes": [
+        "Champion"
+      ],
+      "rarity": "Epic",
+      "domains": [
+        "Calm"
+      ],
+      "energy": 5,
+      "might": 4,
+      "image": "https://static.dotgg.gg/riftbound/cards/UNL-058-P-Champion.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "unleashed-june-2026-summoner-skirmish-champion-promo"
+      ],
+      "rulesText": "When you play a token unit, give me +1 [S] this turn.\nYour token units have [Tank]. (They must be assigned combat damage first.)"
+    },
+    {
+      "id": "sfd-183-mb-p",
+      "name": "Lucian",
+      "subtitle": "Purifier",
+      "code": "SFD-183-MB-P",
+      "cn": 183,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Legend"
+      ],
+      "superTypes": [],
+      "rarity": "Rare",
+      "domains": [
+        "Fury",
+        "Body"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/SFD-183-MB-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "metal-best-of"
+      ],
+      "rulesText": "Your Equipment each give [Assault]. (+1 [S] while equipped unit is an attacker.)"
+    },
+    {
+      "id": "sfd-183-mp-p",
+      "name": "Lucian",
+      "subtitle": "Purifier",
+      "code": "SFD-183-MP-P",
+      "cn": 183,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Legend"
+      ],
+      "superTypes": [],
+      "rarity": "Rare",
+      "domains": [
+        "Fury",
+        "Body"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/SFD-183-MP-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "metal-prize-wall"
+      ],
+      "rulesText": "Your Equipment each give [Assault]. (+1 [S] while equipped unit is an attacker.)"
+    },
+    {
+      "id": "sfd-241-rc-p",
+      "name": "Lucian",
+      "subtitle": "Purifier",
+      "code": "SFD-241-RC-P",
+      "cn": 241,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Legend"
+      ],
+      "superTypes": [],
+      "rarity": "Showcase",
+      "domains": [
+        "Fury",
+        "Body"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/SFD-241-RC-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "metal-regional-championship"
+      ],
+      "rulesText": "Your Equipment each give [Assault]. (+1 [S] while equipped unit is an attacker.)"
+    },
+    {
+      "id": "ogs-021-mb-p",
+      "name": "Lux",
+      "subtitle": "Lady of Luminosity",
+      "code": "OGS-021-MB-P",
+      "cn": 21,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Legend"
+      ],
+      "superTypes": [
+        "Champion"
+      ],
+      "rarity": "Rare",
+      "domains": [
+        "Mind",
+        "Order"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/OGS-021-MB-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "metal-best-of"
+      ],
+      "rulesText": "When you play a spell that costs [5] or more, draw 1."
+    },
+    {
+      "id": "ogs-021-mp-p",
+      "name": "Lux",
+      "subtitle": "Lady of Luminosity",
+      "code": "OGS-021-MP-P",
+      "cn": 21,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Legend"
+      ],
+      "superTypes": [
+        "Champion"
+      ],
+      "rarity": "Rare",
+      "domains": [
+        "Mind",
+        "Order"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/OGS-021-MP-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "metal-prize-wall"
+      ],
+      "rulesText": "When you play a spell that costs [5] or more, draw 1."
+    },
+    {
+      "id": "ogs-027-rc-p",
+      "name": "Lux",
+      "subtitle": "Lady of Luminosity",
+      "code": "OGS-027-RC-P",
+      "cn": 27,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Legend"
+      ],
+      "superTypes": [
+        "Champion"
+      ],
+      "rarity": "Showcase",
+      "domains": [
+        "Mind",
+        "Order"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/OGS-027-RC-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "metal-regional-championship"
+      ],
+      "rulesText": "When you play a spell that costs [5] or more, draw 1."
+    },
+    {
+      "id": "ogs-019-mb-p",
+      "name": "Master Yi",
+      "subtitle": "Wuju Bladesman",
+      "code": "OGS-019-MB-P",
+      "cn": 19,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Legend"
+      ],
+      "superTypes": [
+        "Champion"
+      ],
+      "rarity": "Rare",
+      "domains": [
+        "Calm",
+        "Body"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/OGS-019-MB-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "metal-best-of"
+      ],
+      "rulesText": "While a friendly unit defends alone, it gets +2 [S]."
+    },
+    {
+      "id": "ogs-019-mp-p",
+      "name": "Master Yi",
+      "subtitle": "Wuju Bladesman",
+      "code": "OGS-019-MP-P",
+      "cn": 19,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Legend"
+      ],
+      "superTypes": [
+        "Champion"
+      ],
+      "rarity": "Rare",
+      "domains": [
+        "Calm",
+        "Body"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/OGS-019-MP-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "metal-prize-wall"
+      ],
+      "rulesText": "While a friendly unit defends alone, it gets +2 [S]."
+    },
+    {
+      "id": "ogs-026-rc-p",
+      "name": "Master Yi",
+      "subtitle": "Wuju Bladesman",
+      "code": "OGS-026-RC-P",
+      "cn": 26,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Legend"
+      ],
+      "superTypes": [
+        "Champion"
+      ],
+      "rarity": "Showcase",
+      "domains": [
+        "Calm",
+        "Body"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/OGS-026-RC-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "metal-regional-championship"
+      ],
+      "rulesText": "While a friendly unit defends alone, it gets +2 [S]."
+    },
+    {
+      "id": "unl-191-mp-p",
+      "name": "Master Yi",
+      "subtitle": "Wuju Master",
+      "code": "UNL-191-MP-P",
+      "cn": 191,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Legend"
+      ],
+      "superTypes": [],
+      "rarity": "Rare",
+      "domains": [
+        "Calm",
+        "Body"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/UNL-191-MP-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "metal-prize-wall"
+      ],
+      "rulesText": "[Level 6][>] Your units have +1 [S]. (While you have 6+ XP, get the effect.)\n[Level 11][>] Your units enter ready."
+    },
+    {
+      "id": "unl-231-rc-p",
+      "name": "Master Yi",
+      "subtitle": "Wuju Master",
+      "code": "UNL-231-RC-P",
+      "cn": 231,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Legend"
+      ],
+      "superTypes": [],
+      "rarity": "Showcase",
+      "domains": [
+        "Calm",
+        "Body"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/UNL-231-RC-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "metal-regional-championship"
+      ],
+      "rulesText": "[Level 6][>] Your units have +1 [S]. (While you have 6+ XP, get the effect.)\n[Level 11][>] Your units enter ready."
+    },
+    {
+      "id": "ven-151-mb-p",
+      "name": "Mel",
+      "subtitle": "Soul's Reflection",
+      "code": "VEN-151-MB-P",
+      "cn": 151,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Legend"
+      ],
+      "superTypes": [],
+      "rarity": "Rare",
+      "domains": [
+        "Mind",
+        "Chaos"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/VEN-151-MB-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "metal-best-of"
+      ],
+      "rulesText": "When you empower something else, empower me. (I become Empowered if I'm not already.)\nDisempower me, [T]: Give a unit at a battlefield -2 [S] this turn."
+    },
+    {
+      "id": "ven-151-mp-p",
+      "name": "Mel",
+      "subtitle": "Soul's Reflection",
+      "code": "VEN-151-MP-P",
+      "cn": 151,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Legend"
+      ],
+      "superTypes": [],
+      "rarity": "Rare",
+      "domains": [
+        "Mind",
+        "Chaos"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/VEN-151-MP-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "metal-prize-wall"
+      ],
+      "rulesText": "When you empower something else, empower me. (I become Empowered if I'm not already.)\nDisempower me, [T]: Give a unit at a battlefield -2 [S] this turn."
+    },
+    {
+      "id": "ven-195-rc-p",
+      "name": "Mel",
+      "subtitle": "Soul's Reflection",
+      "code": "VEN-195-RC-P",
+      "cn": 195,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Legend"
+      ],
+      "superTypes": [],
+      "rarity": "Showcase",
+      "domains": [
+        "Mind",
+        "Chaos"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/VEN-195-RC-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "metal-regional-championship"
+      ],
+      "rulesText": "When you empower something else, empower me. (I become Empowered if I'm not already.)\nDisempower me, [T]: Give a unit at a battlefield -2 [S] this turn."
+    },
+    {
+      "id": "ven-r03-cn-p",
+      "name": "Mind Rune",
+      "subtitle": null,
+      "code": "VEN-R03-CN-P",
+      "cn": 89,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Rune"
+      ],
+      "superTypes": [
+        "Basic"
+      ],
+      "rarity": "Showcase",
+      "domains": [
+        "Mind"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/VEN-R03-CN-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "chinese-promo"
+      ],
+      "rulesText": "[NO TEXT]"
+    },
+    {
+      "id": "sfd-r03b",
+      "name": "Mind Rune",
+      "subtitle": null,
+      "code": "SFD-R03B",
+      "cn": 89,
+      "set": "SFD-NN",
+      "setName": "Spiritforged | Nexus Night",
+      "types": [
+        "Rune"
+      ],
+      "superTypes": [
+        "Basic"
+      ],
+      "rarity": "Showcase",
+      "domains": [
+        "Mind"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/SFD-R03b.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "spiritforged-nexus-night-promo"
+      ],
+      "rulesText": "[NO TEXT]"
+    },
+    {
+      "id": "unl-r03c-p",
+      "name": "Mind Rune",
+      "subtitle": null,
+      "code": "UNL-R03C-P",
+      "cn": 89,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Rune"
+      ],
+      "superTypes": [
+        "Basic"
+      ],
+      "rarity": "Showcase",
+      "domains": [
+        "Mind"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/UNL-R03c-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "unleashed-regional-promo"
+      ],
+      "rulesText": "[NO TEXT]"
+    },
+    {
+      "id": "ogn-267-mb-p",
+      "name": "Miss Fortune",
+      "subtitle": "Bounty Hunter",
+      "code": "OGN-267-MB-P",
+      "cn": 267,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Legend"
+      ],
+      "superTypes": [],
+      "rarity": "Rare",
+      "domains": [
+        "Body",
+        "Chaos"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/OGN-267-MB-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "metal-best-of"
+      ],
+      "rulesText": "[T]: Give a unit [Ganking] this turn. (It can move from battlefield to battlefield.)"
+    },
+    {
+      "id": "ogn-267-mp-p",
+      "name": "Miss Fortune",
+      "subtitle": "Bounty Hunter",
+      "code": "OGN-267-MP-P",
+      "cn": 267,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Legend"
+      ],
+      "superTypes": [],
+      "rarity": "Rare",
+      "domains": [
+        "Body",
+        "Chaos"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/OGN-267-MP-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "metal-prize-wall"
+      ],
+      "rulesText": "[T]: Give a unit [Ganking] this turn. (It can move from battlefield to battlefield.)"
+    },
+    {
+      "id": "ogn-309-rc-p",
+      "name": "Miss Fortune",
+      "subtitle": "Bounty Hunter",
+      "code": "OGN-309-RC-P",
+      "cn": 309,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Legend"
+      ],
+      "superTypes": [],
+      "rarity": "Showcase",
+      "domains": [
+        "Body",
+        "Chaos"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/OGN-309-RC-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "metal-regional-championship"
+      ],
+      "rulesText": "[T]: Give a unit [Ganking] this turn. (It can move from battlefield to battlefield.)"
+    },
+    {
+      "id": "ogn-193b",
+      "name": "Miss Fortune",
+      "subtitle": "Buccaneer",
+      "code": "OGN-193B",
+      "cn": 193,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Unit"
+      ],
+      "superTypes": [
+        "Champion"
+      ],
+      "rarity": "Showcase",
+      "domains": [
+        "Chaos"
+      ],
+      "energy": 4,
+      "might": 4,
+      "image": "https://static.dotgg.gg/riftbound/cards/OGN-193b.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "regional-qualifier-houston-champion-promo"
+      ],
+      "rulesText": "You may play me to an open battlefield.\nFriendly units may be played to open battlefields."
+    },
+    {
+      "id": "t1a-004-p",
+      "name": "Miss Fortune",
+      "subtitle": "Buccaneer",
+      "code": "T1A-004-P",
+      "cn": 4,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Unit"
+      ],
+      "superTypes": [
+        "Champion"
+      ],
+      "rarity": "Showcase",
+      "domains": [
+        "Chaos"
+      ],
+      "energy": 4,
+      "might": 4,
+      "image": "https://static.dotgg.gg/riftbound/cards/T1A-004-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "t1-worlds-player-bundle-gumayusi"
+      ],
+      "rulesText": "You may play me to an open battlefield.\nFriendly units may be played to open battlefields."
+    },
+    {
+      "id": "t1s-004-p",
+      "name": "Miss Fortune",
+      "subtitle": "Buccaneer",
+      "code": "T1S-004-P",
+      "cn": 4,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Unit"
+      ],
+      "superTypes": [
+        "Champion"
+      ],
+      "rarity": "Showcase",
+      "domains": [
+        "Chaos"
+      ],
+      "energy": 4,
+      "might": 4,
+      "image": "https://static.dotgg.gg/riftbound/cards/T1S-004-P.webp",
+      "signed": true,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "t1-worlds-signature-gumayusi"
+      ],
+      "rulesText": "You may play me to an open battlefield.\nFriendly units may be played to open battlefields."
+    },
+    {
+      "id": "rad-170-rc-p",
+      "name": "Mordekaiser",
+      "subtitle": "Iron Revenant",
+      "code": "RAD-170-RC-P",
+      "cn": 170,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Legend"
+      ],
+      "superTypes": [],
+      "rarity": "Showcase",
+      "domains": [
+        "Fury",
+        "Order"
+      ],
+      "energy": 0,
+      "might": 0,
+      "image": "https://static.dotgg.gg/riftbound/cards/RAD-170-RC-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "metal-regional-championship"
+      ],
+      "rulesText": "[Reaction][>] Banish a unit or gear from your trash, [T]: [Add] [A]. Spend this Power only to play units or gear. (Abilities that add resources can't be reacted to.)"
+    },
+    {
+      "id": "rad-143-m-p",
+      "name": "Mordekaiser",
+      "subtitle": "Iron Revenant",
+      "code": "RAD-143-M-P",
+      "cn": 143,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Legend"
+      ],
+      "superTypes": [],
+      "rarity": "Rare",
+      "domains": [
+        "Fury",
+        "Order"
+      ],
+      "energy": 0,
+      "might": 0,
+      "image": "https://static.dotgg.gg/riftbound/cards/RAD-143-M-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "metal"
+      ],
+      "rulesText": "[Reaction][>] Banish a unit or gear from your trash, [T]: [Add] [A]. Spend this Power only to play units or gear. (Abilities that add resources can't be reacted to.)"
+    },
+    {
+      "id": "ven-145-mb-p",
+      "name": "Nasus",
+      "subtitle": "Curator of the Sands",
+      "code": "VEN-145-MB-P",
+      "cn": 145,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Legend"
+      ],
+      "superTypes": [],
+      "rarity": "Rare",
+      "domains": [
+        "Calm",
+        "Mind"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/VEN-145-MB-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "metal-best-of"
+      ],
+      "rulesText": "When you play a unit, gear, or activated ability with Energy cost [7] or more, you may exhaust me to ready up to 2 runes."
+    },
+    {
+      "id": "ven-145-mp-p",
+      "name": "Nasus",
+      "subtitle": "Curator of the Sands",
+      "code": "VEN-145-MP-P",
+      "cn": 145,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Legend"
+      ],
+      "superTypes": [],
+      "rarity": "Rare",
+      "domains": [
+        "Calm",
+        "Mind"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/VEN-145-MP-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "metal-prize-wall"
+      ],
+      "rulesText": "When you play a unit, gear, or activated ability with Energy cost [7] or more, you may exhaust me to ready up to 2 runes."
+    },
+    {
+      "id": "ven-192-rc-p",
+      "name": "Nasus",
+      "subtitle": "Curator of the Sands",
+      "code": "VEN-192-RC-P",
+      "cn": 192,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Legend"
+      ],
+      "superTypes": [],
+      "rarity": "Showcase",
+      "domains": [
+        "Calm",
+        "Mind"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/VEN-192-RC-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "metal-regional-championship"
+      ],
+      "rulesText": "When you play a unit, gear, or activated ability with Energy cost [7] or more, you may exhaust me to ready up to 2 runes."
+    },
+    {
+      "id": "rad-r06",
+      "name": "Order Rune",
+      "subtitle": null,
+      "code": "RAD-R06",
+      "cn": 214,
+      "set": "RAD",
+      "setName": "Radiance",
+      "types": [
+        "Rune"
+      ],
+      "superTypes": [
+        "Basic"
+      ],
+      "rarity": "Common",
+      "domains": [
+        "Order"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/RAD-R06.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [],
+      "rulesText": "[NO TEXT]"
+    },
+    {
+      "id": "ven-r06-cn-p",
+      "name": "Order Rune",
+      "subtitle": null,
+      "code": "VEN-R06-CN-P",
+      "cn": 214,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Rune"
+      ],
+      "superTypes": [
+        "Basic"
+      ],
+      "rarity": "Showcase",
+      "domains": [
+        "Order"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/VEN-R06-CN-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "chinese-promo"
+      ],
+      "rulesText": "[NO TEXT]"
+    },
+    {
+      "id": "sfd-r06b",
+      "name": "Order Rune",
+      "subtitle": null,
+      "code": "SFD-R06B",
+      "cn": 214,
+      "set": "SFD-NN",
+      "setName": "Spiritforged | Nexus Night",
+      "types": [
+        "Rune"
+      ],
+      "superTypes": [
+        "Basic"
+      ],
+      "rarity": "Showcase",
+      "domains": [
+        "Order"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/SFD-R06b.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "spiritforged-nexus-night-promo"
+      ],
+      "rulesText": "[NO TEXT]"
+    },
+    {
+      "id": "unl-r06c-p",
+      "name": "Order Rune",
+      "subtitle": null,
+      "code": "UNL-R06C-P",
+      "cn": 214,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Rune"
+      ],
+      "superTypes": [
+        "Basic"
+      ],
+      "rarity": "Showcase",
+      "domains": [
+        "Order"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/UNL-R06c-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "unleashed-regional-promo"
+      ],
+      "rulesText": "[NO TEXT]"
+    },
+    {
+      "id": "rad-171-rc-p",
+      "name": "Orianna",
+      "subtitle": "Lady of Clockwork",
+      "code": "RAD-171-RC-P",
+      "cn": 171,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Legend"
+      ],
+      "superTypes": [],
+      "rarity": "Showcase",
+      "domains": [
+        "Calm",
+        "Mind"
+      ],
+      "energy": 0,
+      "might": 0,
+      "image": "https://static.dotgg.gg/riftbound/cards/RAD-171-RC-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "metal-regional-championship"
+      ],
+      "rulesText": "At the start of your Main Phase, you may pay [1] to choose a friendly gear. It becomes a unit gear with Might equal to its Energy cost until you choose another gear with me."
+    },
+    {
+      "id": "rad-145-m-p",
+      "name": "Orianna",
+      "subtitle": "Lady of Clockwork",
+      "code": "RAD-145-M-P",
+      "cn": 145,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Legend"
+      ],
+      "superTypes": [],
+      "rarity": "Rare",
+      "domains": [
+        "Calm",
+        "Mind"
+      ],
+      "energy": 0,
+      "might": 0,
+      "image": "https://static.dotgg.gg/riftbound/cards/RAD-145-M-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "metal"
+      ],
+      "rulesText": "At the start of your Main Phase, you may pay [1] to choose a friendly gear. It becomes a unit gear with Might equal to its Energy cost until you choose another gear with me."
+    },
+    {
+      "id": "sfd-189-mb-p",
+      "name": "Ornn",
+      "subtitle": "Fire Below the Mountain",
+      "code": "SFD-189-MB-P",
+      "cn": 189,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Legend"
+      ],
+      "superTypes": [],
+      "rarity": "Rare",
+      "domains": [
+        "Calm",
+        "Mind"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/SFD-189-MB-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "metal-best-of"
+      ],
+      "rulesText": "[T]: [Reaction] — [Add] [A]. Use only to play gear or use gear abilities. (Abilities that add resources can't be reacted to.)"
+    },
+    {
+      "id": "sfd-189-mp-p",
+      "name": "Ornn",
+      "subtitle": "Fire Below the Mountain",
+      "code": "SFD-189-MP-P",
+      "cn": 189,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Legend"
+      ],
+      "superTypes": [],
+      "rarity": "Rare",
+      "domains": [
+        "Calm",
+        "Mind"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/SFD-189-MP-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "metal-prize-wall"
+      ],
+      "rulesText": "[T]: [Reaction] — [Add] [A]. Use only to play gear or use gear abilities. (Abilities that add resources can't be reacted to.)"
+    },
+    {
+      "id": "sfd-244-rc-p",
+      "name": "Ornn",
+      "subtitle": "Fire Below the Mountain",
+      "code": "SFD-244-RC-P",
+      "cn": 244,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Legend"
+      ],
+      "superTypes": [],
+      "rarity": "Showcase",
+      "domains": [
+        "Calm",
+        "Mind"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/SFD-244-RC-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "metal-regional-championship"
+      ],
+      "rulesText": "[T]: [Reaction] — [Add] [A]. Use only to play gear or use gear abilities. (Abilities that add resources can't be reacted to.)"
+    },
+    {
+      "id": "kda-005-p",
+      "name": "Packed Amphitheater",
+      "subtitle": null,
+      "code": "KDA-005-P",
+      "cn": 5,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Battlefield"
+      ],
+      "superTypes": [],
+      "rarity": "Showcase",
+      "domains": [],
+      "energy": 0,
+      "might": 0,
+      "image": "https://static.dotgg.gg/riftbound/cards/KDA-005-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "k-da-couture-collection"
+      ],
+      "rulesText": "Champion units here have +1 [S]."
+    },
+    {
+      "id": "unl-178b-p",
+      "name": "Poppy",
+      "subtitle": "Defender of the Meek",
+      "code": "UNL-178B-P",
+      "cn": 178,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Unit"
+      ],
+      "superTypes": [
+        "Champion"
+      ],
+      "rarity": "Showcase",
+      "domains": [
+        "Order"
+      ],
+      "energy": 6,
+      "might": 5,
+      "image": "https://static.dotgg.gg/riftbound/cards/UNL-178b-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "unleashed-regionals"
+      ],
+      "rulesText": "You may spend 3 XP as an additional cost to play me. If you do, I cost [3] less.\n[Ambush] (You may play me as a [Reaction] to a battlefield where you have units.)\n[Tank] (I must be assigned combat damage first.)"
+    },
+    {
+      "id": "unl-203-mp-p",
+      "name": "Poppy",
+      "subtitle": "Keeper of the Hammer",
+      "code": "UNL-203-MP-P",
+      "cn": 203,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Legend"
+      ],
+      "superTypes": [],
+      "rarity": "Rare",
+      "domains": [
+        "Body",
+        "Order"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/UNL-203-MP-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "metal-prize-wall"
+      ],
+      "rulesText": "When you hold, gain 1 XP.\nSpend 3 XP, [T]: Draw 1."
+    },
+    {
+      "id": "unl-237-rc-p",
+      "name": "Poppy",
+      "subtitle": "Keeper of the Hammer",
+      "code": "UNL-237-RC-P",
+      "cn": 237,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Legend"
+      ],
+      "superTypes": [],
+      "rarity": "Showcase",
+      "domains": [
+        "Body",
+        "Order"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/UNL-237-RC-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "metal-regional-championship"
+      ],
+      "rulesText": "When you hold, gain 1 XP.\nSpend 3 XP, [T]: Draw 1."
+    },
+    {
+      "id": "unl-185-mp-p",
+      "name": "Pyke",
+      "subtitle": "Bloodharbor Ripper",
+      "code": "UNL-185-MP-P",
+      "cn": 185,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Legend"
+      ],
+      "superTypes": [],
+      "rarity": "Rare",
+      "domains": [
+        "Fury",
+        "Chaos"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/UNL-185-MP-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "metal-prize-wall"
+      ],
+      "rulesText": "[1], [T]: Return a friendly unit at a battlefield to its owner's hand. Play a Gold gear token exhausted. (It has \"[Reaction][>] Kill this, [T]: [Add] [A].\")"
+    },
+    {
+      "id": "unl-228-rc-p",
+      "name": "Pyke",
+      "subtitle": "Bloodharbor Ripper",
+      "code": "UNL-228-RC-P",
+      "cn": 228,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Legend"
+      ],
+      "superTypes": [],
+      "rarity": "Showcase",
+      "domains": [
+        "Fury",
+        "Chaos"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/UNL-228-RC-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "metal-regional-championship"
+      ],
+      "rulesText": "[1], [T]: Return a friendly unit at a battlefield to its owner's hand. Play a Gold gear token exhausted. (It has \"[Reaction][>] Kill this, [T]: [Add] [A].\")"
+    },
+    {
+      "id": "sfd-187-mb-p",
+      "name": "Rek'Sai",
+      "subtitle": "Void Burrower",
+      "code": "SFD-187-MB-P",
+      "cn": 187,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Legend"
+      ],
+      "superTypes": [],
+      "rarity": "Rare",
+      "domains": [
+        "Fury",
+        "Order"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/SFD-187-MB-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "metal-best-of"
+      ],
+      "rulesText": "When you conquer, you may exhaust me to reveal the top 2 cards of your Main Deck. You may play one. Then recycle the rest."
+    },
+    {
+      "id": "sfd-187-mp-p",
+      "name": "Rek'Sai",
+      "subtitle": "Void Burrower",
+      "code": "SFD-187-MP-P",
+      "cn": 187,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Legend"
+      ],
+      "superTypes": [],
+      "rarity": "Rare",
+      "domains": [
+        "Fury",
+        "Order"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/SFD-187-MP-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "metal-prize-wall"
+      ],
+      "rulesText": "When you conquer, you may exhaust me to reveal the top 2 cards of your Main Deck. You may play one. Then recycle the rest."
+    },
+    {
+      "id": "sfd-243-rc-p",
+      "name": "Rek'Sai",
+      "subtitle": "Void Burrower",
+      "code": "SFD-243-RC-P",
+      "cn": 243,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Legend"
+      ],
+      "superTypes": [],
+      "rarity": "Showcase",
+      "domains": [
+        "Fury",
+        "Order"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/SFD-243-RC-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "metal-regional-championship"
+      ],
+      "rulesText": "When you conquer, you may exhaust me to reveal the top 2 cards of your Main Deck. You may play one. Then recycle the rest."
+    },
+    {
+      "id": "sfd-201-mb-p",
+      "name": "Renata Glasc",
+      "subtitle": "Chem-Baroness",
+      "code": "SFD-201-MB-P",
+      "cn": 201,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Legend"
+      ],
+      "superTypes": [],
+      "rarity": "Rare",
+      "domains": [
+        "Mind",
+        "Order"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/SFD-201-MB-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "metal-best-of"
+      ],
+      "rulesText": "When you or an ally hold, you may exhaust me to play a Gold gear token exhausted.\nWhile your score is within 3 points of the Victory Score, your Gold [Add] an additional [1]."
+    },
+    {
+      "id": "sfd-201-mp-p",
+      "name": "Renata Glasc",
+      "subtitle": "Chem-Baroness",
+      "code": "SFD-201-MP-P",
+      "cn": 201,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Legend"
+      ],
+      "superTypes": [],
+      "rarity": "Rare",
+      "domains": [
+        "Mind",
+        "Order"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/SFD-201-MP-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "metal-prize-wall"
+      ],
+      "rulesText": "When you or an ally hold, you may exhaust me to play a Gold gear token exhausted.\nWhile your score is within 3 points of the Victory Score, your Gold [Add] an additional [1]."
+    },
+    {
+      "id": "sfd-249-rc-p",
+      "name": "Renata Glasc",
+      "subtitle": "Chem-Baroness",
+      "code": "SFD-249-RC-P",
+      "cn": 249,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Legend"
+      ],
+      "superTypes": [],
+      "rarity": "Showcase",
+      "domains": [
+        "Mind",
+        "Order"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/SFD-249-RC-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "metal-regional-championship"
+      ],
+      "rulesText": "When you or an ally hold, you may exhaust me to play a Gold gear token exhausted.\nWhile your score is within 3 points of the Victory Score, your Gold [Add] an additional [1]."
+    },
+    {
+      "id": "ven-141-mb-p",
+      "name": "Renekton",
+      "subtitle": "Butcher of the Sands",
+      "code": "VEN-141-MB-P",
+      "cn": 141,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Legend"
+      ],
+      "superTypes": [],
+      "rarity": "Rare",
+      "domains": [
+        "Fury",
+        "Body"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/VEN-141-MB-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "metal-best-of"
+      ],
+      "rulesText": "[Reaction][>] [A][A], [T]: [Add] [2]. Spend this Energy only to play units or activated abilities of units."
+    },
+    {
+      "id": "ven-141-mp-p",
+      "name": "Renekton",
+      "subtitle": "Butcher of the Sands",
+      "code": "VEN-141-MP-P",
+      "cn": 141,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Legend"
+      ],
+      "superTypes": [],
+      "rarity": "Rare",
+      "domains": [
+        "Fury",
+        "Body"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/VEN-141-MP-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "metal-prize-wall"
+      ],
+      "rulesText": "[Reaction][>] [A][A], [T]: [Add] [2]. Spend this Energy only to play units or activated abilities of units."
+    },
+    {
+      "id": "ven-190-rc-p",
+      "name": "Renekton",
+      "subtitle": "Butcher of the Sands",
+      "code": "VEN-190-RC-P",
+      "cn": 190,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Legend"
+      ],
+      "superTypes": [],
+      "rarity": "Showcase",
+      "domains": [
+        "Fury",
+        "Body"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/VEN-190-RC-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "metal-regional-championship"
+      ],
+      "rulesText": "[Reaction][>] [A][A], [T]: [Add] [2]. Spend this Energy only to play units or activated abilities of units."
+    },
+    {
+      "id": "unl-183-mp-p",
+      "name": "Rengar",
+      "subtitle": "Pridestalker",
+      "code": "UNL-183-MP-P",
+      "cn": 183,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Legend"
+      ],
+      "superTypes": [],
+      "rarity": "Rare",
+      "domains": [
+        "Fury",
+        "Body"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/UNL-183-MP-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "metal-prize-wall"
+      ],
+      "rulesText": "When you play a unit, give a unit +1 [S] this turn."
+    },
+    {
+      "id": "unl-227-rc-p",
+      "name": "Rengar",
+      "subtitle": "Pridestalker",
+      "code": "UNL-227-RC-P",
+      "cn": 227,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Legend"
+      ],
+      "superTypes": [],
+      "rarity": "Showcase",
+      "domains": [
+        "Fury",
+        "Body"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/UNL-227-RC-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "metal-regional-championship"
+      ],
+      "rulesText": "When you play a unit, give a unit +1 [S] this turn."
+    },
+    {
+      "id": "unl-120-p-champion",
+      "name": "Rengar",
+      "subtitle": "Trophy Hunter",
+      "code": "UNL-120-P-CHAMPION",
+      "cn": 120,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Unit"
+      ],
+      "superTypes": [
+        "Champion"
+      ],
+      "rarity": "Epic",
+      "domains": [
+        "Body"
+      ],
+      "energy": 5,
+      "might": 6,
+      "image": "https://static.dotgg.gg/riftbound/cards/UNL-120-P-Champion.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "unleashed-may-2026-summoner-skirmish-champion-promo"
+      ],
+      "rulesText": "[Ambush] (You may play me as a [Reaction] to a battlefield where you have units.)\nI can be played to a battlefield where there are enemy units (even if you don't have units there)."
+    },
+    {
+      "id": "rad-173-rc-p",
+      "name": "Riven",
+      "subtitle": "The Exile",
+      "code": "RAD-173-RC-P",
+      "cn": 173,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Legend"
+      ],
+      "superTypes": [],
+      "rarity": "Showcase",
+      "domains": [
+        "Calm",
+        "Chaos"
+      ],
+      "energy": 0,
+      "might": 0,
+      "image": "https://static.dotgg.gg/riftbound/cards/RAD-173-RC-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "metal-regional-championship"
+      ],
+      "rulesText": "Units you play to battlefields you control enter ready."
+    },
+    {
+      "id": "rad-149-m-p",
+      "name": "Riven",
+      "subtitle": "The Exile",
+      "code": "RAD-149-M-P",
+      "cn": 149,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Legend"
+      ],
+      "superTypes": [],
+      "rarity": "Rare",
+      "domains": [
+        "Calm",
+        "Chaos"
+      ],
+      "energy": 0,
+      "might": 0,
+      "image": "https://static.dotgg.gg/riftbound/cards/RAD-149-M-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "metal"
+      ],
+      "rulesText": "Units you play to battlefields you control enter ready."
+    },
+    {
+      "id": "sfd-181-mb-p",
+      "name": "Rumble",
+      "subtitle": "Mechanized Menace",
+      "code": "SFD-181-MB-P",
+      "cn": 181,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Legend"
+      ],
+      "superTypes": [],
+      "rarity": "Rare",
+      "domains": [
+        "Fury",
+        "Mind"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/SFD-181-MB-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "metal-best-of"
+      ],
+      "rulesText": "Your Mechs have [Shield]. (+1 [S] while they're defenders.)"
+    },
+    {
+      "id": "sfd-181-mp-p",
+      "name": "Rumble",
+      "subtitle": "Mechanized Menace",
+      "code": "SFD-181-MP-P",
+      "cn": 181,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Legend"
+      ],
+      "superTypes": [],
+      "rarity": "Rare",
+      "domains": [
+        "Fury",
+        "Mind"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/SFD-181-MP-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "metal-prize-wall"
+      ],
+      "rulesText": "Your Mechs have [Shield]. (+1 [S] while they're defenders.)"
+    },
+    {
+      "id": "sfd-240-rc-p",
+      "name": "Rumble",
+      "subtitle": "Mechanized Menace",
+      "code": "SFD-240-RC-P",
+      "cn": 240,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Legend"
+      ],
+      "superTypes": [],
+      "rarity": "Showcase",
+      "domains": [
+        "Fury",
+        "Mind"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/SFD-240-RC-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "metal-regional-championship"
+      ],
+      "rulesText": "Your Mechs have [Shield]. (+1 [S] while they're defenders.)"
+    },
+    {
+      "id": "rad-065b-p",
+      "name": "Seraphine",
+      "subtitle": "Inspiring",
+      "code": "RAD-065B-P",
+      "cn": 65,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Unit"
+      ],
+      "superTypes": [
+        "Champion"
+      ],
+      "rarity": "Showcase",
+      "domains": [
+        "Mind"
+      ],
+      "energy": 4,
+      "might": 3,
+      "image": "https://static.dotgg.gg/riftbound/cards/RAD-065b-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "radiance-attendee-promo"
+      ],
+      "rulesText": "[Disarm 2] (When I attack, give an enemy unit here -2 [S] this turn.)\nOnce each turn, when you exhaust three or more friendly units at the same time, you may draw 1."
+    },
+    {
+      "id": "t1a-005-p",
+      "name": "Seraphine",
+      "subtitle": "Not Alone",
+      "code": "T1A-005-P",
+      "cn": 5,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Unit"
+      ],
+      "superTypes": [
+        "Champion"
+      ],
+      "rarity": "Showcase",
+      "domains": [
+        "Order"
+      ],
+      "energy": 5,
+      "might": 1,
+      "image": "https://static.dotgg.gg/riftbound/cards/T1A-005-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "t1-worlds-player-bundle-keria"
+      ],
+      "rulesText": "When you play me or when I become exhausted, play a 1 [S] Recruit unit token to your base.\nI have +1 [S] for each other exhausted unit you control."
+    },
+    {
+      "id": "t1s-005-p",
+      "name": "Seraphine",
+      "subtitle": "Not Alone",
+      "code": "T1S-005-P",
+      "cn": 5,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Unit"
+      ],
+      "superTypes": [
+        "Champion"
+      ],
+      "rarity": "Showcase",
+      "domains": [
+        "Order"
+      ],
+      "energy": 5,
+      "might": 1,
+      "image": "https://static.dotgg.gg/riftbound/cards/T1S-005-P.webp",
+      "signed": true,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "t1-worlds-signature-keria"
+      ],
+      "rulesText": "When you play me or when I become exhausted, play a 1 [S] Recruit unit token to your base.\nI have +1 [S] for each other exhausted unit you control."
+    },
+    {
+      "id": "rad-174a-cn-star-p",
+      "name": "Seraphine",
+      "subtitle": "Starry-Eyed Songstress",
+      "code": "RAD-174A-CN-STAR-P",
+      "cn": 174,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Legend"
+      ],
+      "superTypes": [],
+      "rarity": "Showcase",
+      "domains": [
+        "Order",
+        "Mind"
+      ],
+      "energy": 0,
+      "might": 0,
+      "image": "https://static.dotgg.gg/riftbound/cards/RAD-174a-CN-STAR-P.webp",
+      "signed": true,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "chinese-edition-signature"
+      ],
+      "rulesText": "As an additional cost to play a spell, you may exhaust me and three friendly units to reduce the cost of that spell by [2]."
+    },
+    {
+      "id": "rad-174a-cn-p",
+      "name": "Seraphine",
+      "subtitle": "Starry-Eyed Songstress",
+      "code": "RAD-174A-CN-P",
+      "cn": 174,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Legend"
+      ],
+      "superTypes": [],
+      "rarity": "Showcase",
+      "domains": [
+        "Order",
+        "Mind"
+      ],
+      "energy": 0,
+      "might": 0,
+      "image": "https://static.dotgg.gg/riftbound/cards/RAD-174a-CN-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "chinese-edition"
+      ],
+      "rulesText": "As an additional cost to play a spell, you may exhaust me and three friendly units to reduce the cost of that spell by [2]."
+    },
+    {
+      "id": "rad-174-rc-p",
+      "name": "Seraphine",
+      "subtitle": "Starry-Eyed Songstress",
+      "code": "RAD-174-RC-P",
+      "cn": 174,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Legend"
+      ],
+      "superTypes": [],
+      "rarity": "Showcase",
+      "domains": [
+        "Order",
+        "Mind"
+      ],
+      "energy": 0,
+      "might": 0,
+      "image": "https://static.dotgg.gg/riftbound/cards/RAD-174-RC-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "metal-regional-championship"
+      ],
+      "rulesText": "As an additional cost to play a spell, you may exhaust me and three friendly units to reduce the cost of that spell by [2]."
+    },
+    {
+      "id": "rad-151-m-p",
+      "name": "Seraphine",
+      "subtitle": "Starry-Eyed Songstress",
+      "code": "RAD-151-M-P",
+      "cn": 151,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Legend"
+      ],
+      "superTypes": [],
+      "rarity": "Rare",
+      "domains": [
+        "Order",
+        "Mind"
+      ],
+      "energy": 0,
+      "might": 0,
+      "image": "https://static.dotgg.gg/riftbound/cards/RAD-151-M-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "metal"
+      ],
+      "rulesText": "As an additional cost to play a spell, you may exhaust me and three friendly units to reduce the cost of that spell by [2]."
+    },
+    {
+      "id": "rad-183-star",
+      "name": "Sett",
+      "subtitle": "Kingpin",
+      "code": "RAD-183*",
+      "cn": 183,
+      "set": "RAD",
+      "setName": "Radiance",
+      "types": [
+        "Unit"
+      ],
+      "superTypes": [
+        "Champion"
+      ],
+      "rarity": "Showcase",
+      "domains": [
+        "Order"
+      ],
+      "energy": 4,
+      "might": 5,
+      "image": "https://static.dotgg.gg/riftbound/cards/RAD-183-STAR.webp",
+      "signed": true,
+      "overnumbered": true,
+      "altArt": false,
+      "tags": [
+        "signed",
+        "overnumbered",
+        "showcase"
+      ],
+      "rulesText": "[Tank] (I must be assigned combat damage first.)\nI get +1 [S] for each buffed friendly unit at my battlefield."
+    },
+    {
+      "id": "ogn-269-mb-p",
+      "name": "Sett",
+      "subtitle": "The Boss",
+      "code": "OGN-269-MB-P",
+      "cn": 269,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Legend"
+      ],
+      "superTypes": [],
+      "rarity": "Rare",
+      "domains": [
+        "Body",
+        "Order"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/OGN-269-MB-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "metal-best-of"
+      ],
+      "rulesText": "When a buffed unit you control would die, you may pay [A] and exhaust me to spend its buff and recall it exhausted instead. (Send it to base. This isn't a move.)\nWhen you conquer, ready me."
+    },
+    {
+      "id": "ogn-269-mp-p",
+      "name": "Sett",
+      "subtitle": "The Boss",
+      "code": "OGN-269-MP-P",
+      "cn": 269,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Legend"
+      ],
+      "superTypes": [],
+      "rarity": "Rare",
+      "domains": [
+        "Body",
+        "Order"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/OGN-269-MP-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "metal-prize-wall"
+      ],
+      "rulesText": "When a buffed unit you control would die, you may pay [A] and exhaust me to spend its buff and recall it exhausted instead. (Send it to base. This isn't a move.)\nWhen you conquer, ready me."
+    },
+    {
+      "id": "ogn-310-rc-p",
+      "name": "Sett",
+      "subtitle": "The Boss",
+      "code": "OGN-310-RC-P",
+      "cn": 310,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Legend"
+      ],
+      "superTypes": [],
+      "rarity": "Showcase",
+      "domains": [
+        "Body",
+        "Order"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/OGN-310-RC-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "metal-regional-championship"
+      ],
+      "rulesText": "When a buffed unit you control would die, you may pay [A] and exhaust me to spend its buff and recall it exhausted instead. (Send it to base. This isn't a move.)\nWhen you conquer, ready me."
+    },
+    {
+      "id": "ven-147-mb-p",
+      "name": "Shen",
+      "subtitle": "Eye of Twilight",
+      "code": "VEN-147-MB-P",
+      "cn": 147,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Legend"
+      ],
+      "superTypes": [],
+      "rarity": "Rare",
+      "domains": [
+        "Calm",
+        "Order"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/VEN-147-MB-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "metal-best-of"
+      ],
+      "rulesText": "[Action][>] [T]: Give a friendly unit [Tank] this turn. (It must be assigned combat damage first.)"
+    },
+    {
+      "id": "ven-147-mp-p",
+      "name": "Shen",
+      "subtitle": "Eye of Twilight",
+      "code": "VEN-147-MP-P",
+      "cn": 147,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Legend"
+      ],
+      "superTypes": [],
+      "rarity": "Rare",
+      "domains": [
+        "Calm",
+        "Order"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/VEN-147-MP-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "metal-prize-wall"
+      ],
+      "rulesText": "[Action][>] [T]: Give a friendly unit [Tank] this turn. (It must be assigned combat damage first.)"
+    },
+    {
+      "id": "ven-193-rc-p",
+      "name": "Shen",
+      "subtitle": "Eye of Twilight",
+      "code": "VEN-193-RC-P",
+      "cn": 193,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Legend"
+      ],
+      "superTypes": [],
+      "rarity": "Showcase",
+      "domains": [
+        "Calm",
+        "Order"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/VEN-193-RC-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "metal-regional-championship"
+      ],
+      "rulesText": "[Action][>] [T]: Give a friendly unit [Tank] this turn. (It must be assigned combat damage first.)"
+    },
+    {
+      "id": "sfd-203-mb-p",
+      "name": "Sivir",
+      "subtitle": "Battle Mistress",
+      "code": "SFD-203-MB-P",
+      "cn": 203,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Legend"
+      ],
+      "superTypes": [],
+      "rarity": "Rare",
+      "domains": [
+        "Body",
+        "Chaos"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/SFD-203-MB-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "metal-best-of"
+      ],
+      "rulesText": "When you recycle a rune, you may exhaust me to play a Gold gear token exhausted.\nWhen one or more enemy units die, ready me."
+    },
+    {
+      "id": "sfd-203-mp-p",
+      "name": "Sivir",
+      "subtitle": "Battle Mistress",
+      "code": "SFD-203-MP-P",
+      "cn": 203,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Legend"
+      ],
+      "superTypes": [],
+      "rarity": "Rare",
+      "domains": [
+        "Body",
+        "Chaos"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/SFD-203-MP-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "metal-prize-wall"
+      ],
+      "rulesText": "When you recycle a rune, you may exhaust me to play a Gold gear token exhausted.\nWhen one or more enemy units die, ready me."
+    },
+    {
+      "id": "sfd-250-rc-p",
+      "name": "Sivir",
+      "subtitle": "Battle Mistress",
+      "code": "SFD-250-RC-P",
+      "cn": 250,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Legend"
+      ],
+      "superTypes": [],
+      "rarity": "Showcase",
+      "domains": [
+        "Body",
+        "Chaos"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/SFD-250-RC-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "metal-regional-championship"
+      ],
+      "rulesText": "When you recycle a rune, you may exhaust me to play a Gold gear token exhausted.\nWhen one or more enemy units die, ready me."
+    },
+    {
+      "id": "ogn-197-k-p",
+      "name": "Teemo",
+      "subtitle": "Scout",
+      "code": "OGN-197-K-P",
+      "cn": 197,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Unit"
+      ],
+      "superTypes": [
+        "Champion"
+      ],
+      "rarity": "Rare",
+      "domains": [
+        "Chaos"
+      ],
+      "energy": 2,
+      "might": 1,
+      "image": "https://static.dotgg.gg/riftbound/cards/OGN-197-K-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "project-k-promo"
+      ],
+      "rulesText": "[Hidden] (Hide now for [A] to react with later for [0].)\nWhen you play me, give me +3 [S] this turn."
+    },
+    {
+      "id": "ogn-263-mb-p",
+      "name": "Teemo",
+      "subtitle": "Swift Scout",
+      "code": "OGN-263-MB-P",
+      "cn": 263,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Legend"
+      ],
+      "superTypes": [],
+      "rarity": "Rare",
+      "domains": [
+        "Mind",
+        "Chaos"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/OGN-263-MB-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "metal-best-of"
+      ],
+      "rulesText": "You may pay [1] to hide a card with [Hidden] instead of [A].\n[1], [T]: Put a Teemo unit you own into your hand from your Champion Zone or the board."
+    },
+    {
+      "id": "ogn-263-mp-p",
+      "name": "Teemo",
+      "subtitle": "Swift Scout",
+      "code": "OGN-263-MP-P",
+      "cn": 263,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Legend"
+      ],
+      "superTypes": [],
+      "rarity": "Rare",
+      "domains": [
+        "Mind",
+        "Chaos"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/OGN-263-MP-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "metal-prize-wall"
+      ],
+      "rulesText": "You may pay [1] to hide a card with [Hidden] instead of [A].\n[1], [T]: Put a Teemo unit you own into your hand from your Champion Zone or the board."
+    },
+    {
+      "id": "ogn-307-rc-p",
+      "name": "Teemo",
+      "subtitle": "Swift Scout",
+      "code": "OGN-307-RC-P",
+      "cn": 307,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Legend"
+      ],
+      "superTypes": [],
+      "rarity": "Showcase",
+      "domains": [
+        "Mind",
+        "Chaos"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/OGN-307-RC-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "metal-regional-championship"
+      ],
+      "rulesText": "You may pay [1] to hide a card with [Hidden] instead of [A].\n[1], [T]: Put a Teemo unit you own into your hand from your Champion Zone or the board."
+    },
+    {
+      "id": "ogn-263-a",
+      "name": "Teemo",
+      "subtitle": "Swift Scout",
+      "code": "OGN-263-A",
+      "cn": 263,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Legend"
+      ],
+      "superTypes": [],
+      "rarity": "Showcase",
+      "domains": [
+        "Mind",
+        "Chaos"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/OGN-263-a.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "worlds-bundle-2025-promo"
+      ],
+      "rulesText": "You may pay [1] to hide a card with [Hidden] instead of [A].\n[1], [T]: Put a Teemo unit you own into your hand from your Champion Zone or the board."
+    },
+    {
+      "id": "ogn-293a",
+      "name": "The Grand Plaza",
+      "subtitle": null,
+      "code": "OGN-293A",
+      "cn": 293,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Battlefield"
+      ],
+      "superTypes": [],
+      "rarity": "Showcase",
+      "domains": [
+        "Colorless"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/OGN-293a.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "worlds-bundle-2025-promo"
+      ],
+      "rulesText": "When you hold here, if you have 7+ units here, you win the game."
+    },
+    {
+      "id": "sgn-003-003-p",
+      "name": "Ultrasoft Poro",
+      "subtitle": null,
+      "code": "SGN-003/003-P",
+      "cn": 3,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Unit"
+      ],
+      "superTypes": [],
+      "rarity": "Common",
+      "domains": [
+        "Order"
+      ],
+      "energy": 5,
+      "might": 5,
+      "image": "https://static.dotgg.gg/riftbound/cards/SGN-003/003-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo"
+      ],
+      "rulesText": "[T]: Play two [1] [S] Bird unit tokens with [Deflect]. Use this ability only while I'm at a battlefield. (Opponents must pay [A] to choose a [Deflect] unit with a spell or ability.)"
+    },
+    {
+      "id": "unl-193-mp-p",
+      "name": "Vex",
+      "subtitle": "Gloomist",
+      "code": "UNL-193-MP-P",
+      "cn": 193,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Legend"
+      ],
+      "superTypes": [],
+      "rarity": "Rare",
+      "domains": [
+        "Calm",
+        "Chaos"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/UNL-193-MP-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "metal-prize-wall"
+      ],
+      "rulesText": "When you or an ally hold, you may exhaust me to draw 1."
+    },
+    {
+      "id": "unl-232-rc-p",
+      "name": "Vex",
+      "subtitle": "Gloomist",
+      "code": "UNL-232-RC-P",
+      "cn": 232,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Legend"
+      ],
+      "superTypes": [],
+      "rarity": "Showcase",
+      "domains": [
+        "Calm",
+        "Chaos"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/UNL-232-RC-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "metal-regional-championship"
+      ],
+      "rulesText": "When you or an ally hold, you may exhaust me to draw 1."
+    },
+    {
+      "id": "ogn-036a",
+      "name": "Vi",
+      "subtitle": "Destructive",
+      "code": "OGN-036A",
+      "cn": 36,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Unit"
+      ],
+      "superTypes": [
+        "Champion"
+      ],
+      "rarity": "Showcase",
+      "domains": [
+        "Fury"
+      ],
+      "energy": 2,
+      "might": 3,
+      "image": "https://static.dotgg.gg/riftbound/cards/OGN-036a.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "arcane-box-set-promo"
+      ],
+      "rulesText": "[Ganking] (I can move from battlefield to battlefield.)\nRecycle 1 from your trash: Give me +1 [S] this turn."
+    },
+    {
+      "id": "arc-001",
+      "name": "Vi",
+      "subtitle": "Destructive",
+      "code": "ARC-001",
+      "cn": 1,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Unit"
+      ],
+      "superTypes": [
+        "Champion"
+      ],
+      "rarity": "Showcase",
+      "domains": [
+        "Fury"
+      ],
+      "energy": 2,
+      "might": 3,
+      "image": "https://static.dotgg.gg/riftbound/cards/ARC-001.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "chinese-arcane-box-set-promo"
+      ],
+      "rulesText": "[Ganking] (I can move from battlefield to battlefield.)\nRecycle 1 from your trash: Give me +1 [S] this turn."
+    },
+    {
+      "id": "unl-187-mp-p",
+      "name": "Vi",
+      "subtitle": "Piltover Enforcer",
+      "code": "UNL-187-MP-P",
+      "cn": 187,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Legend"
+      ],
+      "superTypes": [],
+      "rarity": "Rare",
+      "domains": [
+        "Fury",
+        "Order"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/UNL-187-MP-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "metal-prize-wall"
+      ],
+      "rulesText": "When you conquer, if you assigned 3 or more excess damage, you may exhaust me to ready a unit."
+    },
+    {
+      "id": "unl-229-rc-p",
+      "name": "Vi",
+      "subtitle": "Piltover Enforcer",
+      "code": "UNL-229-RC-P",
+      "cn": 229,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Legend"
+      ],
+      "superTypes": [],
+      "rarity": "Showcase",
+      "domains": [
+        "Fury",
+        "Order"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/UNL-229-RC-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "metal-regional-championship"
+      ],
+      "rulesText": "When you conquer, if you assigned 3 or more excess damage, you may exhaust me to ready a unit."
+    },
+    {
+      "id": "ogn-265-mb-p",
+      "name": "Viktor",
+      "subtitle": "Herald of the Arcane",
+      "code": "OGN-265-MB-P",
+      "cn": 265,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Legend"
+      ],
+      "superTypes": [],
+      "rarity": "Rare",
+      "domains": [
+        "Mind",
+        "Order"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/OGN-265-MB-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "metal-best-of"
+      ],
+      "rulesText": "[1], [T]: Play a 1 [S] Recruit unit token."
+    },
+    {
+      "id": "ogn-265-mp-p",
+      "name": "Viktor",
+      "subtitle": "Herald of the Arcane",
+      "code": "OGN-265-MP-P",
+      "cn": 265,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Legend"
+      ],
+      "superTypes": [],
+      "rarity": "Rare",
+      "domains": [
+        "Mind",
+        "Order"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/OGN-265-MP-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "metal-prize-wall"
+      ],
+      "rulesText": "[1], [T]: Play a 1 [S] Recruit unit token."
+    },
+    {
+      "id": "ogn-308-rc-p",
+      "name": "Viktor",
+      "subtitle": "Herald of the Arcane",
+      "code": "OGN-308-RC-P",
+      "cn": 308,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Legend"
+      ],
+      "superTypes": [],
+      "rarity": "Showcase",
+      "domains": [
+        "Mind",
+        "Order"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/OGN-308-RC-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "metal-regional-championship"
+      ],
+      "rulesText": "[1], [T]: Play a 1 [S] Recruit unit token."
+    },
+    {
+      "id": "ogn-265-k-p",
+      "name": "Viktor",
+      "subtitle": "Herald of the Arcane",
+      "code": "OGN-265-K-P",
+      "cn": 265,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Legend"
+      ],
+      "superTypes": [],
+      "rarity": "Rare",
+      "domains": [
+        "Mind",
+        "Order"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/OGN-265-K-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "project-k-promo"
+      ],
+      "rulesText": "[1], [T]: Play a 1 [S] Recruit unit token."
+    },
+    {
+      "id": "ogn-246b",
+      "name": "Viktor",
+      "subtitle": "Leader",
+      "code": "OGN-246B",
+      "cn": 246,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Unit"
+      ],
+      "superTypes": [
+        "Champion"
+      ],
+      "rarity": "Showcase",
+      "domains": [
+        "Order"
+      ],
+      "energy": 4,
+      "might": 4,
+      "image": "https://static.dotgg.gg/riftbound/cards/OGN-246b.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "arcane-box-set-promo"
+      ],
+      "rulesText": "When another non-Recruit unit you control dies, play a 1 [S] Recruit unit token into your base."
+    },
+    {
+      "id": "arc-006",
+      "name": "Viktor",
+      "subtitle": "Leader",
+      "code": "ARC-006",
+      "cn": 6,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Unit"
+      ],
+      "superTypes": [
+        "Champion"
+      ],
+      "rarity": "Showcase",
+      "domains": [
+        "Order"
+      ],
+      "energy": 4,
+      "might": 4,
+      "image": "https://static.dotgg.gg/riftbound/cards/ARC-006.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "chinese-arcane-box-set-promo"
+      ],
+      "rulesText": "When another non-Recruit unit you control dies, play a 1 [S] Recruit unit token into your base."
+    },
+    {
+      "id": "ogn-249-mb-p",
+      "name": "Volibear",
+      "subtitle": "Relentless Storm",
+      "code": "OGN-249-MB-P",
+      "cn": 249,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Legend"
+      ],
+      "superTypes": [],
+      "rarity": "Rare",
+      "domains": [
+        "Fury",
+        "Body"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/OGN-249-MB-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "metal-best-of"
+      ],
+      "rulesText": "When you play a [Mighty] unit, you may exhaust me to channel 1 rune exhausted. (A unit is Mighty while it has 5+ [S].)"
+    },
+    {
+      "id": "ogn-249-mp-p",
+      "name": "Volibear",
+      "subtitle": "Relentless Storm",
+      "code": "OGN-249-MP-P",
+      "cn": 249,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Legend"
+      ],
+      "superTypes": [],
+      "rarity": "Rare",
+      "domains": [
+        "Fury",
+        "Body"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/OGN-249-MP-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "metal-prize-wall"
+      ],
+      "rulesText": "When you play a [Mighty] unit, you may exhaust me to channel 1 rune exhausted. (A unit is Mighty while it has 5+ [S].)"
+    },
+    {
+      "id": "ogn-300-rc-p",
+      "name": "Volibear",
+      "subtitle": "Relentless Storm",
+      "code": "OGN-300-RC-P",
+      "cn": 300,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Legend"
+      ],
+      "superTypes": [],
+      "rarity": "Showcase",
+      "domains": [
+        "Fury",
+        "Body"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/OGN-300-RC-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "metal-regional-championship"
+      ],
+      "rulesText": "When you play a [Mighty] unit, you may exhaust me to channel 1 rune exhausted. (A unit is Mighty while it has 5+ [S].)"
+    },
+    {
+      "id": "ogn-249-k-p",
+      "name": "Volibear",
+      "subtitle": "Relentless Storm",
+      "code": "OGN-249-K-P",
+      "cn": 249,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Legend"
+      ],
+      "superTypes": [],
+      "rarity": "Rare",
+      "domains": [
+        "Fury",
+        "Body"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/OGN-249-K-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "project-k-promo"
+      ],
+      "rulesText": "When you play a [Mighty] unit, you may exhaust me to channel 1 rune exhausted. (A unit is Mighty while it has 5+ [S].)"
+    },
+    {
+      "id": "ogn-159a",
+      "name": "Warwick",
+      "subtitle": "Hunter",
+      "code": "OGN-159A",
+      "cn": 159,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Unit"
+      ],
+      "superTypes": [
+        "Champion"
+      ],
+      "rarity": "Showcase",
+      "domains": [
+        "Body"
+      ],
+      "energy": 6,
+      "might": 5,
+      "image": "https://static.dotgg.gg/riftbound/cards/OGN-159a.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "arcane-box-set-promo"
+      ],
+      "rulesText": "I enter ready.\nWhen I attack, kill all damaged enemy units here."
+    },
+    {
+      "id": "arc-004",
+      "name": "Warwick",
+      "subtitle": "Hunter",
+      "code": "ARC-004",
+      "cn": 4,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Unit"
+      ],
+      "superTypes": [
+        "Champion"
+      ],
+      "rarity": "Showcase",
+      "domains": [
+        "Body"
+      ],
+      "energy": 6,
+      "might": 5,
+      "image": "https://static.dotgg.gg/riftbound/cards/ARC-004.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "chinese-arcane-box-set-promo"
+      ],
+      "rulesText": "I enter ready.\nWhen I attack, kill all damaged enemy units here."
+    },
+    {
+      "id": "t1a-002-p",
+      "name": "Xin Zhao",
+      "subtitle": "Vigilant",
+      "code": "T1A-002-P",
+      "cn": 2,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Unit"
+      ],
+      "superTypes": [
+        "Champion"
+      ],
+      "rarity": "Showcase",
+      "domains": [
+        "Order"
+      ],
+      "energy": 3,
+      "might": 4,
+      "image": "https://static.dotgg.gg/riftbound/cards/T1A-002-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "t1-worlds-player-bundle-oner"
+      ],
+      "rulesText": "[Tank] (I must be assigned combat damage first.)\nI enter ready if you have two or more other units in your base."
+    },
+    {
+      "id": "t1s-002-p",
+      "name": "Xin Zhao",
+      "subtitle": "Vigilant",
+      "code": "T1S-002-P",
+      "cn": 2,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Unit"
+      ],
+      "superTypes": [
+        "Champion"
+      ],
+      "rarity": "Showcase",
+      "domains": [
+        "Order"
+      ],
+      "energy": 3,
+      "might": 4,
+      "image": "https://static.dotgg.gg/riftbound/cards/T1S-002-P.webp",
+      "signed": true,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "t1-worlds-signature-oner"
+      ],
+      "rulesText": "[Tank] (I must be assigned combat damage first.)\nI enter ready if you have two or more other units in your base."
+    },
+    {
+      "id": "ogn-076a-kr-p",
+      "name": "Yasuo",
+      "subtitle": "Remorseful",
+      "code": "OGN-076A-KR-P",
+      "cn": 76,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Unit"
+      ],
+      "superTypes": [
+        "Champion"
+      ],
+      "rarity": "Showcase",
+      "domains": [
+        "Calm"
+      ],
+      "energy": 6,
+      "might": 6,
+      "image": "https://static.dotgg.gg/riftbound/cards/OGN-076a-KR-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "korean-promo"
+      ],
+      "rulesText": "When I attack, deal damage equal to my Might to an enemy unit here."
+    },
+    {
+      "id": "ogn-259-mb-p",
+      "name": "Yasuo",
+      "subtitle": "Unforgiven",
+      "code": "OGN-259-MB-P",
+      "cn": 259,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Legend"
+      ],
+      "superTypes": [],
+      "rarity": "Rare",
+      "domains": [
+        "Calm",
+        "Chaos"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/OGN-259-MB-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "metal-best-of"
+      ],
+      "rulesText": "[2], [T]: Move a friendly unit to or from your base."
+    },
+    {
+      "id": "ogn-259-mp-p",
+      "name": "Yasuo",
+      "subtitle": "Unforgiven",
+      "code": "OGN-259-MP-P",
+      "cn": 259,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Legend"
+      ],
+      "superTypes": [],
+      "rarity": "Rare",
+      "domains": [
+        "Calm",
+        "Chaos"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/OGN-259-MP-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "metal-prize-wall"
+      ],
+      "rulesText": "[2], [T]: Move a friendly unit to or from your base."
+    },
+    {
+      "id": "ogn-305-rc-p",
+      "name": "Yasuo",
+      "subtitle": "Unforgiven",
+      "code": "OGN-305-RC-P",
+      "cn": 305,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Legend"
+      ],
+      "superTypes": [],
+      "rarity": "Showcase",
+      "domains": [
+        "Calm",
+        "Chaos"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/OGN-305-RC-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "metal-regional-championship"
+      ],
+      "rulesText": "[2], [T]: Move a friendly unit to or from your base."
+    },
+    {
+      "id": "ogn-259-k-p",
+      "name": "Yasuo",
+      "subtitle": "Unforgiven",
+      "code": "OGN-259-K-P",
+      "cn": 259,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Legend"
+      ],
+      "superTypes": [],
+      "rarity": "Rare",
+      "domains": [
+        "Calm",
+        "Chaos"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/OGN-259-K-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "project-k-promo"
+      ],
+      "rulesText": "[2], [T]: Move a friendly unit to or from your base."
+    },
+    {
+      "id": "ogn-259-w26-p",
+      "name": "Yasuo",
+      "subtitle": "Unforgiven",
+      "code": "OGN-259-W26-P",
+      "cn": 259,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Legend"
+      ],
+      "superTypes": [],
+      "rarity": "Showcase",
+      "domains": [
+        "Calm",
+        "Chaos"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/OGN-259-W26-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "worlds-2026"
+      ],
+      "rulesText": "[2], [T]: Move a friendly unit to or from your base."
+    },
+    {
+      "id": "rad-181-star",
+      "name": "Yone",
+      "subtitle": "Blademaster",
+      "code": "RAD-181*",
+      "cn": 181,
+      "set": "RAD",
+      "setName": "Radiance",
+      "types": [
+        "Unit"
+      ],
+      "superTypes": [
+        "Champion"
+      ],
+      "rarity": "Showcase",
+      "domains": [
+        "Body"
+      ],
+      "energy": 5,
+      "might": 5,
+      "image": "https://static.dotgg.gg/riftbound/cards/RAD-181-STAR.webp",
+      "signed": true,
+      "overnumbered": true,
+      "altArt": false,
+      "tags": [
+        "signed",
+        "overnumbered",
+        "showcase"
+      ],
+      "rulesText": "[Weaponmaster] (When you play me, you may [Equip] one of your Equipment to me for [A] less, even if it's already attached.)\nWhen I conquer an open battlefield, deal damage equal to my Might to an enemy unit in a base."
+    },
+    {
+      "id": "ven-143-mb-p",
+      "name": "Zed",
+      "subtitle": "Master of Shadows",
+      "code": "VEN-143-MB-P",
+      "cn": 143,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Legend"
+      ],
+      "superTypes": [],
+      "rarity": "Rare",
+      "domains": [
+        "Fury",
+        "Chaos"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/VEN-143-MB-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "metal-best-of"
+      ],
+      "rulesText": "When you banish a card you own, empower me. (I become Empowered if I'm not already.)\n[Action][>] Disempower me, [T]: Discard 1, then draw 1."
+    },
+    {
+      "id": "ven-143-mp-p",
+      "name": "Zed",
+      "subtitle": "Master of Shadows",
+      "code": "VEN-143-MP-P",
+      "cn": 143,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Legend"
+      ],
+      "superTypes": [],
+      "rarity": "Rare",
+      "domains": [
+        "Fury",
+        "Chaos"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/VEN-143-MP-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "metal-prize-wall"
+      ],
+      "rulesText": "When you banish a card you own, empower me. (I become Empowered if I'm not already.)\n[Action][>] Disempower me, [T]: Discard 1, then draw 1."
+    },
+    {
+      "id": "ven-191-rc-p",
+      "name": "Zed",
+      "subtitle": "Master of Shadows",
+      "code": "VEN-191-RC-P",
+      "cn": 191,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Legend"
+      ],
+      "superTypes": [],
+      "rarity": "Showcase",
+      "domains": [
+        "Fury",
+        "Chaos"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/VEN-191-RC-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "metal-regional-championship"
+      ],
+      "rulesText": "When you banish a card you own, empower me. (I become Empowered if I'm not already.)\n[Action][>] Disempower me, [T]: Discard 1, then draw 1."
+    },
+    {
+      "id": "rad-169-rc-p",
+      "name": "Ziggs",
+      "subtitle": "Hexplosives Expert",
+      "code": "RAD-169-RC-P",
+      "cn": 169,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Legend"
+      ],
+      "superTypes": [],
+      "rarity": "Showcase",
+      "domains": [
+        "Fury",
+        "Chaos"
+      ],
+      "energy": 0,
+      "might": 0,
+      "image": "https://static.dotgg.gg/riftbound/cards/RAD-169-RC-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "metal-regional-championship"
+      ],
+      "rulesText": "[1][A], [T]: Play a Bomb gear token to a battlefield. (It has [Deploy]. When it dies, deal 2 to an enemy there and kill your other Bombs there.)"
+    },
+    {
+      "id": "rad-141-m-p",
+      "name": "Ziggs",
+      "subtitle": "Hexplosives Expert",
+      "code": "RAD-141-M-P",
+      "cn": 141,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Legend"
+      ],
+      "superTypes": [],
+      "rarity": "Rare",
+      "domains": [
+        "Fury",
+        "Chaos"
+      ],
+      "energy": 0,
+      "might": 0,
+      "image": "https://static.dotgg.gg/riftbound/cards/RAD-141-M-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "metal"
+      ],
+      "rulesText": "[1][A], [T]: Play a Bomb gear token to a battlefield. (It has [Deploy]. When it dies, deal 2 to an enemy there and kill your other Bombs there.)"
     }
   ]
 }
