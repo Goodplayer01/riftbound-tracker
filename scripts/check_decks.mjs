@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs'
-import { canAddToSection, copiesBySection, copyName, coverDeckLines, groupPrints, parseDeckImport, plannedCopies, printRuns, printSlots, swapPrint, copiesToMove, givenCopies } from '../src/deckHelpers.ts'
+import { canAddToSection, copiesBySection, copyName, coverDeckLines, groupPrints, parseDeckImport, printRuns, printSlots, swapPrint, copiesToMove, givenCopies } from '../src/deckHelpers.ts'
 
 function assert(cond, msg) {
   if (!cond) throw new Error(msg)
@@ -105,8 +105,6 @@ assert(sw([{ id: 'x', qty: 1, section: 'main' }, { id: 'base', qty: 2, section: 
 assert(sw([{ id: 'base', qty: 2, section: 'main' }, { id: 'alt', qty: 1, section: 'main' }, { id: 'base', qty: 1, section: 'sideboard' }], 1) === '[{"id":"base","qty":1,"section":"main"},{"id":"alt","qty":2,"section":"main"},{"id":"base","qty":1,"section":"sideboard"}]', 'joins the existing line, other sections untouched')
 assert(sw([{ id: 'base', qty: 2, section: 'sideboard' }], 2) === '[{"id":"base","qty":2,"section":"sideboard"}]', 'nothing to swap in that section')
 
-// Planned copies: only decks made before this one count. Old decks without createdAt are older than new
-// ones, and among themselves further down the list is older (new decks go to the top).
 const dk = (id, createdAt, cards) => ({ id, name: id, updatedAt: '', ...(createdAt ? { createdAt } : {}), cards })
 const listed = [
   dk('new2', '2026-11-03T10:00:00Z', [{ id: 'x', qty: 1, section: 'main' }]),
@@ -114,21 +112,6 @@ const listed = [
   dk('oldTop', null, [{ id: 'x', qty: 3, section: 'main' }]),
   dk('oldBottom', null, [{ id: 'y', qty: 2, section: 'main' }]),
 ]
-const pl = (id) => JSON.stringify([...plannedCopies(listed, listed.find((d) => d.id === id))].sort())
-assert(pl('oldBottom') === '[]', 'the oldest deck has nothing planned elsewhere')
-assert(pl('oldTop') === '[["y",2]]', `old decks: further down is older: ${pl('oldTop')}`)
-assert(pl('new1') === '[["x",3],["y",2]]', `old decks come before dated ones: ${pl('new1')}`)
-assert(pl('new2') === '[["x",5],["y",3]]', `every older deck adds up, all sections: ${pl('new2')}`)
-
-// Planned copies with gifts. The older deck gave 2 of its 3 x to the newer one: the newer deck may use them,
-// the older deck may not. The other way round the older deck's own count already holds the gifted copies.
-const pair = [dk('young', '2026-11-03T10:00:00Z', [{ id: 'x', qty: 2, section: 'main' }]), dk('aged', '2026-11-02T10:00:00Z', [{ id: 'x', qty: 3, section: 'main' }])]
-const plan = (id, gifts) => plannedCopies(pair, pair.find((d) => d.id === id), gifts).get('x') ?? 0
-assert(plan('young', []) === 3 && plan('aged', []) === 0, 'no gifts: only the older deck plans')
-assert(plan('young', [{ from: 'aged', to: 'young', id: 'x', qty: 2 }]) === 1, 'gifted copies are free for the newer deck')
-assert(plan('aged', [{ from: 'aged', to: 'young', id: 'x', qty: 2 }]) === 2, 'the giving deck cannot use them')
-assert(plan('young', [{ from: 'young', to: 'aged', id: 'x', qty: 2 }]) === 3 && plan('aged', [{ from: 'young', to: 'aged', id: 'x', qty: 2 }]) === 0, 'a gift to an older deck is not counted twice')
-
 // Import: other decks keep their cards, only the copies move, at most the imported ones, in list order.
 const mv = copiesToMove(listed, 'new2', [{ id: 'x', qty: 3, section: 'main' }, { id: 'y', qty: 1, section: 'main' }])
 assert(JSON.stringify(mv) === '[{"from":"new1","to":"new2","id":"x","qty":2},{"from":"new1","to":"new2","id":"y","qty":1},{"from":"oldTop","to":"new2","id":"x","qty":1}]', `moves: ${JSON.stringify(mv)}`)

@@ -630,31 +630,6 @@ export function swapPrint(cards: DeckCard[], section: DeckSection, fromId: strin
   return out
 }
 
-/** True when deck `a` was made before deck `b` (indexes are their places in the deck list). Decks from before
- *  `createdAt` existed count as older than every deck that has it, and among themselves by list position:
- *  a new deck goes to the top, so further down is older. */
-export function isOlderDeck(a: Deck, ai: number, b: Deck, bi: number): boolean {
-  if (!a.createdAt !== !b.createdAt) return !a.createdAt
-  if (a.createdAt && b.createdAt && a.createdAt !== b.createdAt) return a.createdAt < b.createdAt
-  return ai > bi
-}
-
-/** Copies per card id that `deck` cannot use: what decks older than it plan to use (all their sections)
- *  without the copies they gave away (`gifts`, as `givenCopies` returns them; those count where they went),
- *  plus what `deck` itself gave to decks that are not older (an older deck's own count already holds them). */
-export function plannedCopies(decks: Deck[], deck: Deck, gifts: DeckGift[] = []): Map<string, number> {
-  const me = decks.findIndex((d) => d.id === deck.id)
-  const older = new Set(decks.filter((d, i) => d.id !== deck.id && isOlderDeck(d, i, deck, me)).map((d) => d.id))
-  const out = new Map<string, number>()
-  const add = (id: string, n: number) => out.set(id, (out.get(id) ?? 0) + n)
-  for (const d of decks) if (older.has(d.id)) for (const [id, n] of deckTotalQtyById(d.cards)) add(id, n)
-  for (const g of gifts) {
-    if (older.has(g.from)) add(g.id, -g.qty)
-    else if (g.from === deck.id && !older.has(g.to)) add(g.id, g.qty)
-  }
-  return out
-}
-
 /** Copies of a print one deck handed to another by a deck import: both decks keep the card, the copies count
  *  for `to`. */
 export type DeckGift = { from: string; to: string; id: string; qty: number }
