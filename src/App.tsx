@@ -1703,11 +1703,6 @@ export default function App() {
   const gifts = useMemo(() => givenCopies(deckGifts, decks), [deckGifts, decks])
   useEffect(() => saveDeckGifts(deckGifts), [deckGifts])
 
-  /** Copies of a print this deck gave to other decks: they count for those decks, not this one. */
-  function givenAway(deckId: string, id: string) {
-    return gifts.reduce((s, g) => s + (g.from === deckId && g.id === id ? g.qty : 0), 0)
-  }
-
   /** Per card: the decks that use it and how many copies each (all sections together), without copies a
    *  deck gave to another one. */
   const decksByCard = useMemo(() => {
@@ -1746,12 +1741,13 @@ export default function App() {
   /** Copies of each card in a deck that the collection covers. A card's own print serves it first, then
    *  the spare copies of its other prints (alt arts, reprints) fill the gaps, so no copy counts twice.
    *  `planned`: copies older decks already use (`plannedCopies`, which also holds what this deck gave away),
-   *  taken out of the collection first. Without it only the copies this deck gave away are taken out. */
+   *  taken out of the collection first. Without it nothing is taken out: copies an import moved to another deck
+   *  (`DeckGift`) only get a tag here, they never make this deck miss the card (Stefan, Dec 2026). */
   function deckCoverage(d: Deck, planned?: Map<string, number>) {
     const lines: { id: string; key: string; need: number; own: number }[] = []
     const pool = new Map<string, number>()
     const untracked = new Map<string, number>()
-    const free = (id: string) => Math.max(0, availableForDecks(id) - (planned ? planned.get(id) ?? 0 : givenAway(d.id, id)))
+    const free = (id: string) => Math.max(0, availableForDecks(id) - (planned?.get(id) ?? 0))
     for (const [id, need] of deckTotalQtyById(d.cards)) {
       const c = byId.get(id)
       // Plain runes are not tracked, so a deck never misses them.
@@ -3056,7 +3052,7 @@ export default function App() {
             if (!c) return null
             // Own copies plus the spare copies of other prints this line really gets (coverDeckLines), so
             // several prints of one card in a deck never count the same copies twice.
-            const own = Math.max(0, availableForDecks(c.id) - givenAway(deck.id, c.id))
+            const own = availableForDecks(c.id)
             const covered = cover.get(c.id) ?? 0
             const have = own + Math.max(0, covered - own)
             const otherPrints = printsOf(c.id).filter((pid) => pid !== c.id && availableForDecks(pid) > 0)
