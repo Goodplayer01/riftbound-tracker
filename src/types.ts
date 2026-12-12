@@ -32,7 +32,7 @@ export type Deck = {
   name: string
   cards: DeckCard[]
   updatedAt: string
-  /** When the deck was made; decks from before v1.0.8 lack it (see `isOlderDeck`). */
+  /** When the deck was made; decks from before v1.0.8 lack it. */
   createdAt?: string
 }
 

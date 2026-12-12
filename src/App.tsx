@@ -51,7 +51,6 @@ import {
   copiesToMove,
   givenCopies,
   type DeckGift,
-  plannedCopies,
 } from './deckHelpers'
 import { banStatus, type BanStatus } from './banlist'
 import { cardMatchesDomains, deckDropIndex, moveDeckTo } from './domainMatch.ts'
@@ -889,8 +888,6 @@ function prettyEventType(type: string | null) {
 }
 
 const HIDE_NN_KEY = 'riftbound-hide-nexus-night'
-/** Missing list: count copies older decks already use as missing (off by default). */
-const MISSING_PLANNED_KEY = 'rb.missingPlanned.v1'
 const STORE_HOME_KEY = 'rb.storeHome.v1'
 /** Source review skips copies cheaper than this: nobody sorts bulk. */
 const REVIEW_MIN_EUR = 1
@@ -1037,7 +1034,6 @@ export default function App() {
   /** Deck whose Matchup view is open. */
   const [matchupDeckId, setMatchupDeckId] = useState<string | null>(null)
   const [missingExpanded, setMissingExpanded] = useState(false)
-  const [missingPlanned, setMissingPlanned] = useState<boolean>(() => loadFlag(MISSING_PLANNED_KEY))
   const [cardPreview, setCardPreview] = useState<{ src: string; x: number; y: number } | null>(null)
   /** Big card preview that follows the pointer while a search card is dragged (centred on it). */
   const [dragGhost, setDragGhost] = useState<{ src: string; x: number; y: number } | null>(null)
@@ -1740,14 +1736,13 @@ export default function App() {
 
   /** Copies of each card in a deck that the collection covers. A card's own print serves it first, then
    *  the spare copies of its other prints (alt arts, reprints) fill the gaps, so no copy counts twice.
-   *  `planned`: copies older decks already use (`plannedCopies`, which also holds what this deck gave away),
-   *  taken out of the collection first. Without it nothing is taken out: copies an import moved to another deck
-   *  (`DeckGift`) only get a tag here, they never make this deck miss the card (Stefan, Dec 2026). */
-  function deckCoverage(d: Deck, planned?: Map<string, number>) {
+   *  Other decks never take copies away here: a card another deck uses, or that an import moved there
+   *  (`DeckGift`), only gets a tag (Stefan, Dec 2026). */
+  function deckCoverage(d: Deck) {
     const lines: { id: string; key: string; need: number; own: number }[] = []
     const pool = new Map<string, number>()
     const untracked = new Map<string, number>()
-    const free = (id: string) => Math.max(0, availableForDecks(id) - (planned?.get(id) ?? 0))
+    const free = availableForDecks
     for (const [id, need] of deckTotalQtyById(d.cards)) {
       const c = byId.get(id)
       // Plain runes are not tracked, so a deck never misses them.
@@ -3280,15 +3275,9 @@ export default function App() {
     return d.cards.reduce((s, c) => s + c.qty, 0)
   }
 
-  /** Coverage for what a deck still misses: with "Count copies planned in older decks" on, older decks keep
-   *  their copies, so buying extra copies shows up here instead of moving cards between deck boxes. */
-  function missingCoverage(d: Deck, planned = missingPlanned) {
-    return deckCoverage(d, planned ? plannedCopies(decks, d, gifts) : undefined)
-  }
-
-  function underOwnedLines(d: Deck, planned = missingPlanned) {
+  function underOwnedLines(d: Deck) {
     const totals = deckTotalQtyById(d.cards)
-    const cover = missingCoverage(d, planned)
+    const cover = deckCoverage(d)
     const out: { id: string; name: string; need: number; have: number; short: number }[] = []
     for (const [id, need] of totals) {
       const have = cover.get(id) ?? 0
@@ -3457,7 +3446,7 @@ export default function App() {
   /** Deck aggregate using Cardmarket Low (`ab`), non-foil — same primary as Katalog totals. */
   function deckPriceSums(d: Deck) {
     const totals = deckTotalQtyById(d.cards)
-    const cover = missingCoverage(d)
+    const cover = deckCoverage(d)
     let deckLow = 0
     let missingLow = 0
     let priced = 0
@@ -3971,14 +3960,6 @@ export default function App() {
                       <div className="deck-warn">
                         <div className="toolbar deck-warn-tools">
                           <h3 className="deck-warn-title"><Icon name="list-x" />{t(lang, 'decks.missingTitle')}</h3>
-                          <label className="missing-planned" title={t(lang, 'decks.missingPlannedHint')}>
-                            <input
-                              type="checkbox"
-                              checked={missingPlanned}
-                              onChange={(e) => { setMissingPlanned(e.target.checked); saveFlag(MISSING_PLANNED_KEY, e.target.checked) }}
-                            />
-                            {t(lang, 'decks.missingPlanned')}
-                          </label>
                           <button type="button" className="btn small" disabled={!under.length} onClick={() => openDeckMissingExport(activeDeck)}>
                             <Icon name="download" />{t(lang, 'cm.wantsBtn')}
                           </button>
@@ -5197,8 +5178,7 @@ export default function App() {
                                   <b>{sums.priced > 0 ? fmtEur(lang, sums.deckLow) : '—'}</b>
                                   {sums.priced > 0 && sums.priced < deckCount(d) && <small>{t(lang, 'decks.partialPrice')}</small>}
                                 </div>
-                                {/* Also with nothing missing when planned copies would be, so the option stays in reach. */}
-                                {(missCopies > 0 || (!missingPlanned && underOwnedLines(d, true).length > 0)) && (
+                                {missCopies > 0 && (
                                   <button
                                     type="button"
                                     className="deck-stat deck-stat-warn"
