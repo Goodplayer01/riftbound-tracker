@@ -11,7 +11,8 @@
     "SFD-NN": "Spiritforged | Nexus Night",
     "VEN-NN": "Vendetta | Nexus Night",
     "RAD-NN": "Radiance | Nexus Night",
-    "PROMO": "Promos"
+    "PROMO": "Promos",
+    "LGC": "Legacy"
   },
   "cards": [
     {
@@ -51811,6 +51812,624 @@
         "metal"
       ],
       "rulesText": "[1][A], [T]: Play a Bomb gear token to a battlefield. (It has [Deploy]. When it dies, deal 2 to an enemy there and kill your other Bombs there.)"
+    },
+    {
+      "id": "lgc-056",
+      "name": "Backwoods Ascetic",
+      "subtitle": null,
+      "code": "LGC-056/239",
+      "cn": 56,
+      "set": "LGC",
+      "setName": "Legacy",
+      "types": [
+        "Unit"
+      ],
+      "superTypes": [],
+      "rarity": "Rare",
+      "domains": [
+        "Calm"
+      ],
+      "energy": 4,
+      "might": 3,
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "Ionia"
+      ],
+      "rulesText": "When I enter → Return a Chaos ([Chaos]) or Order ([Order]) card from your trash to your hand.",
+      "image": "https://static.dotgg.gg/riftbound/cards/LGC-056.webp"
+    },
+    {
+      "id": "lgc-r04a",
+      "name": "Body Rune",
+      "subtitle": null,
+      "code": "LGC-R04A",
+      "cn": 4,
+      "set": "LGC",
+      "setName": "Legacy",
+      "types": [
+        "Rune"
+      ],
+      "superTypes": [
+        "Basic"
+      ],
+      "rarity": "Showcase",
+      "domains": [
+        "Body"
+      ],
+      "energy": null,
+      "might": null,
+      "signed": false,
+      "overnumbered": false,
+      "altArt": true,
+      "tags": [],
+      "rulesText": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/LGC-R04A.webp"
+    },
+    {
+      "id": "rad-r04c-p",
+      "name": "Body Rune",
+      "subtitle": null,
+      "code": "RAD-R04C-P",
+      "cn": 126,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Rune"
+      ],
+      "superTypes": [
+        "Basic"
+      ],
+      "rarity": "Showcase",
+      "domains": [
+        "Body"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/RAD-R04c-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "gift-of-the-rift-promo"
+      ],
+      "rulesText": "[NO TEXT]"
+    },
+    {
+      "id": "lgc-r02a",
+      "name": "Calm Rune",
+      "subtitle": null,
+      "code": "LGC-R02A",
+      "cn": 2,
+      "set": "LGC",
+      "setName": "Legacy",
+      "types": [
+        "Rune"
+      ],
+      "superTypes": [
+        "Basic"
+      ],
+      "rarity": "Showcase",
+      "domains": [
+        "Calm"
+      ],
+      "energy": null,
+      "might": null,
+      "signed": false,
+      "overnumbered": false,
+      "altArt": true,
+      "tags": [],
+      "rulesText": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/LGC-R02A.webp"
+    },
+    {
+      "id": "rad-r02c-p",
+      "name": "Calm Rune",
+      "subtitle": null,
+      "code": "RAD-R02C-P",
+      "cn": 42,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Rune"
+      ],
+      "superTypes": [
+        "Basic"
+      ],
+      "rarity": "Showcase",
+      "domains": [
+        "Calm"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/RAD-R02c-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "gift-of-the-rift-promo"
+      ],
+      "rulesText": "[NO TEXT]"
+    },
+    {
+      "id": "lgc-r05a",
+      "name": "Chaos Rune",
+      "subtitle": null,
+      "code": "LGC-R05A",
+      "cn": 5,
+      "set": "LGC",
+      "setName": "Legacy",
+      "types": [
+        "Rune"
+      ],
+      "superTypes": [
+        "Basic"
+      ],
+      "rarity": "Showcase",
+      "domains": [
+        "Chaos"
+      ],
+      "energy": null,
+      "might": null,
+      "signed": false,
+      "overnumbered": false,
+      "altArt": true,
+      "tags": [],
+      "rulesText": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/LGC-R05A.webp"
+    },
+    {
+      "id": "rad-r05c-p",
+      "name": "Chaos Rune",
+      "subtitle": null,
+      "code": "RAD-R05C-P",
+      "cn": 166,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Rune"
+      ],
+      "superTypes": [
+        "Basic"
+      ],
+      "rarity": "Showcase",
+      "domains": [
+        "Chaos"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/RAD-R05c-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "gift-of-the-rift-promo"
+      ],
+      "rulesText": "[NO TEXT]"
+    },
+    {
+      "id": "lgc-171",
+      "name": "Conflicted Conscript",
+      "subtitle": null,
+      "code": "LGC-171/239",
+      "cn": 171,
+      "set": "LGC",
+      "setName": "Legacy",
+      "types": [
+        "Unit"
+      ],
+      "superTypes": [],
+      "rarity": "Common",
+      "domains": [
+        "Order"
+      ],
+      "energy": 3,
+      "might": 2,
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "Noxus"
+      ],
+      "rulesText": "When I enter → Pick one —\n• Put a +1 [S] counter on me.\n• Create a 1 [S] Ionian unit token here.",
+      "image": "https://static.dotgg.gg/riftbound/cards/LGC-171.webp"
+    },
+    {
+      "id": "lgc-r01a",
+      "name": "Fury Rune",
+      "subtitle": null,
+      "code": "LGC-R01A",
+      "cn": 1,
+      "set": "LGC",
+      "setName": "Legacy",
+      "types": [
+        "Rune"
+      ],
+      "superTypes": [
+        "Basic"
+      ],
+      "rarity": "Showcase",
+      "domains": [
+        "Fury"
+      ],
+      "energy": null,
+      "might": null,
+      "signed": false,
+      "overnumbered": false,
+      "altArt": true,
+      "tags": [],
+      "rulesText": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/LGC-R01A.webp"
+    },
+    {
+      "id": "rad-r01c-p",
+      "name": "Fury Rune",
+      "subtitle": null,
+      "code": "RAD-R01C-P",
+      "cn": 7,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Rune"
+      ],
+      "superTypes": [
+        "Basic"
+      ],
+      "rarity": "Showcase",
+      "domains": [
+        "Fury"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/RAD-R01c-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "gift-of-the-rift-promo"
+      ],
+      "rulesText": "[NO TEXT]"
+    },
+    {
+      "id": "lgc-135",
+      "name": "Journey to the Freljord",
+      "subtitle": null,
+      "code": "LGC-135/239",
+      "cn": 135,
+      "set": "LGC",
+      "setName": "Legacy",
+      "types": [
+        "Spell"
+      ],
+      "superTypes": [],
+      "rarity": "Epic",
+      "domains": [
+        "Body"
+      ],
+      "energy": 2,
+      "might": null,
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [],
+      "rulesText": "Reveal a [Mighty] unit from your collection that’s within your Domains. Put it into your hand. (A unit is Mighty while it has 5+ [S].)",
+      "image": "https://static.dotgg.gg/riftbound/cards/LGC-135.webp"
+    },
+    {
+      "id": "lgc-223",
+      "name": "Lux",
+      "subtitle": "Light of Demacia",
+      "code": "LGC-223/239",
+      "cn": 223,
+      "set": "LGC",
+      "setName": "Legacy",
+      "types": [
+        "Legend"
+      ],
+      "superTypes": [],
+      "rarity": "Rare",
+      "domains": [
+        "Mind",
+        "Order"
+      ],
+      "energy": null,
+      "might": null,
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "Lux"
+      ],
+      "rulesText": "During a showdown where you or an ally [United], each spell and ability you play has [Repeat] [2][A]. (You may pay the additional cost to repeat its effect if the showdown began with 2+ friendly units.)",
+      "image": "https://static.dotgg.gg/riftbound/cards/LGC-223.webp"
+    },
+    {
+      "id": "lgc-r03a",
+      "name": "Mind Rune",
+      "subtitle": null,
+      "code": "LGC-R03A",
+      "cn": 3,
+      "set": "LGC",
+      "setName": "Legacy",
+      "types": [
+        "Rune"
+      ],
+      "superTypes": [
+        "Basic"
+      ],
+      "rarity": "Showcase",
+      "domains": [
+        "Mind"
+      ],
+      "energy": null,
+      "might": null,
+      "signed": false,
+      "overnumbered": false,
+      "altArt": true,
+      "tags": [],
+      "rulesText": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/LGC-R03A.webp"
+    },
+    {
+      "id": "rad-r03c-p",
+      "name": "Mind Rune",
+      "subtitle": null,
+      "code": "RAD-R03C-P",
+      "cn": 89,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Rune"
+      ],
+      "superTypes": [
+        "Basic"
+      ],
+      "rarity": "Showcase",
+      "domains": [
+        "Mind"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/RAD-R03c-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "gift-of-the-rift-promo"
+      ],
+      "rulesText": "[NO TEXT]"
+    },
+    {
+      "id": "lgc-r06a",
+      "name": "Order Rune",
+      "subtitle": null,
+      "code": "LGC-R06A",
+      "cn": 6,
+      "set": "LGC",
+      "setName": "Legacy",
+      "types": [
+        "Rune"
+      ],
+      "superTypes": [
+        "Basic"
+      ],
+      "rarity": "Showcase",
+      "domains": [
+        "Order"
+      ],
+      "energy": null,
+      "might": null,
+      "signed": false,
+      "overnumbered": false,
+      "altArt": true,
+      "tags": [],
+      "rulesText": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/LGC-R06A.webp"
+    },
+    {
+      "id": "rad-r06c-p",
+      "name": "Order Rune",
+      "subtitle": null,
+      "code": "RAD-R06C-P",
+      "cn": 214,
+      "set": "PROMO",
+      "setName": "Promos",
+      "types": [
+        "Rune"
+      ],
+      "superTypes": [
+        "Basic"
+      ],
+      "rarity": "Showcase",
+      "domains": [
+        "Order"
+      ],
+      "energy": null,
+      "might": null,
+      "image": "https://static.dotgg.gg/riftbound/cards/RAD-R06c-P.webp",
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "promo",
+        "gift-of-the-rift-promo"
+      ],
+      "rulesText": "[NO TEXT]"
+    },
+    {
+      "id": "lgc-095",
+      "name": "Piltovan Demolisher",
+      "subtitle": null,
+      "code": "LGC-095/239",
+      "cn": 95,
+      "set": "LGC",
+      "setName": "Legacy",
+      "types": [
+        "Unit"
+      ],
+      "superTypes": [],
+      "rarity": "Rare",
+      "domains": [
+        "Mind"
+      ],
+      "energy": 13,
+      "might": 13,
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "Piltover"
+      ],
+      "rulesText": "You may play me to any battlefield.\nAs I enter, put two +1 [S] counters on me for each friendly gear that died this turn.\n[Deflect 3] (Opponents must pay [A][A][A] to choose me with a spell or ability.)\nI can't move from battlefields.",
+      "image": "https://static.dotgg.gg/riftbound/cards/LGC-095.webp"
+    },
+    {
+      "id": "lgc-205",
+      "name": "Singed",
+      "subtitle": "Mad Chemist",
+      "code": "LGC-205/239",
+      "cn": 205,
+      "set": "LGC",
+      "setName": "Legacy",
+      "types": [
+        "Legend"
+      ],
+      "superTypes": [],
+      "rarity": "Rare",
+      "domains": [
+        "Fury",
+        "Mind"
+      ],
+      "energy": null,
+      "might": null,
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "Singed"
+      ],
+      "rulesText": "At the end of each turn, if a friendly token died this turn → Put a +1 [S] counter on a friendly unit.",
+      "image": "https://static.dotgg.gg/riftbound/cards/LGC-205.webp"
+    },
+    {
+      "id": "lgc-252",
+      "name": "Singed",
+      "subtitle": "Mad Chemist",
+      "code": "LGC-252/239",
+      "cn": 252,
+      "set": "LGC",
+      "setName": "Legacy",
+      "types": [
+        "Legend"
+      ],
+      "superTypes": [],
+      "rarity": "Showcase",
+      "domains": [
+        "Fury",
+        "Mind"
+      ],
+      "energy": null,
+      "might": null,
+      "signed": false,
+      "overnumbered": true,
+      "altArt": false,
+      "tags": [
+        "Singed",
+        "overnumbered"
+      ],
+      "rulesText": "At the end of each turn, if a friendly token died this turn → Put a +1 [S] counter on a friendly unit.",
+      "image": "https://static.dotgg.gg/riftbound/cards/LGC-252.webp"
+    },
+    {
+      "id": "lgc-029",
+      "name": "Tryndamere",
+      "subtitle": "Wrathful",
+      "code": "LGC-029/239",
+      "cn": 29,
+      "set": "LGC",
+      "setName": "Legacy",
+      "types": [
+        "Unit"
+      ],
+      "superTypes": [
+        "Champion"
+      ],
+      "rarity": "Rare",
+      "domains": [
+        "Fury"
+      ],
+      "energy": 7,
+      "might": 8,
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "Tryndamere",
+        "Freljord"
+      ],
+      "rulesText": "[Ganking] (I can move from battlefield to battlefield.)\nWhen I’m dealt damage and survive, if I’m at a battlefield → Put a +1 [S] counter on me. Then, if this is the third time you’ve played this ability this turn, you gain 1 point.",
+      "image": "https://static.dotgg.gg/riftbound/cards/LGC-029.webp"
+    },
+    {
+      "id": "lgc-214",
+      "name": "Upgrade!!!",
+      "subtitle": null,
+      "code": "LGC-214/239",
+      "cn": 214,
+      "set": "LGC",
+      "setName": "Legacy",
+      "types": [
+        "Spell"
+      ],
+      "superTypes": [
+        "Signature"
+      ],
+      "rarity": "Epic",
+      "domains": [
+        "Calm",
+        "Mind"
+      ],
+      "energy": 6,
+      "might": null,
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [
+        "Heimerdinger"
+      ],
+      "rulesText": "Create two Scrap gear tokens (ready), then do this → Choose any number of gear you control. They become 3 [S] gear units this turn. (Scrap have \"[Reaction] [T], Kill this: [Add] [1].\")",
+      "image": "https://static.dotgg.gg/riftbound/cards/LGC-214.webp"
+    },
+    {
+      "id": "lgc-239",
+      "name": "Wanderer's Seal",
+      "subtitle": null,
+      "code": "LGC-239/239",
+      "cn": 239,
+      "set": "LGC",
+      "setName": "Legacy",
+      "types": [
+        "Gear"
+      ],
+      "superTypes": [],
+      "rarity": "Epic",
+      "domains": [
+        "Colorless"
+      ],
+      "energy": 1,
+      "might": null,
+      "signed": false,
+      "overnumbered": false,
+      "altArt": false,
+      "tags": [],
+      "rulesText": "[Reaction] [T]: [Add] [A]. (Abilities that add resources can't be reacted to.)",
+      "image": "https://static.dotgg.gg/riftbound/cards/LGC-239.webp"
     }
   ]
 }

@@ -56,6 +56,55 @@ function findBase(r) {
 }
 const slug = (s) => loose(s).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
 
+// Sets still in reveal season: their cards have no base card in the app yet, so every field comes from dotgg.
+// Add a set here (code: [name, cards in the set]) when Riot starts showing it.
+const NEW_SETS = { LGC: ['Legacy', 239] }
+// dotgg writes symbols as ":rb_…:" codes; cards.json uses the bracket form of Riot's gallery.
+const RUNE = { fury: 'Fury', calm: 'Calm', mind: 'Mind', body: 'Body', chaos: 'Chaos', order: 'Order', rainbow: 'A' }
+function dotggText(html) {
+  const s = String(html || '')
+    .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/<[^>]+>/g, '')
+    .replace(/&quot;/g, '"').replace(/&#0?39;|&apos;/g, "'").replace(/&amp;/g, '&')
+    .replace(/:rb_energy_(\d+):/g, '[$1]')
+    .replace(/:rb_rune_([a-z]+):/g, (m, r) => (RUNE[r] ? `[${RUNE[r]}]` : m))
+    .replace(/:rb_might:/g, '[S]')
+    .replace(/:rb_exhaust:/g, '[T]')
+    .trim()
+  return s || null
+}
+// Self-check of the symbol mapping (a cheap guard, the script has no check file).
+if (dotggText('[Equip] :rb_rune_body:<br />:rb_energy_1:, :rb_exhaust:: +2 :rb_might: :rb_rune_rainbow: &quot;x&quot;') !== '[Equip] [Body]\n[1], [T]: +2 [S] [A] "x"') throw new Error('dotggText mapping changed')
+const num = (v) => (v == null || v === '' || Number.isNaN(Number(v)) ? null : Number(v))
+function fromDotgg(r, prefix) {
+  const [setName, size] = NEW_SETS[prefix]
+  const [name, ...sub] = String(r.name).replace(/\s*\([^)]*\)\s*$/, '').split(' - ')
+  const types = Array.isArray(r.type) ? r.type : []
+  const cn = Number((r.id.match(/-R?(\d+)/i) || [])[1]) || null
+  const rune = /-R\d/i.test(r.id)
+  const overnumbered = !rune && cn != null && cn > size
+  return {
+    name,
+    subtitle: sub.length ? sub.join(' - ') : null,
+    code: rune ? up(r.id) : `${up(r.id)}/${size}`,
+    cn,
+    set: prefix,
+    setName,
+    types,
+    superTypes: r.supertype ? [r.supertype] : [],
+    rarity: r.rarity || null,
+    domains: Array.isArray(r.color) ? r.color : [],
+    energy: num(r.cost),
+    might: num(r.might),
+    signed: false,
+    overnumbered,
+    // Rune prints with a letter (R04A) are the alt arts, like the app's other sets.
+    altArt: rune && /-R\d+[a-z]$/i.test(r.id),
+    tags: [...(Array.isArray(r.tags) ? r.tags : []), ...(overnumbered ? ['overnumbered'] : [])],
+    rulesText: dotggText(r.effect),
+  }
+}
+
 const added = []
 const skipped = { token: 0, have: 0, noBase: [] }
 for (const r of rows) {
@@ -64,6 +113,14 @@ for (const r of rows) {
   const img = String(r.image || '').split('?')[0]
   if (haveKey.has(key) || haveKey.has(key.replace(/-P$/, '')) || haveImg.has(img) || (r.cmid && haveCm.has(String(r.cmid)))) { skipped.have++; continue }
   if (!r.image || /oversized/i.test(r.name)) continue
+  const newSet = up(r.id).split('-')[0]
+  if (NEW_SETS[newSet] && !/\(/.test(r.name)) {
+    let id = r.id.toLowerCase()
+    while (ids.has(id)) id += '-x'
+    ids.add(id)
+    added.push({ card: { id, ...fromDotgg(r, newSet), image: r.image }, cmid: r.cmid ? String(r.cmid) : null, cmurl: r.cmurl || null })
+    continue
+  }
   const base = findBase(r)
   if (!base) { skipped.noBase.push(r.id + ' ' + r.name); continue }
   const { label } = baseName(r)
@@ -113,6 +170,7 @@ for (const a of added.slice(0, 400)) console.log(' ', a.card.id, '|', full(a.car
 
 if (write) {
   if (!cardsDoc.sets.PROMO) cardsDoc.sets.PROMO = 'Promos'
+  for (const a of added) if (NEW_SETS[a.card.set] && !cardsDoc.sets[a.card.set]) cardsDoc.sets[a.card.set] = NEW_SETS[a.card.set][0]
   cardsDoc.cards.push(...added.map((a) => a.card))
   for (const a of added) {
     if (!a.cmid || !cmById.has(a.cmid)) continue
