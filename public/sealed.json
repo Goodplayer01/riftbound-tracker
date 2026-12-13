@@ -1,5 +1,5 @@
 {
- "updatedAt": "2026-12-12T19:21:59.838Z",
+ "updatedAt": "2026-12-13T18:54:13.941Z",
  "currency": "EUR",
  "sets": {
   "OGN": "Origins",
@@ -1924,6 +1924,12 @@
    "platform": "shopify"
   },
   {
+   "name": "Caiko TCG",
+   "url": "https://www.caikotcg.com",
+   "city": "Düsseldorf",
+   "platform": "shopify"
+  },
+  {
    "name": "Card Collector GbR",
    "url": "https://card-collector.net",
    "city": "Alzey",
@@ -2000,12 +2006,6 @@
    "url": "https://eldoradotcg.de",
    "city": "Bad Kreuznach",
    "platform": "shopify"
-  },
-  {
-   "name": "Epic Card Store GmbH ",
-   "url": "https://epic-card-store.de",
-   "city": "Köln",
-   "platform": "woo"
   },
   {
    "name": "Geek Haven",
@@ -2090,12 +2090,6 @@
    "url": "https://kartenbasis.de",
    "city": "Oberhausen",
    "platform": "shopify"
-  },
-  {
-   "name": "Kartenstube",
-   "url": "https://www.kartenstube.com",
-   "city": "Pulheim",
-   "platform": "woo"
   },
   {
    "name": "Lake Cards",
@@ -2281,12 +2275,6 @@
    "name": "Welt der Karten",
    "url": "https://weltderkarten.berlin",
    "city": "Berlin",
-   "platform": "shopify"
-  },
-  {
-   "name": "WestBlueTCG",
-   "url": "https://www.westbluetcg.de",
-   "city": "Leverkusen",
    "platform": "shopify"
   },
   {
