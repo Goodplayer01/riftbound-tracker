@@ -410,6 +410,7 @@ const BINDER_SET_ORDER = [
   'VEN-NN',
   'RAD',
   'RAD-NN',
+  'LGC',
 ] as const
 
 
