@@ -652,6 +652,17 @@ textarea.field { min-height: 160px; resize: vertical; font-family: ui-monospace,
 .domain-btn:focus-visible {
   box-shadow: 0 0 0 2px rgb(var(--primary-rgb) / .45);
 }
+/* Energy cost chips, styled like the cost circle on the cards. */
+.cost-btn {
+  width: 26px; height: 26px; padding: 0; border-radius: 50%;
+  border: 1.5px solid rgb(255 255 255 / .35); background: rgb(255 255 255 / .06);
+  color: var(--text); font: inherit; font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums;
+  cursor: pointer; display: grid; place-items: center; letter-spacing: -.02em;
+  transition: box-shadow .12s ease, transform .12s ease, background .12s ease;
+}
+.cost-btn:hover { transform: translateY(-1px); background: rgb(255 255 255 / .12); }
+.cost-btn:focus-visible { outline: none; box-shadow: 0 0 0 2px rgb(var(--primary-rgb) / .45); }
+.cost-btn.active { background: #f1efe9; color: #17171a; border-color: #f1efe9; box-shadow: 0 0 0 2px rgb(var(--primary-rgb) / .85), 0 0 10px rgb(var(--primary-rgb) / .35); }
 .domain-btn.active {
   box-shadow:
     0 0 0 2px rgb(var(--primary-rgb) / .85),

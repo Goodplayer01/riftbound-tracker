@@ -9,6 +9,7 @@ import { autoBackup, BackupView, importJustDone } from './BackupView'
 import { RulesView } from './RulesView'
 import { MatchupView } from './MatchupView'
 import { SearchInput } from './SearchInput'
+import { SetEmblem } from './SetEmblem'
 import {
   detectKeywordsInText,
   keywordsForCard,
@@ -675,6 +676,37 @@ function DomainFilterRow({
   )
 }
 
+/** Highest Energy chip; it stands for that cost and everything above. */
+const COST_MAX = 7
+
+/** Cards without an Energy cost (Legends, Battlefields, Runes) drop out while a cost is picked. */
+function costMatches(energy: number | null | undefined, picked: number[]) {
+  if (!picked.length) return true
+  if (energy == null) return false
+  return picked.includes(Math.min(energy, COST_MAX))
+}
+
+function CostFilterRow({ value, onChange, lang }: { value: number[]; onChange: (next: number[]) => void; lang: Lang }) {
+  return (
+    <div className="domain-row cost-row" role="group" aria-label={t(lang, 'filter.cost')} title={t(lang, 'filter.costHint')}>
+      {Array.from({ length: COST_MAX + 1 }, (_, n) => {
+        const active = value.includes(n)
+        const label = n === COST_MAX ? `${n}+` : String(n)
+        return (
+          <button
+            key={n}
+            type="button"
+            className={`cost-btn${active ? ' active' : ''}`}
+            aria-pressed={active}
+            aria-label={t(lang, 'filter.costOne', { n: label })}
+            onClick={() => onChange(active ? value.filter((x) => x !== n) : [...value, n])}
+          >{label}</button>
+        )
+      })}
+    </div>
+  )
+}
+
 /** Card art inside an .art box: loads lazily and fades in over the placeholder. */
 function ArtImg({ src }: { src?: string }) {
   if (!src) return null
@@ -1083,6 +1115,8 @@ export default function App() {
   const [binderMissingFoil, setBinderMissingFoil] = useState(false)
   const [binderRarity, setBinderRarity] = useState<string | null>(null)
   const [domainFilter, setDomainFilter] = useState<string[]>([])
+  /** Energy costs to show (`COST_MAX` stands for "7 and more"); empty = all. */
+  const [costFilter, setCostFilter] = useState<number[]>([])
   const [dragOverSection, setDragOverSection] = useState<DeckSection | null>(null)
   const [dragRejectSection, setDragRejectSection] = useState<DeckSection | null>(null)
   const [draggingCardId, setDraggingCardId] = useState<string | null>(null)
@@ -1470,6 +1504,7 @@ export default function App() {
   /** Domain, signed/over/promo, and search haystack. Set and type stay catalog-only. */
   function matchesSharedFilters(c: Card, query: string) {
     if (!cardMatchesDomains(c.domains, domainFilter)) return false
+    if (!costMatches(c.energy, costFilter)) return false
     if (raritySigned || rarityOver || rarityPromo || rarityUltimate || rarityPick.length) {
       const hit =
         rarityPick.includes(c.rarity ?? '') ||
@@ -1555,7 +1590,7 @@ export default function App() {
       if (ownedOnly && ownedQty(collection[c.id]) <= 0) return false
       return matchesFilters(c, query)
     })
-  }, [cards, deferredQ, setFilter, typeFilter, domainFilter, raritySigned, rarityOver, rarityPromo, rarityUltimate, rarityPick, abilityFilter, ownedOnly, collection])
+  }, [cards, deferredQ, setFilter, typeFilter, domainFilter, costFilter, raritySigned, rarityOver, rarityPromo, rarityUltimate, rarityPick, abilityFilter, ownedOnly, collection])
 
   const ownedCards = useMemo(
     () => cards.filter((c) => ownedQty(collection[c.id]) > 0),
@@ -1811,6 +1846,7 @@ export default function App() {
       setRarityPick([])
       setAbilityFilter([])
       setDomainFilter([])
+      setCostFilter([])
       setBinderRarity(null)
       setBinderMissing(false)
       setBinderMissingFoil(false)
@@ -1958,7 +1994,7 @@ export default function App() {
       if (pa == null || pb == null) return (pa == null ? 1 : 0) - (pb == null ? 1 : 0) || bySet(a, b)
       return dir * (pa - pb) || bySet(a, b)
     })
-  }, [binderView, cards, collection, borrowedInTotals, deferredQ, binderOwnedOnly, binderMissing, binderMissingFoil, binderRarity, ownedSet, ownedSort, ownedBorrowedOnly, ownedNotInDeck, decksByCard, borrowedTotals, priceBook, domainFilter, raritySigned, rarityOver, rarityPromo, rarityUltimate, rarityPick, abilityFilter])
+  }, [binderView, cards, collection, borrowedInTotals, deferredQ, binderOwnedOnly, binderMissing, binderMissingFoil, binderRarity, ownedSet, ownedSort, ownedBorrowedOnly, ownedNotInDeck, decksByCard, borrowedTotals, priceBook, domainFilter, costFilter, raritySigned, rarityOver, rarityPromo, rarityUltimate, rarityPick, abilityFilter])
 
   /** Sets with owned cards, in binder order, for the All owned set filter. */
   const ownedSets = useMemo(() => {
@@ -4262,15 +4298,15 @@ export default function App() {
                         <div className="binder-progress">{t(lang, 'collection.missingEur', { eur: fmtEur(lang, s.missingEur) ?? '' })}</div>
                       )}
                     </div>
-                    {(SET_ART_IDS.has(s.id) || s.id.endsWith('-NN')) && (
+                    {SET_ART_IDS.has(s.id) ? (
                       <img
                         className="binder-set-art"
-                        src={publicAsset(s.id.endsWith('-NN') ? 'sets/NN.svg' : `sets/${s.id}.png`)}
+                        src={publicAsset(`sets/${s.id}.png`)}
                         alt=""
                         loading="lazy"
                         onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = 'none' }}
                       />
-                    )}
+                    ) : <SetEmblem setId={s.id} />}
                   </div>
                   <div className="rarity-block">
                     <div className="rarity-heading">{t(lang, 'collection.byRarity')}</div>
@@ -4590,6 +4626,7 @@ export default function App() {
               />
               <AbilityMenu lang={lang} open={abilityMenuOpen} setOpen={setAbilityMenuOpen} value={abilityFilter} onChange={setAbilityFilter} menuRef={abilityMenuRef} />
               <DomainFilterRow value={domainFilter} onChange={setDomainFilter} lang={lang} />
+              <CostFilterRow value={costFilter} onChange={setCostFilter} lang={lang} />
             </div>
 
             <div className="binder-scroll">
@@ -4675,6 +4712,7 @@ export default function App() {
                 <Icon name="check" />{t(lang, 'catalog.ownedOnly')}
               </button>
               <DomainFilterRow value={domainFilter} onChange={setDomainFilter} lang={lang} />
+              <CostFilterRow value={costFilter} onChange={setCostFilter} lang={lang} />
             </div>
 
             <div className="grid">{catalogGrid}</div>
