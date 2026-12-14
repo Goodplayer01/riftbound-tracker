@@ -1,5 +1,5 @@
 {
- "updatedAt": "2026-12-13T18:54:13.941Z",
+ "updatedAt": "2026-12-14T20:31:55.196Z",
  "currency": "EUR",
  "sets": {
   "OGN": "Origins",
@@ -8,7 +8,7 @@
   "VEN": "Vendetta",
   "RAD": "Radiance",
   "PROMO": "Promos",
-  "LEGACY": "Legacy"
+  "LGC": "Legacy"
  },
  "cardmarket": {
   "guideCreatedAt": "2026-12-12T02:44:48+0100",
@@ -16,7 +16,7 @@
    {
     "id": 917595,
     "name": "Legacy Booster Box",
-    "set": "LEGACY",
+    "set": "LGC",
     "category": "Riftbound Display",
     "display": true,
     "lang": "EN",
@@ -29,7 +29,7 @@
    {
     "id": 917597,
     "name": "Legacy Booster",
-    "set": "LEGACY",
+    "set": "LGC",
     "category": "Riftbound Booster",
     "display": false,
     "lang": "EN",
@@ -42,7 +42,7 @@
    {
     "id": 927125,
     "name": "Legacy Pre-Rift Kit: Bilgewater",
-    "set": "LEGACY",
+    "set": "LGC",
     "category": "Riftbound Riftbound Box Sets",
     "display": false,
     "lang": "EN",
@@ -55,7 +55,7 @@
    {
     "id": 927127,
     "name": "Legacy Pre-Rift Kit: Demacia",
-    "set": "LEGACY",
+    "set": "LGC",
     "category": "Riftbound Riftbound Box Sets",
     "display": false,
     "lang": "EN",
@@ -68,7 +68,7 @@
    {
     "id": 927124,
     "name": "Legacy Pre-Rift Kit: Freljord",
-    "set": "LEGACY",
+    "set": "LGC",
     "category": "Riftbound Riftbound Box Sets",
     "display": false,
     "lang": "EN",
@@ -81,7 +81,7 @@
    {
     "id": 927123,
     "name": "Legacy Pre-Rift Kit: Ionia",
-    "set": "LEGACY",
+    "set": "LGC",
     "category": "Riftbound Riftbound Box Sets",
     "display": false,
     "lang": "EN",
@@ -94,7 +94,7 @@
    {
     "id": 927122,
     "name": "Legacy Pre-Rift Kit: Noxus",
-    "set": "LEGACY",
+    "set": "LGC",
     "category": "Riftbound Riftbound Box Sets",
     "display": false,
     "lang": "EN",
@@ -107,7 +107,7 @@
    {
     "id": 927126,
     "name": "Legacy Pre-Rift Kit: Piltover & Zaun",
-    "set": "LEGACY",
+    "set": "LGC",
     "category": "Riftbound Riftbound Box Sets",
     "display": false,
     "lang": "EN",
@@ -120,7 +120,7 @@
    {
     "id": 917598,
     "name": "Legacy Sleeved Booster",
-    "set": "LEGACY",
+    "set": "LGC",
     "category": "Riftbound Booster",
     "display": false,
     "lang": "EN",
@@ -133,7 +133,7 @@
    {
     "id": 917596,
     "name": "Legacy Vault",
-    "set": "LEGACY",
+    "set": "LGC",
     "category": "Riftbound Riftbound Box Sets",
     "display": false,
     "lang": "EN",
@@ -2008,6 +2008,12 @@
    "platform": "shopify"
   },
   {
+   "name": "Epic Card Store GmbH ",
+   "url": "https://epic-card-store.de",
+   "city": "Köln",
+   "platform": "woo"
+  },
+  {
    "name": "Geek Haven",
    "url": "https://geek-haven.de",
    "city": "Bonn",
@@ -2090,6 +2096,12 @@
    "url": "https://kartenbasis.de",
    "city": "Oberhausen",
    "platform": "shopify"
+  },
+  {
+   "name": "Kartenstube",
+   "url": "https://www.kartenstube.com",
+   "city": "Pulheim",
+   "platform": "woo"
   },
   {
    "name": "Lake Cards",
@@ -2236,12 +2248,6 @@
    "platform": "shopify"
   },
   {
-   "name": "TCG-Cabin GmbH",
-   "url": "https://www.tcg-cabin.com",
-   "city": "Mannheim",
-   "platform": "woo"
-  },
-  {
    "name": "TCG-Siegburg",
    "url": "https://www.tcg-siegburg.de",
    "city": "Siegburg",
@@ -2260,12 +2266,6 @@
    "platform": "shopify"
   },
   {
-   "name": "Topmini - Philipp Steinbrück",
-   "url": "https://www.topmini.de",
-   "city": "Solingen",
-   "platform": "woo"
-  },
-  {
    "name": "Unboxed TCG",
    "url": "https://unboxed-tcg.de",
    "city": "Meine",
@@ -2275,6 +2275,12 @@
    "name": "Welt der Karten",
    "url": "https://weltderkarten.berlin",
    "city": "Berlin",
+   "platform": "shopify"
+  },
+  {
+   "name": "WestBlueTCG",
+   "url": "https://www.westbluetcg.de",
+   "city": "Leverkusen",
    "platform": "shopify"
   },
   {
@@ -2309,7 +2315,7 @@
    "price": 120.0,
    "available": true,
    "url": "https://www.nextgen-tcg.de/products/riftbound-league-of-legends-legacy-booster-display-englisch",
-   "set": "LEGACY",
+   "set": "LGC",
    "lang": "EN",
    "preorder": false
   },
@@ -2319,7 +2325,7 @@
    "price": 127.99,
    "available": true,
    "url": "https://tcgtavern.de/products/riftbound-league-of-legends-tcg-legacy-booster-display-en",
-   "set": "LEGACY",
+   "set": "LGC",
    "lang": "EN",
    "preorder": true
   },
@@ -2329,8 +2335,18 @@
    "price": 149.0,
    "available": true,
    "url": "https://www.yugi-oase.de/products/riftbound-league-of-legends-legacy-display-englisch",
-   "set": "LEGACY",
+   "set": "LGC",
    "lang": "EN",
+   "preorder": false
+  },
+  {
+   "shop": "https://www.geeksheaven.de",
+   "title": "Riftbound League of Legends TCG - Origins Slim Display (chinesisch)",
+   "price": 55.99,
+   "available": true,
+   "url": "https://www.geeksheaven.de/products/riftbound-league-of-legends-tcg-origins-slim-display-chinesisch",
+   "set": "OGN",
+   "lang": "ZH",
    "preorder": false
   },
   {
@@ -2624,6 +2640,16 @@
    "preorder": false
   },
   {
+   "shop": "https://card-knights.de",
+   "title": "Riftbound: League of Legends TCG – Radiance Booster Display (24 Booster) (EN)",
+   "price": 130.0,
+   "available": true,
+   "url": "https://card-knights.de/products/riftbound-league-of-legends-tcg-radiance-booster-display-en",
+   "set": "RAD",
+   "lang": "EN",
+   "preorder": false
+  },
+  {
    "shop": "https://lakecards.de",
    "title": "Riftbound: Radiance – Display & Booster (Englisch)",
    "price": 139.99,
@@ -2665,6 +2691,16 @@
   },
   {
    "shop": "https://www.geeksheaven.de",
+   "title": "Riftbound League of Legends TCG Spiritforged Slim Display (Chinesisch)",
+   "price": 59.99,
+   "available": true,
+   "url": "https://www.geeksheaven.de/products/riftbound-league-of-legends-tcg-spiritforged-slim-display-chinesisch",
+   "set": "SFD",
+   "lang": "ZH",
+   "preorder": false
+  },
+  {
+   "shop": "https://www.geeksheaven.de",
    "title": "Riftbound League of Legends TCG Spiritforged Jumbo Display (chinesisch)",
    "price": 64.99,
    "available": true,
@@ -2691,6 +2727,16 @@
    "url": "https://heartforcards.com/products/riftbound-spiritforged-jumbo-booster-box-chinesische-version-12-boosterpacks-14-karten-pro-pack-tcg-display",
    "set": "SFD",
    "lang": "ZH",
+   "preorder": false
+  },
+  {
+   "shop": "https://nerdbank.de",
+   "title": "Riftbound Spiritforged Display - EN",
+   "price": 149.9,
+   "available": true,
+   "url": "https://nerdbank.de/products/riftbound-spiritforged-display-en",
+   "set": "SFD",
+   "lang": "EN",
    "preorder": false
   },
   {
@@ -2834,6 +2880,16 @@
    "preorder": false
   },
   {
+   "shop": "https://nerdbank.de",
+   "title": "Riftbound Unleashed Display - EN",
+   "price": 159.9,
+   "available": true,
+   "url": "https://nerdbank.de/products/riftbound-league-of-legends-tcg-unleashed-display-en",
+   "set": "UNL",
+   "lang": "EN",
+   "preorder": false
+  },
+  {
    "shop": "https://www.geeksheaven.de",
    "title": "Riftbound Unleashed - Display (englisch)",
    "price": 169.99,
@@ -2891,6 +2947,16 @@
    "url": "https://www.ztcards.de/products/riftbound-vendetta-display",
    "set": "VEN",
    "lang": null,
+   "preorder": false
+  },
+  {
+   "shop": "https://nerdbank.de",
+   "title": "Riftbound Vendetta Display - EN",
+   "price": 139.9,
+   "available": true,
+   "url": "https://nerdbank.de/products/riftbound-league-of-legends-tcg-vendetta-display-en",
+   "set": "VEN",
+   "lang": "EN",
    "preorder": false
   },
   {
