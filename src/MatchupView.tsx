@@ -145,7 +145,9 @@ export function MatchupView({
     return () => window.removeEventListener('keydown', onKey)
   }, [onClose])
 
-  const updated = file ? new Date(file.updatedAt).toLocaleDateString(lang === 'de' ? 'de-DE' : 'en-GB') : ''
+  const day = (iso: string) => new Date(iso).toLocaleDateString(lang === 'de' ? 'de-DE' : 'en-GB')
+  const updated = file ? day(file.updatedAt) : ''
+  const cardsDay = file?.cardsUpdatedAt ? day(file.cardsUpdatedAt) : updated
 
   const renderRow = (r: MatchupRow) => {
     const c = legendCard(r.opp)
@@ -348,7 +350,8 @@ export function MatchupView({
 
         {file && (
           <p className="mu-source sub">
-            {t(lang, 'mu.source', { n: file.matches.toLocaleString(lang === 'de' ? 'de-DE' : 'en-GB'), date: updated })}{' '}
+            {t(lang, 'mu.source', { n: file.matches.toLocaleString(lang === 'de' ? 'de-DE' : 'en-GB'), date: updated })}
+            {cardsDay !== updated ? ` ${t(lang, 'mu.cardsFrom', { date: cardsDay })}` : ''}{' '}
             <button type="button" className="link-btn" onClick={() => openLink(file.source)}>RiftLite<Icon name="external-link" size={12} /></button>
           </p>
         )}

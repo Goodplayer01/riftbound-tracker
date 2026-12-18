@@ -1,9 +1,13 @@
 // Turns RiftLite's community matrix page (riftlite.com/community/matrix) into public/matchups.json.
 // The page is a Next.js server render: its data sits in `self.__next_f.push([1,"..."])` chunks that
 // join into a React Server Components stream ("id:json" lines). One line carries
-//   matrix:  { rows, cells: [{ myLegend, oppLegend, wins, losses, draws, ... }] }  pooled both directions
+//   matrix:  { rows, cells }. Until Dec 2026 a cell was { myLegend, oppLegend, wins, losses, draws } pooled
+//            both directions; since then ("symmetric-v1") it is [row, col, w, l, d, n, w2, l2, d2, n2] with
+//            indexes into rows: w / l / d as the row Legend's players reported them, w2 / l2 / d2 as the
+//            column Legend's players did (their own view), so the row Legend's pooled wins are w + l2.
 //   matches: [{ result, myChampion, oppChampion, superseded, mergedIntoMatchId, deckSnapshot }]
-// where deckSnapshot (when the player linked a deck) lists the uploader's own cards.
+// where deckSnapshot (when the player linked a deck) lists the uploader's own cards. Since Dec 2026 the
+// page no longer carries the matches; the bake then keeps the card data of the last file that had them.
 
 /** The RSC stream behind a Next.js page. Scanned by hand: one chunk is ~20 MB, too big for a regex. */
 export function nextPayload(html) {
@@ -76,13 +80,15 @@ export const MIN_CARD_GAMES = 2
 export function buildMatchups(matrix, matches) {
   const legends = {}
   const table = {}
+  const rows = Array.isArray(matrix?.rows) ? matrix.rows : []
   for (const c of matrix?.cells || []) {
-    const a = String(c.myLegend || '')
-    const b = String(c.oppLegend || '')
+    const compact = Array.isArray(c)
+    const a = String((compact ? rows[c[0]] : c.myLegend) || '')
+    const b = String((compact ? rows[c[1]] : c.oppLegend) || '')
     if (!a || !b) continue
-    const w = c.wins | 0
-    const l = c.losses | 0
-    const d = c.draws | 0
+    const w = compact ? (c[2] | 0) + (c[7] | 0) : c.wins | 0
+    const l = compact ? (c[3] | 0) + (c[6] | 0) : c.losses | 0
+    const d = compact ? (c[4] | 0) + (c[8] | 0) : c.draws | 0
     if (w + l + d === 0) continue
     ;(table[a] ??= {})[b] = [w, l, d]
     if (a !== b) {
