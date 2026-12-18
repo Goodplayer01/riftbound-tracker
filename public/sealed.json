@@ -1,5 +1,5 @@
 {
- "updatedAt": "2026-12-17T10:49:46.360Z",
+ "updatedAt": "2026-12-18T10:23:36.236Z",
  "currency": "EUR",
  "sets": {
   "OGN": "Origins",
@@ -11,7 +11,7 @@
   "LGC": "Legacy"
  },
  "cardmarket": {
-  "guideCreatedAt": "2026-12-17T02:45:01+0100",
+  "guideCreatedAt": "2026-12-18T02:42:40+0100",
   "products": [
    {
     "id": 917595,
@@ -24,7 +24,7 @@
     "avg1": null,
     "avg7": null,
     "avg30": null,
-    "trend": 124.57
+    "trend": 124.98
    },
    {
     "id": 917597,
@@ -141,7 +141,7 @@
     "avg1": null,
     "avg7": null,
     "avg30": null,
-    "trend": 35.25
+    "trend": 34.93
    },
    {
     "id": 845721,
@@ -167,7 +167,7 @@
     "avg1": null,
     "avg7": null,
     "avg30": null,
-    "trend": 68.45
+    "trend": 68.7
    },
    {
     "id": 862272,
@@ -228,7 +228,7 @@
     "category": "Riftbound Booster",
     "display": false,
     "lang": "EN",
-    "low": 63,
+    "low": 60,
     "avg1": null,
     "avg7": null,
     "avg30": null,
@@ -297,7 +297,7 @@
     "avg1": null,
     "avg7": null,
     "avg30": null,
-    "trend": 14.53
+    "trend": 16.9
    },
    {
     "id": 887717,
@@ -323,7 +323,7 @@
     "avg1": null,
     "avg7": null,
     "avg30": null,
-    "trend": 7.71
+    "trend": 7.62
    },
    {
     "id": 862354,
@@ -371,11 +371,11 @@
     "category": "Riftbound Display",
     "display": false,
     "lang": "EN",
-    "low": 595,
+    "low": 589.99,
     "avg1": null,
     "avg7": null,
     "avg30": null,
-    "trend": 901.82
+    "trend": 907.13
    },
    {
     "id": 887714,
@@ -401,7 +401,7 @@
     "avg1": null,
     "avg7": null,
     "avg30": null,
-    "trend": 13.11
+    "trend": 13.39
    },
    {
     "id": 847069,
@@ -410,7 +410,7 @@
     "category": "Riftbound Booster",
     "display": false,
     "lang": "EN",
-    "low": 10.99,
+    "low": 12,
     "avg1": null,
     "avg7": null,
     "avg30": null,
@@ -488,7 +488,7 @@
     "category": "Riftbound Booster",
     "display": false,
     "lang": "EN",
-    "low": 1800,
+    "low": 1700,
     "avg1": null,
     "avg7": null,
     "avg30": null,
@@ -514,11 +514,11 @@
     "category": "Riftbound Champion Decks",
     "display": false,
     "lang": "EN",
-    "low": 7.99,
+    "low": 7.5,
     "avg1": null,
     "avg7": null,
     "avg30": null,
-    "trend": 15.35
+    "trend": 18.37
    },
    {
     "id": 887716,
@@ -609,7 +609,7 @@
     "avg1": null,
     "avg7": null,
     "avg30": null,
-    "trend": 93.58
+    "trend": 93.98
    },
    {
     "id": 926395,
@@ -644,11 +644,11 @@
     "category": "Riftbound Champion Decks",
     "display": false,
     "lang": "EN",
-    "low": 10.99,
+    "low": 10,
     "avg1": null,
     "avg7": null,
     "avg30": null,
-    "trend": 13.94
+    "trend": 13.83
    },
    {
     "id": 928430,
@@ -661,7 +661,7 @@
     "avg1": null,
     "avg7": null,
     "avg30": null,
-    "trend": 24.06
+    "trend": 26.26
    },
    {
     "id": 897512,
@@ -674,7 +674,7 @@
     "avg1": null,
     "avg7": null,
     "avg30": null,
-    "trend": 4.24
+    "trend": 4.2
    },
    {
     "id": 897516,
@@ -683,11 +683,11 @@
     "category": "Riftbound Display",
     "display": false,
     "lang": "EN",
-    "low": 500.99,
+    "low": 500.98,
     "avg1": null,
     "avg7": null,
     "avg30": null,
-    "trend": 551.04
+    "trend": 529.6
    },
    {
     "id": 917622,
@@ -700,7 +700,7 @@
     "avg1": null,
     "avg7": null,
     "avg30": null,
-    "trend": 14.43
+    "trend": 12.42
    },
    {
     "id": 897513,
@@ -726,7 +726,7 @@
     "avg1": null,
     "avg7": null,
     "avg30": null,
-    "trend": 26.69
+    "trend": 26.24
    },
    {
     "id": 920168,
@@ -739,7 +739,7 @@
     "avg1": null,
     "avg7": null,
     "avg30": null,
-    "trend": 2.79
+    "trend": 2.52
    },
    {
     "id": 920171,
@@ -804,7 +804,7 @@
     "avg1": null,
     "avg7": null,
     "avg30": null,
-    "trend": 5.3
+    "trend": 5.2
    },
    {
     "id": 922931,
@@ -817,7 +817,7 @@
     "avg1": null,
     "avg7": null,
     "avg30": null,
-    "trend": 123.16
+    "trend": 122.32
    },
    {
     "id": 860997,
@@ -830,7 +830,7 @@
     "avg1": null,
     "avg7": null,
     "avg30": null,
-    "trend": 133.84
+    "trend": 134.1
    },
    {
     "id": 864142,
@@ -843,7 +843,7 @@
     "avg1": null,
     "avg7": null,
     "avg30": null,
-    "trend": 50.36
+    "trend": 50.99
    },
    {
     "id": 864143,
@@ -895,7 +895,7 @@
     "avg1": null,
     "avg7": null,
     "avg30": null,
-    "trend": 125.93
+    "trend": 125.89
    },
    {
     "id": 861000,
@@ -917,11 +917,11 @@
     "category": "Riftbound Booster",
     "display": false,
     "lang": "EN",
-    "low": 4,
+    "low": 3.99,
     "avg1": null,
     "avg7": null,
     "avg30": null,
-    "trend": 6.13
+    "trend": 5.97
    },
    {
     "id": 866424,
@@ -973,7 +973,7 @@
     "avg1": null,
     "avg7": null,
     "avg30": null,
-    "trend": 734.46
+    "trend": 744.3
    },
    {
     "id": 872892,
@@ -982,7 +982,7 @@
     "category": "Riftbound Booster",
     "display": false,
     "lang": "EN",
-    "low": 3,
+    "low": 2.99,
     "avg1": null,
     "avg7": null,
     "avg30": null,
@@ -1012,7 +1012,7 @@
     "avg1": null,
     "avg7": null,
     "avg30": null,
-    "trend": 8.91
+    "trend": 7.85
    },
    {
     "id": 871911,
@@ -1090,7 +1090,7 @@
     "avg1": null,
     "avg7": null,
     "avg30": null,
-    "trend": 130.39
+    "trend": 130.51
    },
    {
     "id": 884445,
@@ -1099,7 +1099,7 @@
     "category": "Riftbound Display",
     "display": true,
     "lang": "ZH",
-    "low": 52,
+    "low": 52.49,
     "avg1": null,
     "avg7": null,
     "avg30": null,
@@ -1142,7 +1142,7 @@
     "avg1": null,
     "avg7": null,
     "avg30": null,
-    "trend": 5.93
+    "trend": 5.89
    },
    {
     "id": 884447,
@@ -1190,11 +1190,11 @@
     "category": "Riftbound Display",
     "display": false,
     "lang": "EN",
-    "low": 594.99,
+    "low": 593.99,
     "avg1": null,
     "avg7": null,
     "avg30": null,
-    "trend": 674.77
+    "trend": 695.31
    },
    {
     "id": 889063,
@@ -1285,7 +1285,7 @@
     "avg1": null,
     "avg7": null,
     "avg30": null,
-    "trend": 24
+    "trend": 25.15
    },
    {
     "id": 906004,
@@ -1294,11 +1294,11 @@
     "category": "Riftbound Riftbound Box Sets",
     "display": false,
     "lang": "EN",
-    "low": 120,
+    "low": 100,
     "avg1": null,
     "avg7": null,
     "avg30": null,
-    "trend": 149.22
+    "trend": 135.82
    },
    {
     "id": 886612,
@@ -1337,7 +1337,7 @@
     "avg1": null,
     "avg7": null,
     "avg30": null,
-    "trend": 21.33
+    "trend": 23.05
    },
    {
     "id": 877275,
@@ -1346,11 +1346,11 @@
     "category": "Riftbound Champion Decks",
     "display": false,
     "lang": "EN",
-    "low": 7.98,
+    "low": 7.95,
     "avg1": null,
     "avg7": null,
     "avg30": null,
-    "trend": 14.34
+    "trend": 13.96
    },
    {
     "id": 888358,
@@ -1359,11 +1359,11 @@
     "category": "Riftbound Display",
     "display": true,
     "lang": "EN",
-    "low": 88,
+    "low": 87,
     "avg1": null,
     "avg7": null,
     "avg30": null,
-    "trend": 114.59
+    "trend": 114.27
    },
    {
     "id": 901070,
@@ -1372,11 +1372,11 @@
     "category": "Riftbound Display",
     "display": true,
     "lang": "ZH",
-    "low": 64,
+    "low": 65.89,
     "avg1": null,
     "avg7": null,
     "avg30": null,
-    "trend": 72.71
+    "trend": 69.09
    },
    {
     "id": 901066,
@@ -1415,7 +1415,7 @@
     "avg1": null,
     "avg7": null,
     "avg30": null,
-    "trend": 110.46
+    "trend": 109.43
    },
    {
     "id": 917164,
@@ -1428,7 +1428,7 @@
     "avg1": null,
     "avg7": null,
     "avg30": null,
-    "trend": 109.97
+    "trend": 100.61
    },
    {
     "id": 888357,
@@ -1441,7 +1441,7 @@
     "avg1": null,
     "avg7": null,
     "avg30": null,
-    "trend": 5.38
+    "trend": 5.61
    },
    {
     "id": 901072,
@@ -1489,11 +1489,11 @@
     "category": "Riftbound Display",
     "display": false,
     "lang": "EN",
-    "low": 584.99,
+    "low": 569,
     "avg1": null,
     "avg7": null,
     "avg30": null,
-    "trend": 614.11
+    "trend": 618.15
    },
    {
     "id": 898171,
@@ -1502,11 +1502,11 @@
     "category": "Riftbound Booster",
     "display": false,
     "lang": "EN",
-    "low": 1.8,
+    "low": 2,
     "avg1": null,
     "avg7": null,
     "avg30": null,
-    "trend": 22.02
+    "trend": 20.27
    },
    {
     "id": 914406,
@@ -1545,7 +1545,7 @@
     "avg1": null,
     "avg7": null,
     "avg30": null,
-    "trend": 32.24
+    "trend": 31.65
    },
    {
     "id": 914405,
@@ -1571,7 +1571,7 @@
     "avg1": null,
     "avg7": null,
     "avg30": null,
-    "trend": 3.37
+    "trend": 3.19
    },
    {
     "id": 898217,
@@ -1636,7 +1636,7 @@
     "avg1": null,
     "avg7": null,
     "avg30": null,
-    "trend": 8.29
+    "trend": 8.51
    },
    {
     "id": 888360,
@@ -1645,11 +1645,11 @@
     "category": "Riftbound Champion Decks",
     "display": false,
     "lang": "EN",
-    "low": 6.9,
+    "low": 5,
     "avg1": null,
     "avg7": null,
     "avg30": null,
-    "trend": 14.59
+    "trend": 14.36
    },
    {
     "id": 927148,
@@ -1697,11 +1697,11 @@
     "category": "Riftbound Riftbound Box Sets",
     "display": false,
     "lang": "EN",
-    "low": 170,
+    "low": 172,
     "avg1": null,
     "avg7": null,
     "avg30": null,
-    "trend": 177.23
+    "trend": 178.01
    },
    {
     "id": 927129,
@@ -1727,7 +1727,7 @@
     "avg1": null,
     "avg7": null,
     "avg30": null,
-    "trend": 28.51
+    "trend": 28.73
    },
    {
     "id": 887718,
@@ -1749,7 +1749,7 @@
     "category": "Riftbound Riftbound Box Sets",
     "display": false,
     "lang": "EN",
-    "low": 49.98,
+    "low": 49,
     "avg1": null,
     "avg7": null,
     "avg30": null,
@@ -1775,11 +1775,11 @@
     "category": "Riftbound Riftbound Box Sets",
     "display": false,
     "lang": "EN",
-    "low": 90,
+    "low": 109,
     "avg1": null,
     "avg7": null,
     "avg30": null,
-    "trend": 143.49
+    "trend": 135.82
    },
    {
     "id": 898213,
@@ -1788,11 +1788,11 @@
     "category": "Riftbound Riftbound Box Sets",
     "display": false,
     "lang": "EN",
-    "low": 60,
+    "low": 59.99,
     "avg1": null,
     "avg7": null,
     "avg30": null,
-    "trend": 101.14
+    "trend": 99.44
    },
    {
     "id": 927160,
@@ -1801,7 +1801,7 @@
     "category": "Riftbound Champion Decks",
     "display": false,
     "lang": "EN",
-    "low": 27.99,
+    "low": 27.98,
     "avg1": null,
     "avg7": null,
     "avg30": null,
@@ -1866,7 +1866,7 @@
     "category": "Riftbound Champion Decks",
     "display": false,
     "lang": "EN",
-    "low": 27.99,
+    "low": 27.98,
     "avg1": null,
     "avg7": null,
     "avg30": null,
@@ -2152,12 +2152,6 @@
    "platform": "woo"
   },
   {
-   "name": "Noctua Cards",
-   "url": "https://noctua-cards.de",
-   "city": "Berlin",
-   "platform": "shopify"
-  },
-  {
    "name": "Nordic Legends Trading Cards",
    "url": "https://nordic-legends.com",
    "city": "Haßloch",
@@ -2197,12 +2191,6 @@
    "name": "Pokeminati",
    "url": "https://pokeminati.de",
    "city": "Mühlhausen",
-   "platform": "shopify"
-  },
-  {
-   "name": "PoPa TCG",
-   "url": "https://popatcg.de",
-   "city": "Magdeburg",
    "platform": "shopify"
   },
   {
@@ -2489,7 +2477,7 @@
    "shop": "https://www.geeksheaven.de",
    "title": "Riftbound: League of Legends TCG – Radiance Booster Display - 24 Packs (Englisch)",
    "price": 99.99,
-   "available": false,
+   "available": true,
    "url": "https://www.geeksheaven.de/products/riftbound-league-of-legends-tcg-radiance-booster-display-24-packs-englisch",
    "set": "RAD",
    "lang": "EN",
@@ -2626,21 +2614,21 @@
    "preorder": false
   },
   {
-   "shop": "https://goose-games.de",
-   "title": "Riftbound: League of Legends-TCG – Radiance-Boosterbox - EN",
-   "price": 129.99,
-   "available": true,
-   "url": "https://goose-games.de/products/riftbound-league-of-legends-tcg-radiance-boosterbox-en",
-   "set": "RAD",
-   "lang": "EN",
-   "preorder": false
-  },
-  {
    "shop": "https://www.chasethemcards.de",
    "title": "Riftbound Display - Radiance (24 Booster) (ENG)",
    "price": 129.99,
    "available": true,
    "url": "https://www.chasethemcards.de/products/riftbound-display-radiance-24-booster-eng",
+   "set": "RAD",
+   "lang": "EN",
+   "preorder": false
+  },
+  {
+   "shop": "https://goose-games.de",
+   "title": "Riftbound: League of Legends-TCG – Radiance-Boosterbox - EN",
+   "price": 129.99,
+   "available": true,
+   "url": "https://goose-games.de/products/riftbound-league-of-legends-tcg-radiance-boosterbox-en",
    "set": "RAD",
    "lang": "EN",
    "preorder": false
