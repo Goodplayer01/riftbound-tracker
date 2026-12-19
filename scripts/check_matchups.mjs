@@ -49,6 +49,18 @@ assert(!m.pair.Rengar.Akali.cards['Decree of Rage'], 'pair prunes by its own cou
 
 assert(JSON.stringify(m.by.Rengar.n) === '[2,1]' && JSON.stringify(m.by.Rengar.cards['Cannon Barrage']) === '[2,1]', 'all decks of a legend')
 
+// Compact cells since Dec 2026: [row, col, w, l, d, n, w2, l2, d2, n2], pooled as w + l2 / l + w2 / d + d2.
+{
+  const compact = buildMatchups({ rows: ['Nasus', 'Kennen'], matrixReadyMatchCount: 50, cells: [
+    [0, 1, 16, 7, 0, 27, 7, 8, 0, 21],
+    [1, 0, 7, 8, 0, 21, 16, 7, 0, 27],
+    [0, 0, 21, 9, 0, 33, 0, 0, 0, 0],
+  ] }, null)
+  assert(JSON.stringify(compact.matrix.Nasus.Kennen) === '[24,14,0]', 'compact cell pooled from both sides')
+  assert(JSON.stringify(compact.matrix.Kennen.Nasus) === '[14,24,0]', 'the mirror view of the same games')
+  assert(JSON.stringify(compact.legends.Nasus) === '[24,14]' && compact.decks === 0, 'mirror left out, no decks')
+}
+
 // App side: ranking and counter cards.
 const file = {
   updatedAt: '', source: '', matches: 0, decks: 0,
