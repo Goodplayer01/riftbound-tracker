@@ -19,6 +19,14 @@ if (body.matches < MIN_MATCHES) throw new Error(`only ${body.matches} matches`)
 
 let old = null
 try { old = JSON.parse(readFileSync(OUT, 'utf8')) } catch { /* first bake */ }
+// Card numbers need the uploaded decks. The page dropped them in Dec 2026: then the win rates stay live and
+// the card data of the last file that had decks is kept, with its date (`cardsUpdatedAt`) for the app.
+if (body.decks > 0) body.cardsUpdatedAt = new Date().toISOString()
+else if (old?.decks > 0) {
+  for (const k of ['decks', 'vs', 'pair', 'by']) body[k] = old[k]
+  body.cardsUpdatedAt = old.cardsUpdatedAt ?? old.updatedAt
+  console.log(`no decks on the page: card data kept from ${body.cardsUpdatedAt}`)
+}
 if (old) {
   const { updatedAt: _u, source: _s, ...rest } = old
   if (JSON.stringify(rest) === JSON.stringify(body)) {

@@ -9,6 +9,9 @@ export type Rec = [number, number]
 export type Bucket = { n: Rec; cards: Record<string, Rec> }
 export type MatchupsFile = {
   updatedAt: string
+  /** When the card numbers (vs, pair, by) were last baked; older than updatedAt once RiftLite stopped
+   *  sending decks (Dec 2026). Missing in older files. */
+  cardsUpdatedAt?: string
   source: string
   matches: number
   decks: number
