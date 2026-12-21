@@ -63,7 +63,7 @@ export function parseBackup(text: string): BackupFile | BackupError {
   return { app: BACKUP_APP, format: f.format, at: String(f.at ?? ''), version: String(f.version ?? ''), data: f.data as Record<string, string> }
 }
 
-export type BackupSummary = { cards: number; copies: number; decks: number; wish: number; sales: number; borrowed: number }
+export type BackupSummary = { cards: number; copies: number; decks: number; wish: number; sales: number; borrowed: number; games: number }
 
 function json(data: Record<string, string>, key: string): unknown {
   try {
@@ -96,10 +96,11 @@ export function summarizeBackup(b: BackupFile, skip: (id: string) => boolean = (
     wish: size(json(b.data, 'rb.wishlist.v1')),
     sales: size(json(b.data, 'rb.sales.v1')),
     borrowed: size(json(b.data, 'rb.borrowed.v1')),
+    games: size(json(b.data, 'rb.games.v1')),
   }
 }
 
-/** Nothing the user entered: no cards, decks, wishlist, sales or borrowed lists. */
+/** Nothing the user entered: no cards, decks, wishlist, sales, borrowed lists or games. */
 export function isEmptyBackup(b: BackupFile) {
   return Object.values(summarizeBackup(b)).every((n) => n === 0)
 }
@@ -107,7 +108,7 @@ export function isEmptyBackup(b: BackupFile) {
 /** Parts of a backup that can be restored on their own (two people sharing a collection keep their own wishlist).
  *  Copy details describe the collection's cards and price alerts the wishlist, so they travel with them.
  *  "other" is everything else: Dopamin, display limits, store home, language and keys added later. */
-export const BACKUP_GROUPS = ['collection', 'decks', 'wish', 'sales', 'borrowed', 'other'] as const
+export const BACKUP_GROUPS = ['collection', 'decks', 'wish', 'sales', 'borrowed', 'games', 'other'] as const
 export type BackupGroup = (typeof BACKUP_GROUPS)[number]
 const GROUP_KEYS: [BackupGroup, string[]][] = [
   ['collection', ['rb.collection.v1', 'rb.copies.v1']],
@@ -115,6 +116,7 @@ const GROUP_KEYS: [BackupGroup, string[]][] = [
   ['wish', ['rb.wishlist.v1', 'rb.wishTargets.v1', 'rb.wishAlertsSeen.v1']],
   ['sales', ['rb.sales.v1', 'rb.saleAsks.v1', 'rb.soldLog.v1']],
   ['borrowed', ['rb.borrowed.v1']],
+  ['games', ['rb.games.v1']],
 ]
 
 export function backupGroup(key: string): BackupGroup {

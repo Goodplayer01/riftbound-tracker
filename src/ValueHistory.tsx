@@ -1,14 +1,12 @@
 import { useMemo, useState, type MouseEvent } from 'react'
 import { Icon } from './Icon'
 import { fmtEur, t, type Lang } from './i18n'
-import { valueAt, type PricePoint } from './priceHistory'
+import { priceMovers, valueAt, type Mover, type PricePoint } from './priceHistory'
 import type { Collection } from './storage'
 import type { Card } from './types'
 import { cardThumb } from './cardImages'
 
 type Range = '30' | '90' | '365' | 'all'
-
-type Mover = { card: Card; foil: boolean; copies: number; from: number; to: number; delta: number }
 
 /** Copies of one card with a purchase price: what they cost and what they are worth today. */
 export type InvestRow = { card: Card; copies: number; paid: number; worth: number }
@@ -67,26 +65,7 @@ export function ValueHistory(props: {
 
   const movers = useMemo(() => {
     if (shown.length < 2) return { up: [] as Mover[], down: [] as Mover[] }
-    const first = shown[0]
-    const last = shown[shown.length - 1]
-    const all: Mover[] = []
-    for (const [id, o] of Object.entries(collection)) {
-      const card = byId.get(id)
-      if (!card) continue
-      for (const foil of [false, true]) {
-        const copies = foil ? o.foil : o.qty
-        if (!copies) continue
-        const from = foil ? first.f[id] ?? first.n[id] : first.n[id]
-        const to = foil ? last.f[id] ?? last.n[id] : last.n[id]
-        if (from == null || to == null || from === to) continue
-        all.push({ card, foil, copies, from, to, delta: (to - from) * copies })
-      }
-    }
-    all.sort((a, b) => b.delta - a.delta)
-    return {
-      up: all.filter((m) => m.delta > 0).slice(0, 8),
-      down: all.filter((m) => m.delta < 0).reverse().slice(0, 8),
-    }
+    return priceMovers(shown[0], shown[shown.length - 1], collection, byId, 8)
   }, [shown, collection, byId])
 
   const now = series[series.length - 1]?.eur ?? 0

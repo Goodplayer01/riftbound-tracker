@@ -1,5 +1,6 @@
 import { cleanCopyBook, type CopyBook } from './copies.ts'
 import { cleanSoldLog, type SoldEntry } from './soldLog.ts'
+import { cleanGames, type GameEntry } from './games.ts'
 import type { DeckGift } from './deckHelpers'
 import type { BorrowedGroup, Deck, Owned } from './types'
 
@@ -98,6 +99,17 @@ export function loadSoldLog(): SoldEntry[] {
 
 export function saveSoldLog(s: SoldEntry[]) {
   writeJson(SOLD_LOG_KEY, s)
+}
+
+/** The player's own matches (`src/games.ts`), newest first. */
+const GAMES_KEY = 'rb.games.v1'
+
+export function loadGames(): GameEntry[] {
+  return cleanGames(readJson(GAMES_KEY, []))
+}
+
+export function saveGames(g: GameEntry[]) {
+  writeJson(GAMES_KEY, g)
 }
 
 const COPIES_KEY = 'rb.copies.v1'

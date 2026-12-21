@@ -1,13 +1,19 @@
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState, type CSSProperties, type DragEvent as ReactDragEvent, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type ReactNode, type RefObject } from 'react'
 import { fetchRemotePrices, loadBundledPrices, loadCachedPrices, newerPriceBook } from './prices'
 import type { BorrowedCard, BorrowedGroup, Card, Catalog, Deck, DeckSection, Owned, PriceBook, PriceEntry } from './types'
-import { backupOnce, loadAlertsSeen, loadBorrowed, loadCollection, loadCopies, loadDeckGifts, loadDecks, loadSaleAsks, loadSales, loadSoldLog, loadWish, loadWishTargets, saveAlertsSeen, saveBorrowed, saveCollection, saveCopies, saveDeckGifts, saveDecks, saveSaleAsks, saveSales, saveSoldLog, saveWish, saveWishTargets, type Collection } from './storage'
+import { backupOnce, loadAlertsSeen, loadBorrowed, loadCollection, loadCopies, loadDeckGifts, loadDecks, loadGames, loadSaleAsks, loadSales, loadSoldLog, loadWish, loadWishTargets, saveAlertsSeen, saveBorrowed, saveCollection, saveCopies, saveDeckGifts, saveDecks, saveGames, saveSaleAsks, saveSales, saveSoldLog, saveWish, saveWishTargets, type Collection } from './storage'
 import { ownedQty, saleSplit } from './collection'
 import { fmtEur, loadLang, saveLang, t, type Lang } from './i18n'
 import { Dopamin } from './Dopamin'
 import { autoBackup, BackupView, importJustDone } from './BackupView'
 import { RulesView } from './RulesView'
 import { MatchupView } from './MatchupView'
+import { HomeView, type HomeTarget } from './HomeView'
+import { GamesView, recordText } from './GamesView'
+import { DeckStatsView } from './DeckStatsView'
+import { TradeView } from './TradeView'
+import { gameRecord, type GameEntry } from './games'
+import { applyTrade, type Trade } from './trade'
 import { SearchInput } from './SearchInput'
 import { SetEmblem } from './SetEmblem'
 import {
@@ -105,7 +111,9 @@ import { CM_FEE_PCT, defaultPicks, entryProfit, feeFor, groupKey, localDay, post
 import { CopyEditor, MoneyInput, fmtSignedEur } from './CopyEditor'
 import { cardArt, cardThumb, layeredArtBackground, loadThumbIndex, preloadArt, thumbForImage } from './cardImages'
 
-type Tab = 'collection' | 'owned' | 'catalog' | 'sales' | 'decks' | 'borrowed' | 'stores' | 'dopamin' | 'rules' | 'backup'
+type Tab = 'home' | 'games' | 'collection' | 'owned' | 'catalog' | 'sales' | 'decks' | 'borrowed' | 'stores' | 'dopamin' | 'rules' | 'backup'
+
+const emptyTrade = (): Trade => ({ give: [], take: [], pay: null, get: null, with: '', at: localDay() })
 
 /** One sale line in the "mark as sold?" dialog: `n` copies of a card for `price` each. Import rows carry their own
  *  date, Cardmarket shipment and `ref` (so a row is never booked twice). */
@@ -946,7 +954,7 @@ function saveFlag(key: string, v: boolean) {
 }
 
 export default function App() {
-  const [tab, setTab] = useState<Tab>(() => (importJustDone() ? 'backup' : 'collection'))
+  const [tab, setTab] = useState<Tab>(() => (importJustDone() ? 'backup' : 'home'))
   const [lang, setLang] = useState<Lang>(() => loadLang())
   const [langMenuOpen, setLangMenuOpen] = useState(false)
   const langMenuRef = useRef<HTMLDivElement | null>(null)
@@ -1038,7 +1046,14 @@ export default function App() {
   const [salePaste, setSalePaste] = useState('')
   const [saleReport, setSaleReport] = useState<string | null>(null)
   /** Sales tab: the cart, or the source review stack (bought or pulled, one card at a time). */
-  const [salesView, setSalesView] = useState<'cart' | 'review'>('cart')
+  const [salesView, setSalesView] = useState<'cart' | 'review' | 'trade'>('cart')
+  /** Trade being put together; kept while other tabs are open, not over a restart. */
+  const [trade, setTrade] = useState<Trade>(emptyTrade)
+  const [tradeDone, setTradeDone] = useState<string | null>(null)
+  const [games, setGames] = useState<GameEntry[]>(loadGames)
+  /** Deck preselected in the Matches form ("Log a match" in the deck header). */
+  const [gamesDeckId, setGamesDeckId] = useState<string | null>(null)
+  const [statsDeckId, setStatsDeckId] = useState<string | null>(null)
   /** Review card being edited: stays on screen until "Next", even once its copies are done. */
   const [reviewId, setReviewId] = useState<string | null>(null)
   const [reviewSkipped, setReviewSkipped] = useState<string[]>([])
@@ -1461,6 +1476,7 @@ export default function App() {
   useEffect(() => saveSales(saleList), [saleList])
   useEffect(() => saveSaleAsks(saleAsks), [saleAsks])
   useEffect(() => saveSoldLog(soldLog), [soldLog])
+  useEffect(() => saveGames(games), [games])
   /** The sold list by month (YYYY-MM), newest first. */
   const soldMonths = useMemo(() => {
     const m = new Map<string, SoldEntry[]>()
@@ -1857,8 +1873,29 @@ export default function App() {
       setSaleQ('')
       setSaleOwnedOnly(false)
       setDeckOwnedOnly(false)
+      setGamesDeckId(null)
     }
     setTab(next)
+  }
+
+  function openWish() { setTab('collection'); setBinderView(null); setValueOpen(false); setWishOpen(true) }
+  function openValue() { setTab('collection'); setBinderView(null); setWishOpen(false); setValueOpen(true) }
+  function openSet(id: string | null) {
+    switchTab('collection')
+    setWishOpen(false)
+    setValueOpen(false)
+    setBinderView(id)
+  }
+
+  /** Links of the overview into the other tabs. */
+  function goFromHome(to: HomeTarget) {
+    if (to === 'value') openValue()
+    else if (to === 'wish') openWish()
+    else if (to === 'sets') openSet(null)
+    else if (to === 'buy') openBuyAsk([])
+    else if (to === 'review' || to === 'trade') { switchTab('sales'); setSalesView(to) }
+    else if (to === 'roadmap') { switchTab('stores'); setStoreView('roadmap') }
+    else switchTab(to)
   }
 
   /** Opens the other prints popover upward when the deck list has no room for it below (it would be clipped). */
@@ -2106,7 +2143,7 @@ export default function App() {
         : t(lang, 'alert.notifyMany', { n: fresh.length, names: names.slice(0, 3).join(', ') + (names.length > 3 ? ' …' : '') })
       try {
         const note = new Notification(t(lang, 'alert.notifyTitle'), { body, icon: publicAsset('icon.png'), silent: false })
-        note.onclick = () => { window.focus(); setTab('collection'); setBinderView(null); setValueOpen(false); setWishOpen(true) }
+        note.onclick = () => { window.focus(); openWish() }
       } catch {
         // No notifications (permission or platform): the in-app banner still shows.
       }
@@ -2347,6 +2384,33 @@ export default function App() {
 
   /** Books the purchase: the copies join the collection and every line becomes a bought lot whose price
    *  holds its share of the order's shipping (`purchaseLots`). */
+  /** Books a trade: given cards leave (logged for what came back), the new ones join at their trade value. */
+  function bookTrade(tr: Trade) {
+    const r = applyTrade({ collection: rawCollection, copies }, tr, {
+      foilOnly: foilOnlyId,
+      nameOf: (id) => { const c = byId.get(id); return c ? displayName(c) : id },
+      note: t(lang, tr.with.trim() ? 'trade.noteWith' : 'trade.note', { name: tr.with.trim() }),
+      newId: () => crypto.randomUUID(),
+    })
+    setCollection(r.collection)
+    setCopies(r.copies)
+    setSoldLog((prev) => [...r.entries, ...prev])
+    // Traded copies cannot stay in the sales cart.
+    setSaleList((prev) => {
+      const next = { ...prev }
+      for (const { id } of tr.give) {
+        if (next[id] == null) continue
+        const left = Math.min(next[id], ownedQty(r.collection[id]))
+        if (left > 0) next[id] = left
+        else delete next[id]
+      }
+      return next
+    })
+    const count = (lines: Trade['give']) => lines.reduce((s, l) => s + l.n, 0)
+    setTradeDone(t(lang, 'trade.done', { give: count(tr.give), take: count(tr.take) }))
+    setTrade(emptyTrade())
+  }
+
   function confirmPurchase(ask: NonNullable<typeof buyAsk>) {
     const made = purchaseLots(ask.lines, ask.ship, { from: ask.from, at: ask.at }, () => crypto.randomUUID())
     if (!made.length) return
@@ -3837,6 +3901,15 @@ export default function App() {
     return () => window.clearTimeout(timer)
   }, [handPromptDeckId])
 
+  const statsDeck = statsDeckId ? decks.find((d) => d.id === statsDeckId) : undefined
+  const deckLegend = (d: Deck) => byId.get(d.cards.find((c) => sectionOf(c) === 'legend')?.id ?? '')
+  /** Every Legend once; the catalogue lists the ordinary print first. */
+  const legends = useMemo(() => {
+    const m = new Map<string, Card>()
+    for (const c of cards) if (c.types.includes('Legend') && !m.has(displayCardName(c))) m.set(displayCardName(c), c)
+    return [...m.values()]
+  }, [cards])
+  const trackedCards = useMemo(() => cards.filter((c) => !isPlainRune(c)), [cards])
   const matchupDeck = matchupDeckId ? decks.find((d) => d.id === matchupDeckId) : undefined
   const matchupLegendId = matchupDeck?.cards.find((c) => sectionOf(c) === 'legend')?.id
   const matchupLegend = matchupLegendId ? byId.get(matchupLegendId) : undefined
@@ -4112,11 +4185,13 @@ export default function App() {
         </div>
         <nav className="side-nav no-drag" aria-label="Navigation">
           {([
+            ['home', 'tab.home', 'house'],
             ['collection', 'tab.collection', 'album'],
             ['owned', 'collection.allOwned', 'badge-check'],
             ['catalog', 'tab.catalog', 'layout-grid'],
             ['sales', 'tab.sales', 'coins'],
             ['decks', 'tab.decks', 'layers'],
+            ['games', 'tab.games', 'trophy'],
             ['borrowed', 'tab.borrowed', 'handshake'],
             ['stores', 'tab.stores', 'store'],
             ['dopamin', 'tab.dopamin', 'booster-open'],
@@ -4139,7 +4214,7 @@ export default function App() {
                 type="button"
                 className="side-value"
                 title={`${t(lang, 'stats.valueTitle')} · ${t(lang, 'value.open')}`}
-                onClick={() => { setTab('collection'); setBinderView(null); setWishOpen(false); setValueOpen(true) }}
+                onClick={openValue}
               >~{fmtEur(lang, collectionValue.sum)}</button>
             )}
             <div>{t(lang, 'stats.line1', { unique: totals.unique, copies: totals.copies })}</div>
@@ -4223,6 +4298,42 @@ export default function App() {
         </header>
 
       <main className={`main${tab === 'stores' ? ' main-stores' : ''}${(tab === 'collection' || tab === 'owned') && binderView != null ? ' main-binder' : ''}${tab === 'dopamin' ? ' main-dopamin' : ''}`}>
+        {tab === 'home' && catalog && (
+          <HomeView
+            lang={lang}
+            value={collectionValue?.sum ?? null}
+            points={pricePoints}
+            weighted={weightedCollection}
+            collection={collection}
+            byId={byId}
+            alerts={[...wishHits]}
+            sets={setProgress}
+            decks={decks.map((d) => {
+              const sums = deckPriceSums(d)
+              return {
+                id: d.id,
+                name: d.name,
+                legend: deckLegend(d),
+                cards: deckCount(d),
+                complete: isDeckComplete(d.cards),
+                missing: underOwnedLines(d).reduce((s, l) => s + l.short, 0),
+                missingEur: sums.missingPriced > 0 ? sums.missingLow : null,
+                record: gameRecord(games.filter((g) => g.deckId === d.id)),
+              }
+            })}
+            games={games}
+            review={reviewStack.length}
+            onOpenCard={openCardLightbox}
+            onOpenDeck={openDeck}
+            onOpenSet={openSet}
+            onGo={goFromHome}
+          />
+        )}
+
+        {tab === 'games' && catalog && (
+          <GamesView lang={lang} log={games} onChange={setGames} decks={decks} legendOf={deckLegend} legends={legends} startDeck={gamesDeckId} onOpenDeck={openDeck} />
+        )}
+
         {tab === 'collection' && binderView == null && !wishOpen && !valueOpen && (
           <>
             <div className="toolbar">
@@ -4722,7 +4833,7 @@ export default function App() {
 
         {tab === 'sales' && (
           <div className="stores-view-switch" role="tablist">
-            {(['cart', 'review'] as const).map((v) => (
+            {(['cart', 'review', 'trade'] as const).map((v) => (
               <button
                 key={v}
                 type="button"
@@ -4731,12 +4842,30 @@ export default function App() {
                 className={`chip${salesView === v ? ' active' : ''}`}
                 onClick={() => setSalesView(v)}
               >
-                <Icon name={v === 'cart' ? 'shopping-cart' : 'tag'} />
-                {t(lang, v === 'cart' ? 'sales.viewCart' : 'sales.viewReview')}
+                <Icon name={({ cart: 'shopping-cart', review: 'tag', trade: 'scale' } as const)[v]} />
+                {t(lang, ({ cart: 'sales.viewCart', review: 'sales.viewReview', trade: 'sales.viewTrade' } as const)[v])}
                 {v === 'review' && reviewStack.length > 0 && <span className="review-badge">{reviewStack.length}</span>}
               </button>
             ))}
           </div>
+        )}
+
+        {tab === 'sales' && salesView === 'trade' && (
+          <TradeView
+            lang={lang}
+            trade={trade}
+            onChange={(tr) => { setTrade(tr); setTradeDone(null) }}
+            cards={trackedCards}
+            byId={byId}
+            collection={collection}
+            wanted={(id) => !!wish[id]}
+            foilOnly={foilOnlyId}
+            priceOf={(id, foil) => unitEur(priceBook?.cards[id], foil)}
+            decksOf={(id) => (decksByCard.get(id) || []).map((d) => d.name)}
+            onOpenCard={openCardLightbox}
+            onBook={bookTrade}
+            done={tradeDone}
+          />
         )}
 
         {tab === 'sales' && salesView === 'review' && (
@@ -5245,6 +5374,16 @@ export default function App() {
                               {legendId && (
                                 <button type="button" className="btn small" title={t(lang, 'decks.matchupTitle')} onClick={() => setMatchupDeckId(d.id)}>
                                   <Icon name="swords" />{t(lang, 'decks.matchup')}
+                                </button>
+                              )}
+                              {d.cards.some((c) => sectionOf(c) === 'main') && (
+                                <button type="button" className="btn small" title={t(lang, 'ds.openTitle')} onClick={() => setStatsDeckId(d.id)}>
+                                  <Icon name="chart-column" />{t(lang, 'ds.open')}
+                                </button>
+                              )}
+                              {deckCount(d) > 0 && (
+                                <button type="button" className="btn small" title={t(lang, 'games.log')} onClick={() => { switchTab('games'); setGamesDeckId(d.id) }}>
+                                  <Icon name="trophy" />{t(lang, 'games.log')}{games.some((g) => g.deckId === d.id) && <> · {recordText(gameRecord(games.filter((g) => g.deckId === d.id)))}</>}
                                 </button>
                               )}
                             </div>
@@ -6453,6 +6592,16 @@ export default function App() {
           <img src={dragGhost.src} alt="" />
         </div>
       )}
+      {statsDeck && (
+        <DeckStatsView
+          lang={lang}
+          deck={statsDeck}
+          byId={byId}
+          domainIcon={(d) => (DOMAIN_ICON as Record<string, string>)[d]}
+          onOpenCard={openCardLightbox}
+          onClose={() => setStatsDeckId(null)}
+        />
+      )}
       {matchupDeck && matchupLegend && catalog && (
         <MatchupView
           lang={lang}
@@ -6463,6 +6612,7 @@ export default function App() {
           textOf={(c) => errataFor(c)?.newText || c.rulesText || ''}
           renderRules={(text) => <RulesText text={text} />}
           owned={(c) => poolAvailable(c.id)}
+          ownRecord={(opp) => gameRecord(games.filter((g) => g.opp === opp && g.legend === displayCardName(matchupLegend)))}
           onOpenCard={openCardLightbox}
           openLink={openLink}
           onClose={() => setMatchupDeckId(null)}
