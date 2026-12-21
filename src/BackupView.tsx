@@ -44,11 +44,12 @@ const SUMMARY_ROWS: [keyof BackupSummary, string][] = [
   ['wish', 'backup.wish'],
   ['sales', 'backup.sales'],
   ['borrowed', 'backup.borrowed'],
+  ['games', 'backup.games'],
 ]
 
 /** The main count per part for the now / file comparison; "other" has none. */
 const GROUP_COUNT: Record<BackupGroup, keyof BackupSummary | null> = {
-  collection: 'cards', decks: 'decks', wish: 'wish', sales: 'sales', borrowed: 'borrowed', other: null,
+  collection: 'cards', decks: 'decks', wish: 'wish', sales: 'sales', borrowed: 'borrowed', games: 'games', other: null,
 }
 
 export function BackupView({ lang, skip }: { lang: Lang; skip: (id: string) => boolean }) {

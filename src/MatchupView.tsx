@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { banStatus } from './banlist'
 import { cardThumb } from './cardImages'
 import { cardMatchesLegendDomains, displayCardName, matchCardByName } from './deckHelpers'
+import type { GameRecord } from './games'
 import { Icon } from './Icon'
 import { t, type Lang } from './i18n'
 import {
@@ -22,15 +23,15 @@ import type { Card } from './types'
 /** Matchups with fewer games are hidden unless the player lowers the filter. */
 const MIN_GAMES_CHOICES = [1, 5, 10] as const
 /** Below this many games a number is shown as uncertain. */
-const FEW_GAMES = 10
+export const FEW_GAMES = 10
 
 /** Rules text for the short trick lines: no reminder text in parentheses, keywords as plain words (symbols stay). */
 const brief = (s: string) => s.replace(/ ?\([^()]*\)/g, '').replace(/\[(?!(?:Fury|Calm|Mind|Body|Order)\])([A-Z][a-z][^\]]*)\]/g, '$1')
 
-const pct = (x: number | null) => (x == null ? '—' : `${Math.round(x * 100)} %`)
+export const pct = (x: number | null) => (x == null ? '—' : `${Math.round(x * 100)} %`)
 
 /** Win rate colour from red (0.35 and below) over neutral to green (0.65 and above). */
-function wrClass(wr: number | null) {
+export function wrClass(wr: number | null) {
   if (wr == null) return ''
   if (wr >= 0.56) return ' good'
   if (wr >= 0.5) return ' ok'
@@ -38,7 +39,7 @@ function wrClass(wr: number | null) {
   return ' bad'
 }
 
-function Thumb({ c }: { c?: Card }) {
+export function Thumb({ c }: { c?: Card }) {
   const src = c ? cardThumb(c) : undefined
   return src
     ? <img className="mu-thumb" src={src} alt="" loading="lazy" decoding="async" onError={(e) => { e.currentTarget.style.visibility = 'hidden' }} />
@@ -58,6 +59,7 @@ export function MatchupView({
   textOf,
   renderRules,
   owned,
+  ownRecord,
   onOpenCard,
   openLink,
   onClose,
@@ -72,6 +74,8 @@ export function MatchupView({
   /** rules text of a card, errata first */
   textOf: (c: Card) => string
   renderRules: (text: string) => ReactNode
+  /** the player's own matches with this Legend against another one (full name) */
+  ownRecord: (opp: string) => GameRecord
   /** copies the player can use of a card, all prints */
   owned: (c: Card) => number
   onOpenCard: (c: Card) => void
@@ -258,6 +262,9 @@ export function MatchupView({
                           {t(lang, 'mu.record', { w: detail.row.wins, l: detail.row.losses, d: detail.row.draws })}
                           {detail.row.games < FEW_GAMES ? ` · ${t(lang, 'mu.fewLong')}` : ''}
                         </p>
+                      )}
+                      {oppCard && ownRecord(displayCardName(oppCard)).n > 0 && (
+                        <p className="sub">{t(lang, 'mu.own', { w: ownRecord(displayCardName(oppCard)).wins, l: ownRecord(displayCardName(oppCard)).losses, d: ownRecord(displayCardName(oppCard)).draws, wr: pct(ownRecord(displayCardName(oppCard)).wr) })}</p>
                       )}
                     </div>
                   </div>

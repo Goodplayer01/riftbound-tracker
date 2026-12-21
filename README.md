@@ -16,6 +16,21 @@ Windows SmartScreen might complain the first time because the installer isn't si
 
 Here's everything that's in it so far.
 
+**Overview**
+
+The start page: what changed since last week and what is open.
+
+- Collection value with the change over the last week, and the cards of yours that went up or down the most
+- Your decks with what is still missing, the sets you are closest to finishing, price alerts, your latest matches and the next official dates
+- Every block opens its tab
+
+**Matches**
+
+- Log your own matches in a few clicks: deck, opposing Legend, result (Bo1 or Bo3), who went first, event and a note
+- Win rate overall, going first and second, per opposing Legend and per deck, with your current streak. Filter by deck and time
+- The community win rate stands next to yours, and the Matchup view shows your own record against each Legend
+- The log stays on your PC and is part of the backup
+
 **Sets and All owned**
 
 This is where it all started: see at a glance what you have, what's missing and what it's worth.
@@ -69,6 +84,7 @@ Building decks is half the fun of Riftbound, so this part got a lot of love.
 - Cards that another deck uses get an "Also in Deck ×n" tag in the deck builder, red when your copies don't cover every deck at once. Click it to jump to that deck
 - Runes as one big counter per domain of your Legend. Add Runes lists the alt art and Nexus Night runes, the counters cover the normal ones
 - The open deck shows its Legend big, with the deck's value and what the missing copies would cost. Click the missing tile to list those cards by set with big images, add them to your collection, or copy them as a Cardmarket wants list
+- Statistics for a deck: Energy and Might curve, Units, Spells and Gear, domains, and the chance to have a card (or any of several) by a given turn, with or without a mulligan, plus your runes by domain
 - Import and export deck lists as text. Card codes in brackets like `[RAD-SP3]` (Rift Atlas and similar) pick the exact print, alt arts included
 - Drag decks around to sort them
 - Delete asks first, and Delete all can be undone until you close the app
@@ -82,6 +98,7 @@ Enter a whole order at once with "Add a purchase" (in All owned, or from a card'
 
 **Sales**
 
+- Trade calculator: put what you give and what you get on two sides, with cash if needed, and see who comes out ahead at Cardmarket prices. Booking it moves the cards in and out of your collection and keeps the profit right
 Put cards you want to sell in a cart by dragging them in, pasting a list or clicking the cart button, and drag them out again to take them back. The search lists the whole catalogue (or only what you own) and lets you fix your owned count right there, and each cart card takes the price you listed it for on Cardmarket. Each card shows its price and the cart shows the total; a "No details" tag marks cards whose copies don't say yet whether you bought or pulled them. Mark a card as sold when it's gone, or select the cards one buyer took together and mark them as sold in one go: you pick which copies leave (the one you bought for 4 €, the one you pulled, ...), enter what you got per copy, the date, Cardmarket's commission (5 %, rounded per card like Cardmarket does), the postage the buyer paid and what sending it cost you, then your collection is updated. Shared postage is split over the cards by price, and a receipt shows payout and profit before you confirm. Every sale lands in the list under the cart, by month, with what came in, commission and postage, what the copies cost you (purchase price or their share of the booster / display) and the profit, with totals on top. Log a card sold outside Cardmarket, like a cash sale at a tournament, with the tick next to it in the search. You can't add more copies than you own. Export the cart as a list or as a CSV with Cardmarket product ids, priced at what you listed each card for (the trend where you entered nothing).
 
 The second view, Add sources, works through every card whose copies don't say yet whether you bought or pulled them, one card at a time like a stack, most valuable first, with a counter of what's left. Bulk under 1 € per copy is left out. Set the booster or display you opened once and "+ Pulled" fills it in for every card. Skip a card or press → to move on, stop whenever you like and continue later right where you were.

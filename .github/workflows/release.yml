@@ -52,6 +52,9 @@ jobs:
           node --experimental-strip-types scripts/check_share.mjs
           node --experimental-strip-types scripts/check_deckimage.mjs
           node --experimental-strip-types scripts/check_search.mjs
+          node --experimental-strip-types scripts/check_games.mjs
+          node --experimental-strip-types scripts/check_deckstats.mjs
+          node --experimental-strip-types scripts/check_trade.mjs
           node scripts/check_errata.mjs
 
       # Card thumbnails ship in the installer so grids show instantly.

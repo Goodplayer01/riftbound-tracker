@@ -1,5 +1,5 @@
 import { unitEur } from './copies'
-import type { PriceBook, PriceEntry } from './types'
+import type { Card, PriceBook, PriceEntry } from './types'
 
 /** public/price-history.json, written by scripts/bake_price_history.py.
  *  Prices are euro cents, 0 = no price; ids[i] belongs to n[i] / f[i] of every point. */
@@ -77,6 +77,31 @@ export function historyPoints(file: PriceHistoryFile | null, book: PriceBook | n
     out.push({ at: book.updatedAt, n, f })
   }
   return out
+}
+
+/** One owned card whose price changed between two points; `delta` over all its copies of that kind. */
+export type Mover = { card: Card; foil: boolean; copies: number; from: number; to: number; delta: number }
+
+/** The owned cards that gained and lost the most between two points, biggest change first. */
+export function priceMovers(first: PricePoint, last: PricePoint, owned: Record<string, { qty: number; foil: number }>, byId: Map<string, Card>, limit: number) {
+  const all: Mover[] = []
+  for (const [id, o] of Object.entries(owned)) {
+    const card = byId.get(id)
+    if (!card) continue
+    for (const foil of [false, true]) {
+      const copies = foil ? o.foil : o.qty
+      if (!copies) continue
+      const from = foil ? first.f[id] ?? first.n[id] : first.n[id]
+      const to = foil ? last.f[id] ?? last.n[id] : last.n[id]
+      if (from == null || to == null || from === to) continue
+      all.push({ card, foil, copies, from, to, delta: (to - from) * copies })
+    }
+  }
+  all.sort((a, b) => b.delta - a.delta)
+  return {
+    up: all.filter((m) => m.delta > 0).slice(0, limit),
+    down: all.filter((m) => m.delta < 0).reverse().slice(0, limit),
+  }
 }
 
 /** What the given copies were worth at one point. */
