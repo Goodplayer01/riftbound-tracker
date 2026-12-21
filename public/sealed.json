@@ -1,5 +1,5 @@
 {
- "updatedAt": "2026-12-20T09:57:50.449Z",
+ "updatedAt": "2026-12-21T11:36:19.125Z",
  "currency": "EUR",
  "sets": {
   "OGN": "Origins",
@@ -11,7 +11,7 @@
   "LGC": "Legacy"
  },
  "cardmarket": {
-  "guideCreatedAt": "2026-12-20T02:41:30+0100",
+  "guideCreatedAt": "2026-12-21T02:47:05+0100",
   "products": [
    {
     "id": 917595,
@@ -24,7 +24,7 @@
     "avg1": null,
     "avg7": null,
     "avg30": null,
-    "trend": 124.09
+    "trend": 124.3
    },
    {
     "id": 917597,
@@ -141,7 +141,7 @@
     "avg1": null,
     "avg7": null,
     "avg30": null,
-    "trend": 35.06
+    "trend": 34.09
    },
    {
     "id": 845721,
@@ -154,7 +154,7 @@
     "avg1": null,
     "avg7": null,
     "avg30": null,
-    "trend": 146.77
+    "trend": 149.63
    },
    {
     "id": 862274,
@@ -202,11 +202,11 @@
     "category": "Riftbound Riftbound Box Sets",
     "display": false,
     "lang": "EN",
-    "low": 335,
+    "low": 349,
     "avg1": null,
     "avg7": null,
     "avg30": null,
-    "trend": 351.85
+    "trend": 344.01
    },
    {
     "id": 873075,
@@ -245,7 +245,7 @@
     "avg1": null,
     "avg7": null,
     "avg30": null,
-    "trend": 10.12
+    "trend": 9.91
    },
    {
     "id": 845733,
@@ -323,7 +323,7 @@
     "avg1": null,
     "avg7": null,
     "avg30": null,
-    "trend": 7.55
+    "trend": 7.63
    },
    {
     "id": 862354,
@@ -397,11 +397,11 @@
     "category": "Riftbound Booster",
     "display": false,
     "lang": "EN",
-    "low": 13,
+    "low": 10,
     "avg1": null,
     "avg7": null,
     "avg30": null,
-    "trend": 12.63
+    "trend": 12.7
    },
    {
     "id": 847069,
@@ -501,7 +501,7 @@
     "category": "Riftbound Booster",
     "display": false,
     "lang": "EN",
-    "low": 40,
+    "low": 30,
     "avg1": null,
     "avg7": null,
     "avg30": null,
@@ -605,11 +605,11 @@
     "category": "Riftbound Display",
     "display": true,
     "lang": "EN",
-    "low": 84,
+    "low": 83,
     "avg1": null,
     "avg7": null,
     "avg30": null,
-    "trend": 94.42
+    "trend": 94.74
    },
    {
     "id": 926395,
@@ -648,7 +648,7 @@
     "avg1": null,
     "avg7": null,
     "avg30": null,
-    "trend": 13.11
+    "trend": 13.32
    },
    {
     "id": 928430,
@@ -657,11 +657,11 @@
     "category": "Riftbound Riftbound Box Sets",
     "display": false,
     "lang": "EN",
-    "low": 19.5,
+    "low": 19,
     "avg1": null,
     "avg7": null,
     "avg30": null,
-    "trend": 22.33
+    "trend": 19.88
    },
    {
     "id": 897512,
@@ -670,7 +670,7 @@
     "category": "Riftbound Booster",
     "display": false,
     "lang": "EN",
-    "low": 3.5,
+    "low": 3.4,
     "avg1": null,
     "avg7": null,
     "avg30": null,
@@ -683,7 +683,7 @@
     "category": "Riftbound Display",
     "display": false,
     "lang": "EN",
-    "low": 535,
+    "low": 500.98,
     "avg1": null,
     "avg7": null,
     "avg30": null,
@@ -726,7 +726,7 @@
     "avg1": null,
     "avg7": null,
     "avg30": null,
-    "trend": 26.35
+    "trend": 26.29
    },
    {
     "id": 920168,
@@ -778,7 +778,7 @@
     "avg1": null,
     "avg7": null,
     "avg30": null,
-    "trend": 24.04
+    "trend": 23.05
    },
    {
     "id": 920170,
@@ -813,11 +813,11 @@
     "category": "Riftbound Riftbound Box Sets",
     "display": false,
     "lang": "EN",
-    "low": 115,
+    "low": 114.95,
     "avg1": null,
     "avg7": null,
     "avg30": null,
-    "trend": 119.36
+    "trend": 117.93
    },
    {
     "id": 860997,
@@ -830,7 +830,7 @@
     "avg1": null,
     "avg7": null,
     "avg30": null,
-    "trend": 135.55
+    "trend": 135.56
    },
    {
     "id": 864142,
@@ -921,7 +921,7 @@
     "avg1": null,
     "avg7": null,
     "avg30": null,
-    "trend": 6.06
+    "trend": 6.13
    },
    {
     "id": 866424,
@@ -986,7 +986,7 @@
     "avg1": null,
     "avg7": null,
     "avg30": null,
-    "trend": 9.17
+    "trend": 8.5
    },
    {
     "id": 897496,
@@ -1021,7 +1021,7 @@
     "category": "RB Set",
     "display": false,
     "lang": "EN",
-    "low": 900,
+    "low": 250,
     "avg1": null,
     "avg7": null,
     "avg30": null,
@@ -1090,7 +1090,7 @@
     "avg1": null,
     "avg7": null,
     "avg30": null,
-    "trend": 131.55
+    "trend": 131.01
    },
    {
     "id": 884445,
@@ -1142,7 +1142,7 @@
     "avg1": null,
     "avg7": null,
     "avg30": null,
-    "trend": 5.84
+    "trend": 5.89
    },
    {
     "id": 884447,
@@ -1333,11 +1333,11 @@
     "category": "Riftbound Champion Decks",
     "display": false,
     "lang": "EN",
-    "low": 19,
+    "low": 19.5,
     "avg1": null,
     "avg7": null,
     "avg30": null,
-    "trend": 23.98
+    "trend": 25.21
    },
    {
     "id": 877275,
@@ -1350,7 +1350,7 @@
     "avg1": null,
     "avg7": null,
     "avg30": null,
-    "trend": 14.27
+    "trend": 14.81
    },
    {
     "id": 888358,
@@ -1363,7 +1363,7 @@
     "avg1": null,
     "avg7": null,
     "avg30": null,
-    "trend": 114.26
+    "trend": 113.13
    },
    {
     "id": 901070,
@@ -1411,11 +1411,11 @@
     "category": "Riftbound Riftbound Box Sets",
     "display": false,
     "lang": "ZH",
-    "low": 100,
+    "low": 94,
     "avg1": null,
     "avg7": null,
     "avg30": null,
-    "trend": 108.5
+    "trend": 106.87
    },
    {
     "id": 917164,
@@ -1428,7 +1428,7 @@
     "avg1": null,
     "avg7": null,
     "avg30": null,
-    "trend": 101.36
+    "trend": 112.55
    },
    {
     "id": 888357,
@@ -1450,7 +1450,7 @@
     "category": "Riftbound Booster",
     "display": false,
     "lang": "ZH",
-    "low": 4.99,
+    "low": 5.99,
     "avg1": null,
     "avg7": null,
     "avg30": null,
@@ -1506,7 +1506,7 @@
     "avg1": null,
     "avg7": null,
     "avg30": null,
-    "trend": 18.49
+    "trend": 17.25
    },
    {
     "id": 914406,
@@ -1545,7 +1545,7 @@
     "avg1": null,
     "avg7": null,
     "avg30": null,
-    "trend": 31.91
+    "trend": 31.6
    },
    {
     "id": 914405,
@@ -1567,11 +1567,11 @@
     "category": "RB Set",
     "display": false,
     "lang": "EN",
-    "low": 1,
+    "low": 1.95,
     "avg1": null,
     "avg7": null,
     "avg30": null,
-    "trend": 3.19
+    "trend": 3.09
    },
    {
     "id": 898217,
@@ -1636,7 +1636,7 @@
     "avg1": null,
     "avg7": null,
     "avg30": null,
-    "trend": 8.19
+    "trend": 7.88
    },
    {
     "id": 888360,
@@ -1649,7 +1649,7 @@
     "avg1": null,
     "avg7": null,
     "avg30": null,
-    "trend": 13.85
+    "trend": 13.77
    },
    {
     "id": 927148,
@@ -1701,7 +1701,7 @@
     "avg1": null,
     "avg7": null,
     "avg30": null,
-    "trend": 176.58
+    "trend": 178.61
    },
    {
     "id": 927129,
@@ -1727,7 +1727,7 @@
     "avg1": null,
     "avg7": null,
     "avg30": null,
-    "trend": 30.25
+    "trend": 30.68
    },
    {
     "id": 887718,
@@ -1762,7 +1762,7 @@
     "category": "Riftbound Riftbound Box Sets",
     "display": false,
     "lang": "EN",
-    "low": 850,
+    "low": 750,
     "avg1": null,
     "avg7": null,
     "avg30": null,
@@ -1775,11 +1775,11 @@
     "category": "Riftbound Riftbound Box Sets",
     "display": false,
     "lang": "EN",
-    "low": 109,
+    "low": 110,
     "avg1": null,
     "avg7": null,
     "avg30": null,
-    "trend": 122.77
+    "trend": 113.59
    },
    {
     "id": 898213,
@@ -1792,7 +1792,7 @@
     "avg1": null,
     "avg7": null,
     "avg30": null,
-    "trend": 107.3
+    "trend": 112.46
    },
    {
     "id": 927160,
@@ -1996,6 +1996,12 @@
    "platform": "woo"
   },
   {
+   "name": "Cozy Cards",
+   "url": "https://www.cozy-cards.de",
+   "city": "Hattingen",
+   "platform": "shopify"
+  },
+  {
    "name": "DrisoCard",
    "url": "https://drisocard.de",
    "city": "Neustadt an der Aisch",
@@ -2017,12 +2023,6 @@
    "name": "Epic Card Store GmbH ",
    "url": "https://epic-card-store.de",
    "city": "Köln",
-   "platform": "woo"
-  },
-  {
-   "name": "Geek Haven",
-   "url": "https://geek-haven.de",
-   "city": "Bonn",
    "platform": "woo"
   },
   {
@@ -2203,6 +2203,12 @@
    "name": "SpellbookGmbH",
    "url": "https://spellbook-celle.de",
    "city": "Celle",
+   "platform": "shopify"
+  },
+  {
+   "name": "spieleabend.shop",
+   "url": "https://spieleabend.shop",
+   "city": "Coburg",
    "platform": "shopify"
   },
   {
