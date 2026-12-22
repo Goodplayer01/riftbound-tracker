@@ -6,6 +6,24 @@ export const RELEASES_URL = 'https://github.com/Goodplayer01/riftbound-tracker/r
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '2.3.0',
+    date: '2026-12-22',
+    de: [
+      'Kartendaten jetzt aus der offiziellen Riftbound API von Riot',
+      'Power-Kosten: im Kartendetail, im Hand-Tester (Grün heißt jetzt Energy und Power bezahlbar) und je Domain in der Deck-Statistik',
+      '41 bessere Kartenbilder: vollständige Signaturen, korrigierte Texte und kein aufgedruckter BANNED-Stempel mehr',
+      'Behoben: Whirlwind kostet 4 Energy, Radiance Legends, Battlefields und Runes stehen nicht mehr mit 0 Energy im Filter, „Riven, Deserter“ und „Hunters’ Circle“ heißen wie auf der Karte',
+      'Behoben: Otterpus und Mask Mother sind Common, Ravenbloom Prefect ist Uncommon',
+    ],
+    en: [
+      "Card data now comes from Riot's official Riftbound API",
+      'Power costs: in the card detail, in the hand tester (green now means Energy and Power are payable) and per domain in the deck statistics',
+      '41 better card images: complete signatures, corrected texts and no more printed BANNED stamp',
+      'Fixed: Whirlwind costs 4 Energy, Radiance Legends, Battlefields and Runes no longer show up as 0 Energy in the filter, "Riven, Deserter" and "Hunters’ Circle" are named like on the card',
+      'Fixed: Otterpus and Mask Mother are Common, Ravenbloom Prefect is Uncommon',
+    ],
+  },
+  {
     version: '2.2.0',
     date: '2026-12-22',
     de: [

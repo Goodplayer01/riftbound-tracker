@@ -1,5 +1,12 @@
-import type { Deck, DeckCard } from './types'
+import type { Card, Deck, DeckCard } from './types'
 import { sectionOf } from './deckHelpers.ts'
+
+/** Can these runes (their domains) pay for the card? A rune gives 1 Energy by exhausting and can still be recycled
+ *  for 1 Power of its domain; a card of two domains takes Power of either (135.2.e.6.c). */
+export function canPay(card: Card, runeDomains: string[]): boolean {
+  if (card.energy == null || card.energy > runeDomains.length) return false
+  return (card.power ?? 0) <= runeDomains.filter((d) => !card.domains.length || card.domains.includes(d)).length
+}
 
 /** Opening hand size (Core Rules 116: players each draw 4). */
 export const OPENING_HAND_SIZE = 4

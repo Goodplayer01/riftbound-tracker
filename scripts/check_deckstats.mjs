@@ -22,8 +22,8 @@ const card = (id, o) => [id, { id, name: id, code: id, types: ['Unit'], domains:
 const byId = new Map([
   card('a', {}),
   card('a-alt', { name: 'a', altArt: true }),
-  card('big', { energy: 9, might: 8, domains: ['Fury', 'Body'] }),
-  card('zap', { types: ['Spell'], might: null, energy: 1 }),
+  card('big', { energy: 9, might: 8, domains: ['Fury', 'Body'], power: 2 }),
+  card('zap', { types: ['Spell'], might: null, energy: 1, power: 1 }),
   card('fury', { types: ['Rune'], energy: null, might: null }),
   card('champ', { superTypes: ['Champion'] }),
 ])
@@ -42,5 +42,6 @@ assert(s.might[3] === 3 && s.might[7] === 1, 'Might curve of the units')
 assert(near(s.avgEnergy, (3 * 2 + 9 + 3) / 7), 'average Energy')
 assert(s.lines.length === 3 && s.lines.find((l) => l.name === 'a').qty === 3 && s.lines[0].name === 'zap', 'prints share a line, cheapest first')
 assert(s.runes[0].join() === 'Fury,8' && s.domains[0].join() === 'Fury,7' && s.domains[1].join() === 'Body,1', 'runes and domains')
+assert(s.power.get('Fury') === 5 && s.power.get('Body') === 2, 'Power per domain, two domains count for both')
 
 console.log('check_deckstats ok')

@@ -110,7 +110,7 @@ export function DeckStatsView({ lang, deck, byId, domainIcon, onOpenCard, onClos
               <div className="ds-domains">
                 {s.domains.map(([d, n]) => {
                   const r = s.runes.find(([x]) => x === d)?.[1] ?? 0
-                  return <span key={d}><img src={domainIcon(d)} alt="" />{d} <b>{n}</b><small>{t(lang, 'ds.runesOf', { n: r })}</small></span>
+                  return <span key={d} title={t(lang, 'ds.powerHint')}><img src={domainIcon(d)} alt="" />{d} <b>{n}</b><small>{t(lang, 'ds.powerOf', { n: s.power.get(d) ?? 0 })} · {t(lang, 'ds.runesOf', { n: r })}</small></span>
                 })}
               </div>
             </section>

@@ -96,6 +96,7 @@ import {
   MULLIGAN_MAX,
   OPENING_HAND_SIZE,
   applyMulligan,
+  canPay,
   dealOpeningHand,
   drawPoolSize,
   playTurn,
@@ -502,6 +503,13 @@ function ruleSymbol(token: string, key: number): ReactNode {
     return <span key={key} className="rb-energy" title="Energy">{token}</span>
   }
   return null
+}
+
+/** A card's Power cost as rune symbols, "2× Fury/Mind" for a card of two domains (either one pays). */
+function powerText(c: Card) {
+  const runes = c.domains.map((d) => `[${d === 'Chaos' ? 'C' : d}]`)
+  if (!c.power) return ''
+  return runes.length === 1 ? runes[0].repeat(c.power) : `${c.power}× ${runes.join('/') || '[A]'}`
 }
 
 function RulesText({ text }: { text: string }) {
@@ -6608,17 +6616,14 @@ export default function App() {
                     const canTest = poolN >= OPENING_HAND_SIZE
                     const champ = handDeck.cards.find((dc) => sectionOf(dc) === 'champion')
                     const champCard = champ ? byId.get(champ.id) : undefined
-                    // A rune gives 1 Energy by exhausting and can still be recycled for Power, so Energy = runes on the board.
                     const energy = hand?.runes.length ?? 0
+                    const runeList = (hand?.runes || []).map((id) => byId.get(id)?.domains[0] || '')
                     const runeDomains = new Map<string, number>()
-                    for (const id of hand?.runes || []) {
-                      const d = byId.get(id)?.domains[0]
-                      if (d) runeDomains.set(d, (runeDomains.get(d) || 0) + 1)
-                    }
+                    for (const d of runeList) if (d) runeDomains.set(d, (runeDomains.get(d) || 0) + 1)
                     const renderHandCard = (c: Card | undefined, id: string, idx: number | null) => {
                       const selected = idx != null && handSelected.includes(idx)
                       const name = c ? displayName(c) : id
-                      const affordable = !!hand && hand.turn > 0 && c?.energy != null && c.energy <= energy
+                      const affordable = !!hand && hand.turn > 0 && !!c && canPay(c, runeList)
                       return (
                         <button
                           key={idx == null ? `champ-${id}` : `${id}-${idx}`}
@@ -6636,7 +6641,7 @@ export default function App() {
                             <div className="name">{name}</div>
                             <div className="sub">
                               {/* Cost first: a narrow card cuts the end of this line. */}
-                              {c?.energy != null && <><RulesText text={`[${c.energy}]`} /> · </>}
+                              {c?.energy != null && <><RulesText text={`[${c.energy}]${powerText(c)}`} /> · </>}
                               {c?.code}
                             </div>
                           </div>
@@ -6875,6 +6880,9 @@ export default function App() {
               <div className="card-facts">
                 {cardLightbox.energy != null && (
                   <span className="card-fact" title={t(lang, 'card.energy')}><RulesText text={`[${cardLightbox.energy}]`} /></span>
+                )}
+                {!!cardLightbox.power && (
+                  <span className="card-fact" title={t(lang, 'card.power')}><RulesText text={powerText(cardLightbox)} /></span>
                 )}
                 {cardLightbox.might != null && (
                   <span className="card-fact" title={t(lang, 'card.might')}><RulesText text={`[S] ${cardLightbox.might}`} /></span>

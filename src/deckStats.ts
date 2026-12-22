@@ -21,6 +21,7 @@ export function deckStats(cards: DeckCard[], byId: Map<string, Card>) {
   const might = Array.from({ length: CURVE_MAX + 1 }, () => 0)
   const types: Record<CurveType, number> = { Unit: 0, Spell: 0, Gear: 0 }
   const domains = new Map<string, number>()
+  const power = new Map<string, number>()
   const runes = new Map<string, number>()
   const lines = new Map<string, DeckStatLine>()
   let total = 0
@@ -39,7 +40,10 @@ export function deckStats(cards: DeckCard[], byId: Map<string, Card>) {
     total += dc.qty
     types[type] += dc.qty
     // A card of two domains counts for both: it needs either one's runes.
-    for (const d of c.domains) domains.set(d, (domains.get(d) || 0) + dc.qty)
+    for (const d of c.domains) {
+      domains.set(d, (domains.get(d) || 0) + dc.qty)
+      power.set(d, (power.get(d) || 0) + (c.power ?? 0) * dc.qty)
+    }
     if (c.energy != null) {
       const col = energy[Math.min(c.energy, CURVE_MAX)]
       col[type] += dc.qty
@@ -60,6 +64,8 @@ export function deckStats(cards: DeckCard[], byId: Map<string, Card>) {
     might,
     types,
     domains: [...domains].sort((a, b) => b[1] - a[1]),
+    /** Power costs per domain added up. */
+    power,
     runes: [...runes].sort((a, b) => b[1] - a[1]),
     avgEnergy: priced ? energySum / priced : null,
     lines: [...lines.values()].sort((a, b) => (a.card.energy ?? 99) - (b.card.energy ?? 99) || a.name.localeCompare(b.name)),
