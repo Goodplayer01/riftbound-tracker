@@ -6,6 +6,20 @@ export const RELEASES_URL = 'https://github.com/Goodplayer01/riftbound-tracker/r
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '2.3.1',
+    date: '2026-12-22',
+    de: [
+      'Offizielle Matches: Ort und Umkreis sind weg, deine Riot-ID reicht. Die App durchsucht einmal alle offiziellen Events in Deutschland und zeigt deine Turniere, sobald sie gefunden sind',
+      'Schließt du die App während der ersten Suche, macht sie beim nächsten Start dort weiter',
+      'Tippfehler im Tag? Die App schlägt die passende Riot-ID vor',
+    ],
+    en: [
+      'Official matches: no more place and radius, your Riot ID is enough. The app goes through all official events in Germany once and shows your tournaments as soon as they are found',
+      'Closing the app during the first search is fine, it goes on from there at the next start',
+      'Typo in the tag? The app suggests the matching Riot ID',
+    ],
+  },
+  {
     version: '2.3.0',
     date: '2026-12-22',
     de: [

@@ -11,7 +11,7 @@ import { isEmptyPlan, swapLines } from './sideboard'
 import { HomeView, type HomeTarget } from './HomeView'
 import { GamesView, recordText } from './GamesView'
 import { OfficialView, type OfficialState } from './OfficialView'
-import { allMatches, loadOfficial, type OfficialFile, type OfficialPlayer } from './official'
+import { RIOT_START, allMatches, loadOfficial, type OfficialFile, type OfficialPlayer } from './official'
 import { ReleaseNotes } from './ReleaseNotesDialog'
 import { DeckStatsView } from './DeckStatsView'
 import { TradeView } from './TradeView'
@@ -1069,7 +1069,7 @@ export default function App() {
   /** Deck preselected in the Matches form ("Log a match" in the deck header). */
   const [gamesDeckId, setGamesDeckId] = useState<string | null>(null)
   const [gamesView, setGamesView] = useState<'official' | 'own'>('official')
-  /** The user's Riot ID with the area to search, and the official matches found so far. */
+  /** The user's Riot ID and the official matches found so far. */
   const [player, setPlayer] = useState<OfficialPlayer | null>(loadPlayer)
   const [official, setOfficial] = useState<OfficialFile | null>(loadOfficialFile)
   const [officialState, setOfficialState] = useState<OfficialState>('idle')
@@ -1507,8 +1507,11 @@ export default function App() {
     setOfficialState('busy')
     setOfficialProgress(null)
     try {
-      const file = await loadOfficial(p, prev, (done, total) => {
-        if (seq === officialSeq.current && (done % 10 === 0 || done === total)) setOfficialProgress({ done, total })
+      const file = await loadOfficial(p, prev, (done, total, soFar) => {
+        if (seq !== officialSeq.current) return false
+        if (done % 10 === 0 || done === total) setOfficialProgress({ done, total })
+        // The first run takes minutes: show and keep what is there, so closing the app loses nothing.
+        if (soFar) { setOfficial(soFar); saveOfficialFile(soFar) }
       })
       if (seq !== officialSeq.current) return
       setOfficial(file)
@@ -1518,26 +1521,15 @@ export default function App() {
       if (seq === officialSeq.current) setOfficialState('error')
     }
   }
-  /** Sets the Riot ID and the area. The same player keeps the matches found so far, so another area adds to them. */
-  async function linkPlayer(id: { name: string; tag: string }, place: string, km: number) {
-    const seq = ++officialSeq.current
-    setOfficialState('busy')
-    setOfficialProgress(null)
-    try {
-      const geo = player?.area.label === place ? player.area : (await geocodeQuery(place, 'de')) ?? (await geocodeQuery(place, ''))
-      if (seq !== officialSeq.current) return
-      if (!geo) { setOfficialState('place'); return }
-      const next: OfficialPlayer = { ...id, area: { label: place, lat: geo.lat, lng: geo.lng, km } }
-      const keep = player && official && `${player.name}#${player.tag}`.toLowerCase() === `${id.name}#${id.tag}`.toLowerCase()
-      const file: OfficialFile = keep ? official : { player: null, at: 0, area: '', done: [], events: loadOldEvents(id.name) }
-      setPlayer(next)
-      savePlayer(next)
-      setOfficial(file)
-      saveOfficialFile(file)
-      void refreshOfficial(next, file)
-    } catch {
-      if (seq === officialSeq.current) setOfficialState('error')
-    }
+  /** Sets the Riot ID. The same player keeps the matches found so far. */
+  function linkPlayer(next: OfficialPlayer) {
+    const keep = player && official && `${player.name}#${player.tag}`.toLowerCase() === `${next.name}#${next.tag}`.toLowerCase()
+    const file: OfficialFile = keep ? official : { player: null, at: 0, from: RIOT_START, done: [], events: loadOldEvents(next.name) }
+    setPlayer(next)
+    savePlayer(next)
+    setOfficial(file)
+    saveOfficialFile(file)
+    void refreshOfficial(next, file)
   }
   // At the start, at most once an hour.
   useEffect(() => {
@@ -4394,7 +4386,7 @@ export default function App() {
         )}
 
         {tab === 'games' && gamesView === 'official' && (
-          <OfficialView lang={lang} player={player} file={official} state={officialState} progress={officialProgress} defaults={{ name: oldPlayerName(), place: storeHome }} onLink={(id, place, km) => void linkPlayer(id, place, km)} onRefresh={() => { if (player) void refreshOfficial(player, official) }} openLink={openLink} />
+          <OfficialView lang={lang} player={player} file={official} state={officialState} progress={officialProgress} defaultName={oldPlayerName()} onLink={linkPlayer} onRefresh={() => { if (player) void refreshOfficial(player, official) }} openLink={openLink} />
         )}
 
         {tab === 'games' && gamesView === 'own' && catalog && (

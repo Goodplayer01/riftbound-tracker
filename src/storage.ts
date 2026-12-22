@@ -113,17 +113,14 @@ export function saveGames(g: GameEntry[]) {
   writeJson(GAMES_KEY, g)
 }
 
-/** The user's Riot ID with the area to search, and the official matches found so far (`src/official.ts`).
+/** The user's Riot ID and the official matches found so far (`src/official.ts`).
  *  The v1 keys held the same from eloshowdown.com (version 2.2) and are only read once, by `loadOldEvents`. */
 const PLAYER_KEY = 'rb.player.v2'
 const OFFICIAL_KEY = 'rb.official.v2'
 
 export function loadPlayer(): OfficialPlayer | null {
   const p = readJson<Partial<OfficialPlayer>>(PLAYER_KEY, {})
-  const a = p.area
-  return typeof p.name === 'string' && typeof p.tag === 'string' && a && [a.lat, a.lng, a.km].every(Number.isFinite)
-    ? { name: p.name, tag: p.tag, area: { label: String(a.label ?? ''), lat: a.lat, lng: a.lng, km: a.km } }
-    : null
+  return typeof p.name === 'string' && typeof p.tag === 'string' ? { name: p.name, tag: p.tag } : null
 }
 
 /** Player name picked in version 2.2, to fill in the form. */

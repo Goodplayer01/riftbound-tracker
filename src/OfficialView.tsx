@@ -4,16 +4,15 @@ import { RANGES, recordText } from './GamesView'
 import { Icon } from './Icon'
 import { t, type Lang } from './i18n'
 import { FEW_GAMES, pct, wrClass } from './MatchupView'
-import { AREA_KM, allMatches, parseRiotId, type OfficialFile, type OfficialPlayer } from './official'
+import { allMatches, parseRiotId, type OfficialFile, type OfficialPlayer } from './official'
 import { SearchInput } from './SearchInput'
 
-/** `place`: the typed place was not found. */
-export type OfficialState = 'idle' | 'busy' | 'error' | 'place'
+export type OfficialState = 'idle' | 'busy' | 'error'
 
 const SITE = 'https://playriftbound.com/events'
 
-/** The player's official matches from Riot's event platform: Riot ID and area once, then new events come by themselves. */
-export function OfficialView({ lang, player, file, state, progress, defaults, onLink, onRefresh, openLink }: {
+/** The player's official matches from Riot's event platform: the Riot ID once, then new events come by themselves. */
+export function OfficialView({ lang, player, file, state, progress, defaultName, onLink, onRefresh, openLink }: {
   lang: Lang
   player: OfficialPlayer | null
   file: OfficialFile | null
@@ -21,15 +20,13 @@ export function OfficialView({ lang, player, file, state, progress, defaults, on
   /** events checked so far while loading */
   progress: { done: number; total: number } | null
   /** what the empty form starts with */
-  defaults: { name: string; place: string }
-  onLink: (id: { name: string; tag: string }, place: string, km: number) => void
+  defaultName: string
+  onLink: (id: OfficialPlayer) => void
   onRefresh: () => void
   openLink: (url: string) => void
 }) {
   const [edit, setEdit] = useState(false)
-  const [riotId, setRiotId] = useState(player ? `${player.name}#${player.tag}` : defaults.name)
-  const [place, setPlace] = useState(player?.area.label ?? defaults.place)
-  const [km, setKm] = useState<number>(player?.area.km ?? 50)
+  const [riotId, setRiotId] = useState(player ? `${player.name}#${player.tag}` : defaultName)
   const [range, setRange] = useState<(typeof RANGES)[number]>('all')
 
   const events = useMemo(() => {
@@ -45,9 +42,10 @@ export function OfficialView({ lang, player, file, state, progress, defaults, on
 
   const locale = lang === 'de' ? 'de-DE' : 'en-GB'
   const parsed = parseRiotId(riotId)
+  const similar = file?.similar ? parseRiotId(file.similar) : null
   const status = state === 'busy'
     ? (progress?.total ? t(lang, 'official.progress', { done: progress.done, total: progress.total }) : t(lang, 'official.loading'))
-    : state === 'error' ? t(lang, 'official.unreachable') : state === 'place' ? t(lang, 'official.noPlace') : ''
+    : state === 'error' ? t(lang, 'official.unreachable') : ''
 
   if (!player || edit) {
     return (
@@ -55,26 +53,15 @@ export function OfficialView({ lang, player, file, state, progress, defaults, on
         <section className="panel off-link">
           <h2>{t(lang, 'official.linkTitle')}</h2>
           <p className="help">{t(lang, 'official.linkHelp')}</p>
-          <form className="off-form" onSubmit={(e) => { e.preventDefault(); if (parsed && place.trim() && state !== 'busy') { setEdit(false); onLink(parsed, place.trim(), km) } }}>
+          <form className="off-form" onSubmit={(e) => { e.preventDefault(); if (parsed) { setEdit(false); onLink(parsed) } }}>
             <label>
               {t(lang, 'official.riotId')}
               <SearchInput lang={lang} value={riotId} maxLength={52} placeholder="Name#EUW" aria-label={t(lang, 'official.riotId')} onChange={setRiotId} />
             </label>
-            <label>
-              {t(lang, 'official.place')}
-              <SearchInput lang={lang} value={place} maxLength={80} placeholder={t(lang, 'official.placePh')} aria-label={t(lang, 'official.place')} onChange={setPlace} />
-            </label>
-            <label>
-              {t(lang, 'official.radius')}
-              <select className="select" value={km} onChange={(e) => setKm(Number(e.target.value))}>
-                {AREA_KM.map((x) => <option key={x} value={x}>{x} km</option>)}
-              </select>
-            </label>
-            <button type="submit" className="btn primary" disabled={!parsed || !place.trim() || state === 'busy'}><Icon name="search" />{t(lang, 'official.load')}</button>
+            <button type="submit" className="btn primary" disabled={!parsed}><Icon name="search" />{t(lang, 'official.load')}</button>
             {edit && <button type="button" className="btn ghost" onClick={() => setEdit(false)}>{t(lang, 'decks.clearCancel')}</button>}
           </form>
           {riotId.trim() && !parsed && <p className="sub" role="status">{t(lang, 'official.needTag')}</p>}
-          {status && <p className="sub" role="status">{status}</p>}
           <p className="sub off-source">{t(lang, 'official.source')}</p>
         </section>
       </div>
@@ -87,17 +74,23 @@ export function OfficialView({ lang, player, file, state, progress, defaults, on
         <div className="grow">
           <h2>{player.name}<small>#{player.tag}</small></h2>
           <p className="sub" role="status">
-            {t(lang, 'official.area', { km: player.area.km, place: player.area.label })}{' · '}
             {status || (file ? t(lang, 'official.asOf', { time: new Date(file.at).toLocaleString(locale, { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) }) : t(lang, 'official.loading'))}
             {' · '}<button type="button" className="link-btn" onClick={() => openLink(SITE)}>playriftbound.com<Icon name="external-link" size={12} /></button>
           </p>
           {state === 'busy' && progress && progress.total > 0 && <progress className="off-progress" max={progress.total} value={progress.done} aria-label={t(lang, 'official.loading')} />}
         </div>
         <button type="button" className="btn" disabled={state === 'busy'} onClick={onRefresh}><Icon name="refresh-cw" />{t(lang, 'official.refresh')}</button>
-        <button type="button" className="btn ghost" disabled={state === 'busy'} title={t(lang, 'official.changeHint')} onClick={() => setEdit(true)}>{t(lang, 'official.change')}</button>
+        <button type="button" className="btn ghost" onClick={() => setEdit(true)}>{t(lang, 'official.change')}</button>
       </section>
 
-      {file && (file.events.length === 0 ? state === 'idle' && (
+      {similar && (
+        <div className="panel off-head" role="status">
+          <span className="grow">{t(lang, 'official.similar', { id: file!.similar! })}</span>
+          <button type="button" className="btn primary" onClick={() => { setRiotId(file!.similar!); onLink(similar) }}>{t(lang, 'official.useSimilar')}</button>
+        </div>
+      )}
+
+      {file && (file.events.length === 0 ? state === 'idle' && !similar && (
         <div className="panel empty">{t(lang, 'official.none')}</div>
       ) : (
         <>

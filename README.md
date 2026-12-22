@@ -26,7 +26,7 @@ The start page: what changed since last week and what is open.
 
 **Matches**
 
-- Official matches: enter your Riot ID and where you usually play once. The app goes through the official events in that area since the end of September 2026 (when Riot's event platform started) and after that adds new ones by itself at every start: win rate, games won and lost, your place in every event, each match with its score and the opponents you meet most. Played somewhere else? Change the place and those matches are added. The results come straight from Riot's event platform behind [playriftbound.com](https://playriftbound.com/events)
+- Official matches: enter your Riot ID once. The app looks for you in all official events in Germany since the end of September 2026 (when Riot's event platform started) and after that adds new ones by itself at every start: win rate, games won and lost, your place in every event, each match with its score and the opponents you meet most. The first search takes a few minutes and runs in the background, your events show up as they are found. A typo in the tag is noticed. The results come straight from Riot's event platform behind [playriftbound.com](https://playriftbound.com/events)
 - Own log, because the official results do not know the Legends: log a match in a few clicks: deck, opposing Legend, result (Bo1 or Bo3), who went first, event and a note
 - Win rate overall, going first and second, per opposing Legend and per deck, with your current streak. Filter by deck and time
 - The community win rate stands next to yours, and the Matchup view shows your own record against each Legend
