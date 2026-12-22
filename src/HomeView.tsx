@@ -13,6 +13,8 @@ import type { Card, Owned } from './types'
 
 /** The value change and the movers look back this many days. */
 const DAYS = 7
+/** The line in the value tile covers this many days. */
+const SPARK_DAYS = 90
 /** Movers under this many Euro are noise. */
 const MIN_MOVE_EUR = 0.1
 
@@ -65,6 +67,19 @@ export function HomeView({ lang, value, points, weighted, collection, byId, aler
     return { at: base.at, before, diff: valueAt(last, weighted) - before, up: moved.up.filter(big), down: moved.down.filter(big) }
   }, [points, weighted, collection, byId])
 
+  // The value line as an SVG path in a 100 × 40 box, stretched to the tile.
+  const spark = useMemo(() => {
+    const last = points[points.length - 1]
+    if (!last) return null
+    const from = Date.parse(last.at) - SPARK_DAYS * 86400000
+    const vals = points.filter((p) => Date.parse(p.at) >= from).map((p) => ({ at: Date.parse(p.at), eur: valueAt(p, weighted) }))
+    if (vals.length < 2 || !vals.some((v) => v.eur > 0)) return null
+    const lo = Math.min(...vals.map((v) => v.eur))
+    const span = Math.max(...vals.map((v) => v.eur)) - lo || 1
+    const t0 = vals[0].at
+    return vals.map((v, i) => `${i ? 'L' : 'M'}${(((v.at - t0) / (vals[vals.length - 1].at - t0 || 1)) * 100).toFixed(2)},${(36 - ((v.eur - lo) / span) * 32).toFixed(2)}`).join(' ')
+  }, [points, weighted])
+
   const all = gameRecord(games)
   const next = upcoming(dates?.items ?? [], today).slice(0, 5)
   const open = sets.filter((s) => s.owned > 0 && s.owned < s.total).sort((a, b) => b.owned / b.total - a.owned / a.total).slice(0, 5)
@@ -97,23 +112,29 @@ export function HomeView({ lang, value, points, weighted, collection, byId, aler
       </div>
 
       <div className="home-tiles">
-        <button type="button" className="deck-stat" onClick={() => onGo('value')}>
-          <span>{t(lang, 'home.value')}</span>
+        <button type="button" className="deck-stat home-value" onClick={() => onGo('value')} title={t(lang, 'value.open')}>
+          {spark && (
+            <svg className="home-spark" viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true">
+              <path d={`${spark} L100,40 L0,40 Z`} className="value-area" />
+              <path d={spark} className="value-line" />
+            </svg>
+          )}
+          <span>{t(lang, 'home.value')}{spark && <em>{t(lang, 'value.range.90')}</em>}</span>
           <b>{value == null ? '—' : fmtEur(lang, value)}</b>
           <small>{week && value ? <><b className={week.diff < 0 ? 'value-down' : 'value-up'}>{fmtSignedEur(lang, week.diff)}</b> {since}</> : t(lang, 'home.noHistory')}</small>
         </button>
         <button type="button" className="deck-stat" onClick={() => onGo('games')}>
-          <span>{t(lang, 'games.winRate')}</span>
+          <span><i><Icon name="trophy" size={15} /></i>{t(lang, 'games.winRate')}</span>
           <b>{pct(all.wr)}</b>
           <small>{all.n ? recordText(all) : t(lang, 'home.noGames')}</small>
         </button>
         <button type="button" className={`deck-stat${alerts.length ? ' home-hit' : ''}`} onClick={() => onGo('wish')}>
-          <span>{t(lang, 'home.alerts')}</span>
+          <span><i><Icon name="bell" size={15} /></i>{t(lang, 'home.alerts')}</span>
           <b>{alerts.length}</b>
           <small>{t(lang, 'home.alertsHint')}</small>
         </button>
         <button type="button" className="deck-stat" onClick={() => onGo('review')}>
-          <span>{t(lang, 'sales.viewReview')}</span>
+          <span><i><Icon name="tag" size={15} /></i>{t(lang, 'sales.viewReview')}</span>
           <b>{review}</b>
           <small>{t(lang, 'home.reviewHint')}</small>
         </button>

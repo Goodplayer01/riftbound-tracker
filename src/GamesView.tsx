@@ -251,9 +251,11 @@ export function GamesView({ lang, log, onChange, decks, legendOf, legends, start
               <option value="">{t(lang, 'games.allDecks')}</option>
               {playedDecks.map((d) => <option key={d.key} value={d.key}>{d.name}</option>)}
             </select>
-            {RANGES.map((r) => (
-              <button key={r} type="button" className={`chip${range === r ? ' active' : ''}`} onClick={() => setRange(r)}>{t(lang, `value.range.${r}`)}</button>
-            ))}
+            <div className="hand-seg">
+              {RANGES.map((r) => (
+                <button key={r} type="button" className={range === r ? 'active' : ''} aria-pressed={range === r} onClick={() => setRange(r)}>{t(lang, `value.range.${r}`)}</button>
+              ))}
+            </div>
           </div>
 
           <div className="deck-hero-stats games-tiles">

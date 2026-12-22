@@ -165,13 +165,13 @@ export function StoreDisplays({ lang, openLink }: { lang: Lang; openLink: (url: 
 
   return (
     <div className="disp-page">
-      <div className="stores-search disp-toolbar">
-        <div className="disp-chips" role="group" aria-label={t(lang, 'disp.language')}>
+      <div className="stores-search stores-search-row disp-toolbar">
+        <div className="hand-seg" role="group" aria-label={t(lang, 'disp.language')}>
           {LANGS.map((l) => (
             <button
               key={l}
               type="button"
-              className={`chip${langFilter === l ? ' active' : ''}`}
+              className={langFilter === l ? 'active' : ''}
               aria-pressed={langFilter === l}
               onClick={() => setLangFilter(l)}
             >{t(lang, `disp.lang.${l}`)}</button>

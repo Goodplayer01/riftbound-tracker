@@ -160,11 +160,13 @@ export function ValueHistory(props: {
         <button className="btn" onClick={props.onBack}><Icon name="arrow-left" />{t(lang, 'collection.back')}</button>
         <h2 style={{ margin: 0 }}>{t(lang, 'value.title')}</h2>
         <span style={{ flex: 1 }} />
-        {(['30', '90', '365', 'all'] as const).map((r) => (
-          <button key={r} type="button" className={`chip ${range === r ? 'active' : ''}`} onClick={() => setRange(r)}>
-            {t(lang, `value.range.${r}`)}
-          </button>
-        ))}
+        <div className="hand-seg">
+          {(['30', '90', '365', 'all'] as const).map((r) => (
+            <button key={r} type="button" className={range === r ? 'active' : ''} aria-pressed={range === r} onClick={() => setRange(r)}>
+              {t(lang, `value.range.${r}`)}
+            </button>
+          ))}
+        </div>
       </div>
 
       <section className="panel value-chart-panel">

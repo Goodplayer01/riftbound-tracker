@@ -342,6 +342,11 @@ function ZoomMark({ title, onOpen, tiny }: { title: string; onOpen: () => void; 
   )
 }
 
+/** The card's own art as a soft glow behind its panel (the parent needs its own stacking context). */
+function Ambient({ src }: { src?: string }) {
+  return src ? <span className="ambient" aria-hidden style={{ backgroundImage: `url("${src}")` }} /> : null
+}
+
 function DeckThumb({ cardId, src, onOpen, openTitle, zoomIcon, lg }: { cardId?: string; src?: string | null; onOpen?: () => void; openTitle?: string; zoomIcon?: boolean; lg?: boolean }) {
   const zoom = onOpen ? ' art-zoomable' : ''
   const size = lg ? ' deck-thumb-lg' : ''
@@ -4183,18 +4188,21 @@ export default function App() {
         <nav className="side-nav no-drag" aria-label="Navigation">
           {([
             ['home', 'tab.home', 'house'],
+            ['nav.collection'],
             ['collection', 'tab.collection', 'album'],
             ['owned', 'collection.allOwned', 'badge-check'],
             ['catalog', 'tab.catalog', 'layout-grid'],
             ['sales', 'tab.sales', 'coins'],
+            ['nav.play'],
             ['decks', 'tab.decks', 'layers'],
             ['games', 'tab.games', 'trophy'],
             ['borrowed', 'tab.borrowed', 'handshake'],
             ['stores', 'tab.stores', 'store'],
+            ['nav.more'],
             ['dopamin', 'tab.dopamin', 'booster-open'],
             ['rules', 'tab.rules', 'book-open'],
             ['backup', 'tab.backup', 'database-backup'],
-          ] as const).map(([id, key, icon]) => (
+          ] as const).map(([id, key, icon]) => key === undefined ? <div key={id} className="side-heading">{t(lang, id)}</div> : (
             <button key={id} type="button" className={`side-item ${tab === id ? 'active' : ''}`} aria-current={tab === id ? 'page' : undefined} onClick={() => switchTab(id)}>
               <Icon name={icon} />
               <span className="side-label">{t(lang, key)}</span>
@@ -4294,7 +4302,8 @@ export default function App() {
           </div>
         </header>
 
-      <main className={`main${tab === 'stores' ? ' main-stores' : ''}${(tab === 'collection' || tab === 'owned') && binderView != null ? ' main-binder' : ''}${tab === 'dopamin' ? ' main-dopamin' : ''}`}>
+      {/* key: a new tab starts at the top and fades in (.main animation). */}
+      <main key={tab} className={`main${tab === 'stores' ? ' main-stores' : ''}${(tab === 'collection' || tab === 'owned') && binderView != null ? ' main-binder' : ''}${tab === 'dopamin' ? ' main-dopamin' : ''}`}>
         {tab === 'home' && catalog && (
           <HomeView
             lang={lang}
@@ -4398,10 +4407,6 @@ export default function App() {
                     <div className="binder-tile-meta">
                       <div className="binder-code">{s.id}</div>
                       <div className="binder-name">{s.name}</div>
-                      <div className="binder-progress">{s.owned} / {s.total} ({s.pct}%)</div>
-                      <div className="binder-bar"><span style={{ width: `${s.pct}%` }} /></div>
-                      <div className="binder-progress binder-foil">{t(lang, 'collection.foils', { owned: s.foilOwned, total: s.foilTotal })}</div>
-                      <div className="binder-bar binder-bar-foil"><span style={{ width: `${s.foilTotal ? Math.round((s.foilOwned / s.foilTotal) * 100) : 0}%` }} /></div>
                       {s.eur != null && <div className="binder-eur">~{fmtEur(lang, s.eur)}</div>}
                       {s.missingEur != null && s.owned < s.total && (
                         <div className="binder-progress">{t(lang, 'collection.missingEur', { eur: fmtEur(lang, s.missingEur) ?? '' })}</div>
@@ -4416,6 +4421,12 @@ export default function App() {
                         onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = 'none' }}
                       />
                     ) : <SetEmblem setId={s.id} />}
+                  </div>
+                  <div className="binder-tile-bars">
+                    <div className="binder-progress">{s.owned} / {s.total} ({s.pct}%)</div>
+                    <div className="binder-bar"><span style={{ width: `${s.pct}%` }} /></div>
+                    <div className="binder-progress binder-foil">{t(lang, 'collection.foils', { owned: s.foilOwned, total: s.foilTotal })}</div>
+                    <div className="binder-bar binder-bar-foil"><span style={{ width: `${s.foilTotal ? Math.round((s.foilOwned / s.foilTotal) * 100) : 0}%` }} /></div>
                   </div>
                   <div className="rarity-block">
                     <div className="rarity-heading">{t(lang, 'collection.byRarity')}</div>
@@ -5261,6 +5272,7 @@ export default function App() {
                           }
                         }}
                       >
+                        {expanded && legendImg && <Ambient src={thumbForImage(legendImg)} />}
                         <span
                           className="deck-drag"
                           title={t(lang, 'decks.reorder')}
@@ -6810,6 +6822,7 @@ export default function App() {
             ><Icon name={dir === 'prev' ? 'chevron-left' : 'chevron-right'} size={22} /></button>
           ))}
           <div className="card-lightbox-inner" onClick={(e) => e.stopPropagation()}>
+            <Ambient src={lbThumb ?? cardArt(cardLightbox.image)} />
             <button
               type="button"
               className="card-lightbox-close"
