@@ -1,6 +1,6 @@
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState, type CSSProperties, type DragEvent as ReactDragEvent, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type ReactNode, type RefObject } from 'react'
 import { fetchRemotePrices, loadBundledPrices, loadCachedPrices, newerPriceBook } from './prices'
-import type { BorrowedCard, BorrowedGroup, Card, Catalog, Deck, DeckSection, Owned, PriceBook, PriceEntry } from './types'
+import type { BorrowedCard, BorrowedGroup, Card, Catalog, Deck, DeckSection, Owned, PriceBook, PriceEntry, SidePlan } from './types'
 import { backupOnce, loadAlertsSeen, loadBorrowed, loadCollection, loadCopies, loadDeckGifts, loadDecks, loadGames, loadSaleAsks, loadSales, loadSoldLog, loadWish, loadWishTargets, saveAlertsSeen, saveBorrowed, saveCollection, saveCopies, saveDeckGifts, saveDecks, saveGames, saveSaleAsks, saveSales, saveSoldLog, saveWish, saveWishTargets, type Collection } from './storage'
 import { ownedQty, saleSplit } from './collection'
 import { fmtEur, loadLang, saveLang, t, type Lang } from './i18n'
@@ -8,6 +8,7 @@ import { Dopamin } from './Dopamin'
 import { autoBackup, BackupView, importJustDone } from './BackupView'
 import { RulesView } from './RulesView'
 import { MatchupView } from './MatchupView'
+import { isEmptyPlan, swapLines } from './sideboard'
 import { HomeView, type HomeTarget } from './HomeView'
 import { GamesView, recordText } from './GamesView'
 import { DeckStatsView } from './DeckStatsView'
@@ -3913,26 +3914,22 @@ export default function App() {
   const matchupDeck = matchupDeckId ? decks.find((d) => d.id === matchupDeckId) : undefined
   const matchupLegendId = matchupDeck?.cards.find((c) => sectionOf(c) === 'legend')?.id
   const matchupLegend = matchupLegendId ? byId.get(matchupLegendId) : undefined
-  const matchupDeckCopies = useMemo(() => {
-    const m = new Map<string, number>()
-    for (const dc of matchupDeck?.cards || []) {
-      const c = byId.get(dc.id)
-      if (c) m.set(displayCardName(c), (m.get(displayCardName(c)) || 0) + dc.qty)
-    }
-    return m
+  /** What the sideboard planner can swap (the chosen champion stays) and the deck's Battlefields. */
+  const matchupParts = useMemo(() => {
+    const part = (section: DeckSection) => (matchupDeck?.cards || []).flatMap((dc) => {
+      const card = byId.get(dc.id)
+      return card && sectionOf(dc) === section ? [{ card, qty: dc.qty }] : []
+    })
+    return { main: swapLines(part('main')), side: swapLines(part('sideboard')), battlefields: swapLines(part('battlefield')).map((l) => l.name) }
   }, [matchupDeck, byId])
-  /** Main deck and sideboard cards by name (the chosen champion is no swap candidate); `side` when no copy is in the main deck. */
-  const matchupDeckLines = useMemo(() => {
-    const side = new Map<string, boolean>()
-    for (const dc of matchupDeck?.cards || []) {
-      const sec = sectionOf(dc)
-      const c = byId.get(dc.id)
-      if (!c || (sec !== 'main' && sec !== 'sideboard')) continue
-      const name = displayCardName(c)
-      side.set(name, (side.get(name) ?? true) && sec === 'sideboard')
-    }
-    return [...side].map(([name, s]) => ({ name, side: s }))
-  }, [matchupDeck, byId])
+  /** Saves the plan against a Legend with the deck; an empty one is removed. */
+  function savePlan(deckId: string, opp: string, plan: SidePlan) {
+    setDecks((prev) => prev.map((d) => {
+      if (d.id !== deckId) return d
+      const { [opp]: _old, ...rest } = d.plans || {}
+      return { ...d, plans: isEmptyPlan(plan) ? rest : { ...rest, [opp]: plan } }
+    }))
+  }
 
   function openCardLightbox(c: Card) {
     setCardPreview(null)
@@ -6607,11 +6604,11 @@ export default function App() {
           lang={lang}
           legend={matchupLegend}
           cards={catalog.cards}
-          deckCopies={matchupDeckCopies}
-          deckLines={matchupDeckLines}
+          {...matchupParts}
+          plans={matchupDeck.plans}
+          onPlan={(opp, plan) => savePlan(matchupDeck.id, opp, plan)}
           textOf={(c) => errataFor(c)?.newText || c.rulesText || ''}
           renderRules={(text) => <RulesText text={text} />}
-          owned={(c) => poolAvailable(c.id)}
           ownRecord={(opp) => gameRecord(games.filter((g) => g.opp === opp && g.legend === displayCardName(matchupLegend)))}
           onOpenCard={openCardLightbox}
           openLink={openLink}

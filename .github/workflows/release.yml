@@ -43,6 +43,7 @@ jobs:
           node --experimental-strip-types scripts/check_elo.mjs
           node --experimental-strip-types scripts/check_decks.mjs
           node --experimental-strip-types scripts/check_matchups.mjs
+          node --experimental-strip-types scripts/check_sideboard.mjs
           node --experimental-strip-types scripts/check_backup.mjs
           node --experimental-strip-types scripts/check_soldlog.mjs
           node --experimental-strip-types scripts/check_purchase.mjs
