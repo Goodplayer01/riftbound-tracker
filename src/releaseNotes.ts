@@ -6,7 +6,7 @@ export const RELEASES_URL = 'https://github.com/Goodplayer01/riftbound-tracker/r
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
-    version: '2.4.0',
+    version: '2.3.2',
     date: '2026-12-22',
     de: [
       'Matchup: Unter „Kartenvorschläge“ steht jetzt, welche Karten dir gegen eine Legend im Sideboard helfen und was im Main Deck fehlt, mit Grund und welche deiner Karten dafür gehen kann. Grundlage sind Riots Turnierlisten',
