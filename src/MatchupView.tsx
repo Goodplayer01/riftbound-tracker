@@ -10,12 +10,15 @@ import {
   adviceFor,
   fitPlan,
   isEmptyPlan,
+  knownCards,
   loadToplists,
   mostPlayed,
   opponentProfile,
+  suggestCards,
   swapCount,
   typicalTricks,
   type Advice,
+  type Suggestion,
   type SwapLine,
   type ToplistsFile,
   type TopLegend,
@@ -49,11 +52,13 @@ export function Thumb({ c }: { c?: Card }) {
 
 /**
  * The deck builder's Matchup view, built for the break between two games of a Bo3: pick the opposing Legend,
- * see what its tournament lists run and which own cards that makes better or worse, and keep a swap plan.
+ * see what its tournament lists run and which own cards that makes better or worse, and keep a swap plan. For
+ * building the deck it suggests cards from the tournament lists and what they could replace.
  */
 export function MatchupView({
   lang,
   legend,
+  champion,
   cards,
   main,
   side,
@@ -63,12 +68,15 @@ export function MatchupView({
   textOf,
   renderRules,
   ownRecord,
+  owns,
   onOpenCard,
   openLink,
   onClose,
 }: {
   lang: Lang
   legend: Card
+  /** full name of the chosen champion */
+  champion?: string
   cards: Card[]
   /** the deck's Main Deck (without the chosen champion) and sideboard, one line per card name */
   main: SwapLine[]
@@ -82,6 +90,8 @@ export function MatchupView({
   renderRules: (text: string) => ReactNode
   /** the player's own matches with this Legend against another one (full name) */
   ownRecord: (opp: string) => GameRecord
+  /** copies the player has for decks, all prints of the card */
+  owns: (c: Card) => number
   onOpenCard: (c: Card) => void
   openLink: (url: string) => void
   onClose: () => void
@@ -91,6 +101,7 @@ export function MatchupView({
   const [loading, setLoading] = useState(true)
   const [q, setQ] = useState('')
   const [opp, setOpp] = useState<string | null>(null)
+  const [part, setPart] = useState<'plan' | 'cards'>('plan')
 
   useEffect(() => {
     let alive = true
@@ -105,6 +116,7 @@ export function MatchupView({
 
   const byName = useMemo(() => {
     const m = new Map<string, Card | undefined>()
+    for (const c of cards) if (!m.has(displayCardName(c))) m.set(displayCardName(c), c)
     return (name: string) => {
       if (!m.has(name)) m.set(name, matchCardByName(cards, name))
       return m.get(name)
@@ -150,24 +162,34 @@ export function MatchupView({
   const top = opp ? lists?.legends[opp] : undefined
   /** Tournament lists of the player's own Legend: cards few of them run are the first to go. */
   const ownTop = lists?.legends[displayCardName(legend)]
+  const known = useMemo(() => (lists ? knownCards(lists, byName) : null), [lists, byName])
   const detail = useMemo(() => {
     if (!oppCard) return null
     const profile = top ? opponentProfile(top, byName, textOf) : null
+    const mid = (ownTop?.n ?? 0) / 2
     // Best swaps on top: advice first, then by how many lists of the own Legend run the card there.
     const advise = (lines: SwapLine[], first: Verdict, runs: TopLegend['main'] | undefined) => {
       const sign = first === 'good' ? 1 : -1
       const rank = (a: Advice | null) => (!a ? 1 : a.verdict === first ? 2 : 0)
       return lines
-        .map((l) => ({ ...l, advice: adviceFor(l.card, textOf(l.card), oppCard.domains, profile), lists: runs?.[l.name]?.[0] ?? 0 }))
-        .sort((a, b) => rank(b.advice) - rank(a.advice) || sign * (b.lists - a.lists))
+        .map((l) => ({
+          ...l,
+          advice: adviceFor(l.card, textOf(l.card), oppCard.domains, profile),
+          // null: newer than the lists, so its absence says nothing. Sorted into the middle.
+          lists: runs?.[l.name]?.[0] ?? (ownTop && known && !known(l.card, ownTop.to) ? null : 0),
+        }))
+        .sort((a, b) => rank(b.advice) - rank(a.advice) || sign * ((b.lists ?? mid) - (a.lists ?? mid)))
     }
     return {
       out: advise(main, 'bad', ownTop?.main),
       in: advise(side, 'good', ownTop?.side),
+      cards: lists && known
+        ? suggestCards({ legend, champion, main, side, file: lists, cardOf: byName, known, advise: (c) => adviceFor(c, textOf(c), oppCard.domains, profile) })
+        : [],
       tricks: top ? typicalTricks(top, (n) => { const c = byName(n); return c ? textOf(c) : '' }) : [],
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- textOf only reads the static errata
-  }, [oppCard, top, ownTop, byName, main, side])
+  }, [oppCard, top, ownTop, lists, known, legend, champion, byName, main, side])
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -207,7 +229,7 @@ export function MatchupView({
   const outN = swapCount(plan.out)
   const inN = swapCount(plan.in)
 
-  const renderSwap = (dir: 'out' | 'in', lines: (SwapLine & { advice: Advice | null; lists: number })[]) => (
+  const renderSwap = (dir: 'out' | 'in', lines: (SwapLine & { advice: Advice | null; lists: number | null })[]) => (
     <section className="mu-swap">
       <h5>{t(lang, dir === 'out' ? 'mu.out' : 'mu.in')} <b>{dir === 'out' ? outN : inN}</b></h5>
       <ul className="mu-cards">
@@ -220,13 +242,45 @@ export function MatchupView({
               <span className="mu-row-name">
                 <b title={name}>{name}</b>
                 {advice && <small className={`mu-why ${advice.verdict}`}>{t(lang, `mu.${dir}.${advice.verdict}`)}: {why(advice)}</small>}
-                {ownTop && <small>{t(lang, dir === 'out' ? 'mu.inLists' : 'mu.inSides', { n: runs, of: ownTop.n, legend: legend.name })}</small>}
+                {ownTop && <small>{runs == null ? t(lang, 'mu.tooNew') : t(lang, dir === 'out' ? 'mu.inLists' : 'mu.inSides', { n: runs, of: ownTop.n, legend: legend.name })}</small>}
               </span>
               <div className="qty">
                 <button type="button" disabled={n <= 0} aria-label={`${name}: ${t(lang, 'sold.less')}`} onClick={() => set(n - 1)}>−</button>
                 <b className={n ? 'have' : ''}>{n}/{qty}</b>
                 <button type="button" disabled={n >= qty} aria-label={`${name}: ${t(lang, 'sold.more')}`} onClick={() => set(n + 1)}>+</button>
               </div>
+            </li>
+          )
+        })}
+      </ul>
+    </section>
+  )
+
+  const WHERE = { main: 'mu.inLists', side: 'mu.inSides', others: 'mu.inOtherSides' } as const
+  const renderSuggestions = (to: Suggestion['to'], found: Suggestion[]) => (
+    <section className="mu-swap">
+      <h5>{t(lang, to === 'side' ? 'mu.sugSide' : 'mu.sugMain', { opp: oppChamp })}</h5>
+      {found.length === 0 && <p className="sub">{t(lang, 'mu.sugNone')}</p>}
+      <ul className="mu-cards">
+        {found.map((s) => {
+          const have = owns(s.card)
+          const room = !!ownTop && s.instead.reduce((n, i) => n + i.qty, 0) < s.qty
+          return (
+            <li key={s.name}>
+              <button type="button" className="mu-card mu-trick" onClick={() => onOpenCard(s.card)}>
+                <Thumb c={s.card} />
+                <span className="mu-row-name">
+                  <b title={s.name}>{s.qty}× {s.name}</b>
+                  {s.advice && <small className="mu-why good">{why(s.advice)}</small>}
+                  <small>{t(lang, WHERE[s.where], { n: s.runs, of: s.of, legend: legend.name })}</small>
+                  {(s.instead.length > 0 || room) && (
+                    <small className="mu-instead">
+                      {[...s.instead.map((i) => t(lang, 'mu.sugInstead', { card: `${i.qty}× ${i.name}` })), ...(room ? [t(lang, 'mu.sugRoom')] : [])].join(' · ')}
+                    </small>
+                  )}
+                </span>
+                <span className={`mu-tag${have >= s.qty ? ' in-deck' : ''}`}>{t(lang, 'mu.sugOwns', { n: have })}</span>
+              </button>
             </li>
           )
         })}
@@ -294,8 +348,27 @@ export function MatchupView({
                   )}
                 </div>
 
-                <h4>{t(lang, 'mu.plan')}</h4>
-                {side.length === 0
+                <div className="hand-seg mu-parts">
+                  {(['plan', 'cards'] as const).map((p) => (
+                    <button key={p} type="button" className={part === p ? 'active' : ''} aria-pressed={part === p} onClick={() => setPart(p)}>
+                      {t(lang, p === 'plan' ? 'mu.plan' : 'mu.cards')}
+                    </button>
+                  ))}
+                </div>
+                {part === 'cards' && !loading && (
+                  <>
+                    <p className="help">
+                      {ownTop
+                        ? t(lang, 'mu.sugHelp', { legend: legend.name, from: month(ownTop.from), to: month(ownTop.to) })
+                        : t(lang, 'mu.sugHelpNoOwn', { legend: legend.name, opp: oppChamp })}
+                    </p>
+                    <div className="mu-swaps">
+                      {renderSuggestions('side', detail.cards.filter((s) => s.to === 'side'))}
+                      {ownTop && renderSuggestions('main', detail.cards.filter((s) => s.to === 'main'))}
+                    </div>
+                  </>
+                )}
+                {part === 'plan' && (side.length === 0
                   ? <p className="sub">{t(lang, 'mu.noSide')}</p>
                   : (
                     <>
@@ -306,10 +379,10 @@ export function MatchupView({
                       </p>
                       <div className="mu-swaps">{renderSwap('out', detail.out)}{renderSwap('in', detail.in)}</div>
                     </>
-                  )}
+                  ))}
                 {!loading && !top && <p className="help">{t(lang, 'mu.noLists', { opp })}</p>}
-                {battlefields.length > 0 && <div className="mu-bfs">{renderBattlefield('first')}{renderBattlefield('second')}</div>}
-                <textarea className="field mu-note" rows={2} maxLength={500} value={plan.note} placeholder={t(lang, 'mu.note')} aria-label={t(lang, 'mu.note')} onChange={(e) => change({ note: e.target.value })} />
+                {part === 'plan' && battlefields.length > 0 && <div className="mu-bfs">{renderBattlefield('first')}{renderBattlefield('second')}</div>}
+                {part === 'plan' && <textarea className="field mu-note" rows={2} maxLength={500} value={plan.note} placeholder={t(lang, 'mu.note')} aria-label={t(lang, 'mu.note')} onChange={(e) => change({ note: e.target.value })} />}
 
                 <h4>{t(lang, 'mu.watch')}</h4>
                 {textOf(oppCard) && (

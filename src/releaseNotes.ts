@@ -6,6 +6,20 @@ export const RELEASES_URL = 'https://github.com/Goodplayer01/riftbound-tracker/r
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '2.4.0',
+    date: '2026-12-22',
+    de: [
+      'Matchup: Unter „Kartenvorschläge“ steht jetzt, welche Karten dir gegen eine Legend im Sideboard helfen und was im Main Deck fehlt, mit Grund und welche deiner Karten dafür gehen kann. Grundlage sind Riots Turnierlisten',
+      'Karten, die neuer sind als die Turnierlisten, gelten im Sideboard-Plan nicht mehr als erste Wahl zum Rausnehmen',
+      '„Statistik“ im Deck heißt jetzt „Deck Curve“, „Match eintragen“ gibt es nur noch in der Übersicht und unter Matches',
+    ],
+    en: [
+      "Matchup: \"Card suggestions\" shows which cards help your sideboard against a Legend and what your Main Deck lacks, with the reason and which of your cards could make room. Based on Riot's tournament lists",
+      'Cards newer than the tournament lists are no longer the first pick to take out in the sideboard plan',
+      '"Statistics" in a deck is now called "Deck Curve", "Log a match" is only on the Overview and under Matches',
+    ],
+  },
+  {
     version: '2.3.1',
     date: '2026-12-22',
     de: [
