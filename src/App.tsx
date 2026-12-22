@@ -1,16 +1,18 @@
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState, type CSSProperties, type DragEvent as ReactDragEvent, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type ReactNode, type RefObject } from 'react'
 import { fetchRemotePrices, loadBundledPrices, loadCachedPrices, newerPriceBook } from './prices'
 import type { BorrowedCard, BorrowedGroup, Card, Catalog, Deck, DeckSection, Owned, PriceBook, PriceEntry, SidePlan } from './types'
-import { backupOnce, loadAlertsSeen, loadBorrowed, loadCollection, loadCopies, loadDeckGifts, loadDecks, loadGames, loadSaleAsks, loadSales, loadSoldLog, loadWish, loadWishTargets, saveAlertsSeen, saveBorrowed, saveCollection, saveCopies, saveDeckGifts, saveDecks, saveGames, saveSaleAsks, saveSales, saveSoldLog, saveWish, saveWishTargets, type Collection } from './storage'
+import { backupOnce, loadAlertsSeen, loadBorrowed, loadCollection, loadCopies, loadDeckGifts, loadDecks, loadGames, loadOfficialFile, loadPlayer, loadSaleAsks, loadSales, loadSoldLog, loadWish, loadWishTargets, saveAlertsSeen, saveBorrowed, saveCollection, saveCopies, saveDeckGifts, saveDecks, saveGames, saveOfficialFile, savePlayer, saveSaleAsks, saveSales, saveSoldLog, saveWish, saveWishTargets, type Collection } from './storage'
 import { ownedQty, saleSplit } from './collection'
 import { fmtEur, loadLang, saveLang, t, type Lang } from './i18n'
-import { Dopamin } from './Dopamin'
 import { autoBackup, BackupView, importJustDone } from './BackupView'
 import { RulesView } from './RulesView'
 import { MatchupView } from './MatchupView'
 import { isEmptyPlan, swapLines } from './sideboard'
 import { HomeView, type HomeTarget } from './HomeView'
 import { GamesView, recordText } from './GamesView'
+import { OfficialView, type OfficialState } from './OfficialView'
+import { isLimited, loadOfficial, type OfficialFile, type OfficialPlayer } from './official'
+import { ReleaseNotes } from './ReleaseNotesDialog'
 import { DeckStatsView } from './DeckStatsView'
 import { TradeView } from './TradeView'
 import { gameRecord, type GameEntry } from './games'
@@ -88,7 +90,6 @@ import {
   type EventWhen,
 } from './stores'
 import { StoresMap, type MapCenter } from './StoresMap'
-import { StoreDisplays } from './StoreDisplays'
 import { RoadmapView } from './RoadmapView'
 import { cardMatchesQuery } from './search'
 import {
@@ -112,7 +113,7 @@ import { CM_FEE_PCT, defaultPicks, entryProfit, feeFor, groupKey, localDay, post
 import { CopyEditor, MoneyInput, fmtSignedEur } from './CopyEditor'
 import { cardArt, cardThumb, layeredArtBackground, loadThumbIndex, preloadArt, thumbForImage } from './cardImages'
 
-type Tab = 'home' | 'games' | 'collection' | 'owned' | 'catalog' | 'sales' | 'decks' | 'borrowed' | 'stores' | 'dopamin' | 'rules' | 'backup'
+type Tab = 'home' | 'games' | 'collection' | 'catalog' | 'sales' | 'decks' | 'borrowed' | 'stores' | 'rules' | 'backup'
 
 const emptyTrade = (): Trade => ({ give: [], take: [], pay: null, get: null, with: '', at: localDay() })
 
@@ -985,7 +986,7 @@ export default function App() {
   const [borrowImportOpen, setBorrowImportOpen] = useState(false)
   const [borrowNotice, setBorrowNotice] = useState<string | null>(null)
   /** Store tab: display price comparison or the store locator. */
-  const [storeView, setStoreView] = useState<'displays' | 'stores' | 'roadmap'>('displays')
+  const [storeView, setStoreView] = useState<'stores' | 'roadmap'>('stores')
   /** Saved home location for the store search (rb.storeHome.v1), searched when the store view opens. */
   const [storeHome, setStoreHome] = useState(() => { try { return localStorage.getItem(STORE_HOME_KEY) || '' } catch { return '' } })
   const [storeQuery, setStoreQuery] = useState(storeHome)
@@ -1059,7 +1060,16 @@ export default function App() {
   const [games, setGames] = useState<GameEntry[]>(loadGames)
   /** Deck preselected in the Matches form ("Log a match" in the deck header). */
   const [gamesDeckId, setGamesDeckId] = useState<string | null>(null)
+  const [gamesView, setGamesView] = useState<'official' | 'own'>('official')
+  /** Who the user is on eloshowdown, and the last history loaded for them. */
+  const [player, setPlayer] = useState<OfficialPlayer | null>(loadPlayer)
+  const [official, setOfficial] = useState<OfficialFile | null>(loadOfficialFile)
+  const [officialState, setOfficialState] = useState<OfficialState>('idle')
+  const officialSeq = useRef(0)
+  const [notesOpen, setNotesOpen] = useState(false)
   const [statsDeckId, setStatsDeckId] = useState<string | null>(null)
+  /** The history of the picked player (a restored backup can bring another one). */
+  const officialFile = player && official?.player === player.id ? official : null
   /** Review card being edited: stays on screen until "Next", even once its copies are done. */
   const [reviewId, setReviewId] = useState<string | null>(null)
   const [reviewSkipped, setReviewSkipped] = useState<string[]>([])
@@ -1121,17 +1131,16 @@ export default function App() {
   const [updateInfo, setUpdateInfo] = useState<{ status: string; version?: string; message?: string; percent?: number } | null>(null)
   const [isFullScreen, setIsFullScreen] = useState(false)
   const [rawPriceBook, setPriceBook] = useState<PriceBook | null>(null)
-  // null = binder dashboard; 'owned' = all owned; set code = that set binder
+  // null = binder dashboard; set code = that set binder
   const [binderView, setBinderView] = useState<string | null>(null)
   const [hideNexusNight, setHideNexusNight] = useState<boolean>(() => loadFlag(HIDE_NN_KEY))
   const [binderOwnedOnly, setBinderOwnedOnly] = useState(false)
-  /** Set filter in the All owned tab ('' = every set). */
-  const [ownedSet, setOwnedSet] = useState('')
+  /** Catalogue order: as listed, or by the price of one copy. */
   const [ownedSort, setOwnedSort] = useState<'set' | 'price-desc' | 'price-asc'>('set')
   /** Sales search order: catalogue, recently added to the collection, or by the value of one copy. */
   const [saleSort, setSaleSort] = useState<'default' | 'new' | 'price-asc' | 'price-desc'>('default')
   const [ownedBorrowedOnly, setOwnedBorrowedOnly] = useState(false)
-  /** All owned: only cards no deck uses (with Borrowed only: borrowed cards you can give back). */
+  /** Catalogue: only cards with copies no deck needs (with Borrowed only: borrowed cards you can give back). */
   const [ownedNotInDeck, setOwnedNotInDeck] = useState(false)
   const [binderMissing, setBinderMissing] = useState(false)
   const [binderMissingFoil, setBinderMissingFoil] = useState(false)
@@ -1483,6 +1492,36 @@ export default function App() {
   useEffect(() => saveSaleAsks(saleAsks), [saleAsks])
   useEffect(() => saveSoldLog(soldLog), [soldLog])
   useEffect(() => saveGames(games), [games])
+
+  /** Loads the official history; only the newest request may write its result. */
+  async function refreshOfficial(id: number) {
+    const seq = ++officialSeq.current
+    setOfficialState('busy')
+    try {
+      const file = await loadOfficial(id)
+      if (seq !== officialSeq.current) return
+      setOfficial(file)
+      saveOfficialFile(file)
+      setOfficialState('idle')
+    } catch (e) {
+      if (seq === officialSeq.current) setOfficialState(isLimited(e) ? 'limited' : 'error')
+    }
+  }
+  /** Picks the player on eloshowdown (null = nobody) and drops the history of the one before. */
+  function pickPlayer(p: OfficialPlayer | null) {
+    officialSeq.current += 1
+    setPlayer(p)
+    savePlayer(p)
+    setOfficial(null)
+    saveOfficialFile(null)
+    setOfficialState('idle')
+    if (p) void refreshOfficial(p.id)
+  }
+  // At the start; eloshowdown updates once a day, so an hour old copy is still good.
+  useEffect(() => {
+    if (player && !(officialFile && Date.now() - officialFile.at < 3600000)) void refreshOfficial(player.id)
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once at the start
+  }, [])
   /** The sold list by month (YYYY-MM), newest first. */
   const soldMonths = useMemo(() => {
     const m = new Map<string, SoldEntry[]>()
@@ -1554,7 +1593,7 @@ export default function App() {
   }, [cards])
 
   /** The collection the app works with: plain runes are bulk nobody tracks, so their stored counts are
-   *  left out of everything (value, progress, All owned, decks, sales). Nothing is deleted from storage;
+   *  left out of everything (value, progress, decks, sales). Nothing is deleted from storage;
    *  alt art runes stay tracked. */
   const collection = useMemo(() => withoutPlainRunes(rawCollection, byId), [rawCollection, byId])
   const isUntracked = useCallback((id: string) => { const c = byId.get(id); return !!c && isPlainRune(c) }, [byId])
@@ -1609,18 +1648,15 @@ export default function App() {
   const deferredQ = useDeferredValue(q)
   const filtered = useMemo(() => {
     const query = deferredQ.trim().toLowerCase()
-    return cards.filter((c) => {
-      if (ownedOnly && ownedQty(collection[c.id]) <= 0) return false
-      return matchesFilters(c, query)
-    })
-  }, [cards, deferredQ, setFilter, typeFilter, domainFilter, costFilter, raritySigned, rarityOver, rarityPromo, rarityUltimate, rarityPick, abilityFilter, ownedOnly, collection])
+    return cards.filter((c) => matchesFilters(c, query))
+  }, [cards, deferredQ, setFilter, typeFilter, domainFilter, costFilter, raritySigned, rarityOver, rarityPromo, rarityUltimate, rarityPick, abilityFilter])
 
   const ownedCards = useMemo(
     () => cards.filter((c) => ownedQty(collection[c.id]) > 0),
     [cards, collection],
   )
   const borrowedTotals = useMemo(() => borrowedQtyById(borrowed), [borrowed])
-  /** Copies borrowed from other people: shown in All owned and usable in decks, but not part of the collection. */
+  /** Copies borrowed from other people: shown in the catalogue's Owned only and usable in decks, but not part of the collection. */
   const borrowedInTotals = useMemo(() => borrowedQtyById(borrowed, true), [borrowed])
   const borrowedInFrom = useMemo(() => borrowedFromById(borrowed), [borrowed])
 
@@ -1738,20 +1774,6 @@ export default function App() {
     }
     return points
   }, [priceHistory, priceBook, cards])
-
-  // The "All owned" tab is the owned binder; leaving it (or opening it from anywhere) keeps binderView in sync.
-  useEffect(() => {
-    if (tab === 'owned' && binderView !== 'owned') {
-      setBinderView('owned')
-      setBinderRarity(null)
-      setQ('')
-      setBinderOwnedOnly(false)
-      setBinderMissing(false)
-      setBinderMissingFoil(false)
-    } else if (tab !== 'owned' && binderView === 'owned') {
-      setBinderView(null)
-    }
-  }, [tab, binderView])
 
   /** Copies decks handed to other decks by an import (`DeckGift`), as they still hold. */
   const gifts = useMemo(() => givenCopies(deckGifts, decks), [deckGifts, decks])
@@ -1873,7 +1895,6 @@ export default function App() {
       setBinderRarity(null)
       setBinderMissing(false)
       setBinderMissingFoil(false)
-      setOwnedSet('')
       setOwnedBorrowedOnly(false)
       setOwnedNotInDeck(false)
       setSaleQ('')
@@ -1901,6 +1922,8 @@ export default function App() {
     else if (to === 'buy') openBuyAsk([])
     else if (to === 'review' || to === 'trade') { switchTab('sales'); setSalesView(to) }
     else if (to === 'roadmap') { switchTab('stores'); setStoreView('roadmap') }
+    else if (to === 'log') { switchTab('games'); setGamesView('own') }
+    else if (to === 'official') { switchTab('games'); setGamesView('official') }
     else switchTab(to)
   }
 
@@ -1913,12 +1936,10 @@ export default function App() {
     el.classList.toggle('up', r.bottom + list.offsetHeight + 12 > clip.bottom && r.top - list.offsetHeight - 12 > clip.top)
   }
 
-  /** Shows one card in All owned: the tab's filters reset, then the search holds its code. */
-  function showInOwned(c: Card) {
+  /** Shows one card in the catalogue: the tab's filters reset, then the search holds its code. */
+  function showInCatalog(c: Card) {
     setCardLightbox(null)
-    switchTab('owned')
-    // binderView too, else the effect that syncs it with the tab clears the search again.
-    setBinderView('owned')
+    switchTab('catalog')
     setQ(c.code)
   }
 
@@ -1989,7 +2010,26 @@ export default function App() {
 
   // Rebuilt only when what the tiles show changes, not on every keystroke.
   // bump and openCardLightbox only call state setters, so the captured versions stay correct.
-  const catalogGrid = useMemo(() => filtered.map((c) => (
+  /** The catalogue behind its owned filters (borrowed cards count as there) and its order. */
+  const catalogCards = useMemo(() => {
+    const list = filtered.filter((c) => (!ownedOnly || ownedQty(collection[c.id]) > 0 || borrowedInTotals.has(c.id))
+      && (!ownedBorrowedOnly || borrowedInTotals.has(c.id))
+      && (!ownedNotInDeck || (!isPlainRune(c) && spareCopies(c.id) > 0)))
+    if (ownedSort === 'set') return list
+    // Price of one copy: the foil price when you only have foils or the card only exists as foil.
+    const price = new Map(list.map((c) => {
+      const o = collection[c.id]
+      return [c.id, unitEur(priceBook?.cards[c.id], isFoilOnly(c) || (!o?.qty && !!o?.foil))]
+    }))
+    const dir = ownedSort === 'price-asc' ? 1 : -1
+    return list.sort((a, b) => {
+      const pa = price.get(a.id), pb = price.get(b.id)
+      return pa == null || pb == null ? (pa == null ? 1 : 0) - (pb == null ? 1 : 0) : dir * (pa - pb)
+    })
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- spareCopies reads the decks and the borrowed copies listed here
+  }, [filtered, ownedOnly, ownedBorrowedOnly, ownedNotInDeck, ownedSort, collection, borrowedInTotals, borrowedTotals, decksByCard, priceBook])
+
+  const catalogGrid = useMemo(() => catalogCards.map((c) => (
     <CardTile
       key={c.id}
       c={c}
@@ -1998,55 +2038,31 @@ export default function App() {
       priceEntry={priceBook?.cards[c.id]}
       variant="catalog"
       errata={!!errataFor(c)}
+      inDecks={decksByCard.get(c.id)}
+      onOpenDeck={openDeck}
+      // With Borrowed only, only borrowed copies can go back: never more than you borrowed.
+      spare={ownedNotInDeck ? (ownedBorrowedOnly ? Math.min(spareCopies(c.id), borrowedInTotals.get(c.id) || 0) : spareCopies(c.id)) : undefined}
+      borrowedFrom={borrowedInFrom.get(c.id)}
       onOpen={openCardLightbox}
       onBump={bump}
     />
-  )), [filtered, collection, lang, priceBook, errata])
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- catalogCards already follows the owned filters
+  )), [catalogCards, collection, lang, priceBook, errata, decksByCard, borrowedInFrom])
 
   const binderCards = useMemo(() => {
     if (binderView == null) return [] as Card[]
     const query = deferredQ.trim().toLowerCase()
-    let list: Card[]
-    if (binderView === 'owned') {
-      list = cards.filter((c) => !isPlainRune(c)
-        && (ownedBorrowedOnly ? borrowedInTotals.has(c.id) : ownedQty(collection[c.id]) > 0 || borrowedInTotals.has(c.id))
-        && (!ownedSet || c.set === ownedSet)
-        && (!ownedNotInDeck || spareCopies(c.id) > 0))
-    } else {
-      list = cards.filter((c) => c.set === binderView && !isPlainRune(c))
-    }
-    list = list.filter((c) => {
-      const n = ownedQty(collection[c.id]) + (binderView === 'owned' ? borrowedInTotals.get(c.id) || 0 : 0)
+    return cards.filter((c) => {
+      if (c.set !== binderView || isPlainRune(c)) return false
+      const n = ownedQty(collection[c.id])
       if (binderOwnedOnly && n <= 0) return false
       if (binderMissing && n > 0) return false
-      if (binderMissingFoil && (isPlainRune(c) || hasFoilCopy(c, collection[c.id]))) return false
+      if (binderMissingFoil && hasFoilCopy(c, collection[c.id])) return false
       if (binderRarity && (c.rarity || 'Other') !== binderRarity) return false
       return matchesSharedFilters(c, query)
-    })
-    // All owned mixes sets: keep them in binder order, then by card number.
-    const rank = (s: string) => { const i = (BINDER_SET_ORDER as readonly string[]).indexOf(s); return i < 0 ? BINDER_SET_ORDER.length : i }
-    const bySet = (a: Card, b: Card) => rank(a.set) - rank(b.set) || a.set.localeCompare(b.set) || a.cn - b.cn || a.code.localeCompare(b.code)
-    if (binderView !== 'owned' || ownedSort === 'set') return [...list].sort(bySet)
-    // Price of one copy you own: the foil price if you only have foils (or the card only exists as foil).
-    const price = (c: Card) => {
-      const o = collection[c.id]
-      return unitEur(priceBook?.cards[c.id], isFoilOnly(c) || !(o?.qty || 0))
-    }
-    const dir = ownedSort === 'price-asc' ? 1 : -1
-    return [...list].sort((a, b) => {
-      const pa = price(a), pb = price(b)
-      if (pa == null || pb == null) return (pa == null ? 1 : 0) - (pb == null ? 1 : 0) || bySet(a, b)
-      return dir * (pa - pb) || bySet(a, b)
-    })
-  }, [binderView, cards, collection, borrowedInTotals, deferredQ, binderOwnedOnly, binderMissing, binderMissingFoil, binderRarity, ownedSet, ownedSort, ownedBorrowedOnly, ownedNotInDeck, decksByCard, borrowedTotals, priceBook, domainFilter, costFilter, raritySigned, rarityOver, rarityPromo, rarityUltimate, rarityPick, abilityFilter])
+    }).sort((a, b) => a.cn - b.cn || a.code.localeCompare(b.code))
+  }, [binderView, cards, collection, deferredQ, binderOwnedOnly, binderMissing, binderMissingFoil, binderRarity, domainFilter, costFilter, raritySigned, rarityOver, rarityPromo, rarityUltimate, rarityPick, abilityFilter])
 
-  /** Sets with owned cards, in binder order, for the All owned set filter. */
-  const ownedSets = useMemo(() => {
-    const counts = new Map<string, number>()
-    for (const c of cards) if (!isPlainRune(c) && (ownedQty(collection[c.id]) > 0 || borrowedInTotals.has(c.id))) counts.set(c.set, (counts.get(c.set) || 0) + 1)
-    const rank = (s: string) => { const i = (BINDER_SET_ORDER as readonly string[]).indexOf(s); return i < 0 ? BINDER_SET_ORDER.length : i }
-    return [...counts].sort(([a], [b]) => rank(a) - rank(b) || a.localeCompare(b))
-  }, [cards, collection, borrowedInTotals])
 
   const rarityBySet = useMemo(() => {
     const out: Record<string, { rarity: string; total: number; owned: number }[]> = {}
@@ -2072,7 +2088,7 @@ export default function App() {
   }, [cards, sets, collection])
 
   const activeBinderProgress = useMemo(() => {
-    if (!binderView || binderView === 'owned') return null
+    if (!binderView) return null
     return setProgress.find((s) => s.id === binderView) || null
   }, [binderView, setProgress])
 
@@ -2530,7 +2546,7 @@ export default function App() {
 
   /** Missing cards of the open set (current rarity filter), as a Cardmarket wants list. */
   function binderMissingCards(foil: boolean) {
-    if (!binderView || binderView === 'owned') return []
+    if (!binderView) return []
     return cards
       .filter((c) => c.set === binderView && !isPlainRune(c) && (!binderRarity || (c.rarity || 'Other') === binderRarity))
       .filter((c) => (foil ? !isPlainRune(c) && !hasFoilCopy(c, collection[c.id]) : ownedQty(collection[c.id]) <= 0))
@@ -3215,7 +3231,7 @@ export default function App() {
                     <span className="qty-label">{t(lang, 'decks.ownsLabel')}</span>
                     <b className={short ? 'short' : 'have'}>{have}</b>
                     {otherCopies > 0 && (
-                      // Hover or keyboard focus shows the other prints; each one jumps to All owned.
+                      // Hover or keyboard focus shows the other prints; each one jumps to the catalogue.
                       // The row's floating card preview follows the mouse and would stack on this popover: no preview
                       // anywhere over the label or the popover.
                       <span className="row-stat-note prints-pop" tabIndex={0} onMouseEnter={(e) => { hideCardPreview(); placePrintsPop(e.currentTarget) }} onFocus={(e) => placePrintsPop(e.currentTarget)} onMouseMove={(e) => e.stopPropagation()}>
@@ -3240,8 +3256,8 @@ export default function App() {
                               >
                                 <button
                                   type="button"
-                                  title={elsewhere.length ? t(lang, 'decks.showInOwned') : t(lang, 'decks.printDragHint')}
-                                  onClick={(e) => { e.stopPropagation(); showInOwned(p) }}
+                                  title={elsewhere.length ? t(lang, 'decks.showInCatalog') : t(lang, 'decks.printDragHint')}
+                                  onClick={(e) => { e.stopPropagation(); showInCatalog(p) }}
                                 >
                                   <span className="prints-pop-art">
                                     {p.image ? <img src={thumbForImage(p.image)} alt="" loading="lazy" decoding="async" draggable={false} /> : null}
@@ -3948,8 +3964,8 @@ export default function App() {
    * data-card-id, and the list is the closest ancestor that holds more than one.
    */
   useEffect(() => {
-    // Browsing only makes sense in the card grids: All owned, a set binder, the catalogue and the sales cart.
-    const browsable = tab === 'owned' || tab === 'catalog' || (tab === 'collection' && binderView != null) || (tab === 'sales' && salesView === 'cart')
+    // Browsing only makes sense in the card grids: a set binder, the catalogue and the sales cart.
+    const browsable = tab === 'catalog' || (tab === 'collection' && binderView != null) || (tab === 'sales' && salesView === 'cart')
     if (!cardLightbox || !browsable) return setLbNav({})
     // The search lists on the right are not part of the grid.
     const outside = (el: Element) => !el.closest('.card-lightbox, .picker-card')
@@ -4190,16 +4206,14 @@ export default function App() {
             ['home', 'tab.home', 'house'],
             ['nav.collection'],
             ['collection', 'tab.collection', 'album'],
-            ['owned', 'collection.allOwned', 'badge-check'],
             ['catalog', 'tab.catalog', 'layout-grid'],
             ['sales', 'tab.sales', 'coins'],
             ['nav.play'],
             ['decks', 'tab.decks', 'layers'],
             ['games', 'tab.games', 'trophy'],
             ['borrowed', 'tab.borrowed', 'handshake'],
-            ['stores', 'tab.stores', 'store'],
+            ['stores', 'tab.stores', 'calendar'],
             ['nav.more'],
-            ['dopamin', 'tab.dopamin', 'booster-open'],
             ['rules', 'tab.rules', 'book-open'],
             ['backup', 'tab.backup', 'database-backup'],
           ] as const).map(([id, key, icon]) => key === undefined ? <div key={id} className="side-heading">{t(lang, id)}</div> : (
@@ -4279,7 +4293,11 @@ export default function App() {
               <span className="dl-label">{updateLabel()}</span>
             </button>
           </div>
-          <div className="maker-credit">made by Stefan</div>
+          <div className="maker-credit">
+            <button type="button" className="link-btn" onClick={() => setNotesOpen(true)}>{t(lang, 'notes.title')}</button>
+            <span aria-hidden="true">·</span>
+            <span>made by Stefan</span>
+          </div>
         </div>
       </aside>
 
@@ -4303,7 +4321,7 @@ export default function App() {
         </header>
 
       {/* key: a new tab starts at the top and fades in (.main animation). */}
-      <main key={tab} className={`main${tab === 'stores' ? ' main-stores' : ''}${(tab === 'collection' || tab === 'owned') && binderView != null ? ' main-binder' : ''}${tab === 'dopamin' ? ' main-dopamin' : ''}`}>
+      <main key={tab} className={`main${tab === 'stores' ? ' main-stores' : ''}${tab === 'collection' && binderView != null ? ' main-binder' : ''}`}>
         {tab === 'home' && catalog && (
           <HomeView
             lang={lang}
@@ -4328,6 +4346,7 @@ export default function App() {
               }
             })}
             games={games}
+            official={officialFile?.matches ?? null}
             review={reviewStack.length}
             onOpenCard={openCardLightbox}
             onOpenDeck={openDeck}
@@ -4336,7 +4355,21 @@ export default function App() {
           />
         )}
 
-        {tab === 'games' && catalog && (
+        {tab === 'games' && (
+          <div className="stores-view-switch" role="tablist">
+            {(['official', 'own'] as const).map((v) => (
+              <button key={v} type="button" role="tab" aria-selected={gamesView === v} className={`chip${gamesView === v ? ' active' : ''}`} onClick={() => setGamesView(v)}>
+                <Icon name={v === 'official' ? 'trophy' : 'layers'} />{t(lang, v === 'official' ? 'official.tab' : 'games.tab')}
+              </button>
+            ))}
+          </div>
+        )}
+
+        {tab === 'games' && gamesView === 'official' && (
+          <OfficialView lang={lang} player={player} file={officialFile} state={officialState} onPlayer={pickPlayer} onRefresh={() => { if (player) void refreshOfficial(player.id) }} openLink={openLink} />
+        )}
+
+        {tab === 'games' && gamesView === 'own' && catalog && (
           <GamesView lang={lang} log={games} onChange={setGames} decks={decks} legendOf={deckLegend} legends={legends} startDeck={gamesDeckId} onOpenDeck={openDeck} />
         )}
 
@@ -4595,16 +4628,12 @@ export default function App() {
           )
         })()}
 
-        {(tab === 'collection' || tab === 'owned') && binderView != null && (
+        {tab === 'collection' && binderView != null && (
           <div className="binder-view">
             <div className="binder-head">
-              {tab === 'collection' && (
-                <button type="button" className="btn icon" title={t(lang, 'collection.back')} aria-label={t(lang, 'collection.back')} onClick={() => { setBinderView(null); setBinderRarity(null) }}><Icon name="arrow-left" /></button>
-              )}
+              <button type="button" className="btn icon" title={t(lang, 'collection.back')} aria-label={t(lang, 'collection.back')} onClick={() => { setBinderView(null); setBinderRarity(null) }}><Icon name="arrow-left" /></button>
               <h2 className="binder-head-title">
-                {binderView === 'owned'
-                  ? t(lang, 'collection.allOwned')
-                  : `${activeBinderProgress?.id || binderView} - ${activeBinderProgress?.name || sets[binderView] || binderView}`}
+                {`${activeBinderProgress?.id || binderView} - ${activeBinderProgress?.name || sets[binderView] || binderView}`}
               </h2>
               {activeBinderProgress && (
                 <span className="sub">
@@ -4615,9 +4644,6 @@ export default function App() {
                   )}
                 </span>
               )}
-              {binderView === 'owned' && (
-                <span className="sub">{totals.unique} Unique | {totals.copies} {t(lang, 'bulk.copies')}</span>
-              )}
               <SearchInput
                 wrapClassName="binder-search"
                 lang={lang}
@@ -4627,7 +4653,7 @@ export default function App() {
               />
             </div>
             <div className="toolbar filter-bar">
-              {binderView !== 'owned' && (rarityBySet[binderView] || []).map((row) => {
+              {(rarityBySet[binderView] || []).map((row) => {
                 const pct = row.total ? Math.round((row.owned / row.total) * 100) : 0
                 const active = binderRarity === row.rarity
                 return (
@@ -4645,89 +4671,31 @@ export default function App() {
                   </button>
                 )
               })}
-              {binderView !== 'owned' && (rarityBySet[binderView] || []).length > 0 && <span className="toolbar-sep" aria-hidden="true" />}
-              {binderView === 'owned' && (
-                <>
-                  <button type="button" className={`chip set-chip ${!ownedSet ? 'active' : ''}`} aria-pressed={!ownedSet} onClick={() => setOwnedSet('')}>
-                    {t(lang, 'catalog.allSets')}
-                  </button>
-                  {ownedSets.map(([sid, n]) => (
-                    <button
-                      key={sid}
-                      type="button"
-                      className={`chip set-chip ${ownedSet === sid ? 'active' : ''}`}
-                      aria-pressed={ownedSet === sid}
-                      title={sets[sid] || sid}
-                      onClick={() => setOwnedSet((cur) => (cur === sid ? '' : sid))}
-                    >
-                      {sid}<span className="set-chip-count">{n}</span>
-                    </button>
-                  ))}
-                  <span className="toolbar-sep" aria-hidden="true" />
-                  <select
-                    className="select"
-                    aria-label={t(lang, 'owned.sort')}
-                    value={ownedSort}
-                    onChange={(e) => setOwnedSort(e.target.value as typeof ownedSort)}
-                  >
-                    <option value="set">{t(lang, 'owned.sortSet')}</option>
-                    <option value="price-desc">{t(lang, 'owned.sortPriceDesc')}</option>
-                    <option value="price-asc">{t(lang, 'owned.sortPriceAsc')}</option>
-                  </select>
-                  <button
-                    type="button"
-                    className={`chip ${ownedBorrowedOnly ? 'active' : ''}`}
-                    aria-pressed={ownedBorrowedOnly}
-                    onClick={() => setOwnedBorrowedOnly((v) => !v)}
-                  >
-                    <Icon name="check" />{t(lang, 'owned.borrowedOnly')}
-                  </button>
-                  <button
-                    type="button"
-                    className={`chip ${ownedNotInDeck ? 'active' : ''}`}
-                    aria-pressed={ownedNotInDeck}
-                    title={t(lang, 'owned.notInDeckHint')}
-                    onClick={() => setOwnedNotInDeck((v) => !v)}
-                  >
-                    <Icon name="layers" />{t(lang, 'owned.notInDeck')}
-                  </button>
-                  <button type="button" className="btn small" title={t(lang, 'buy.hint')} onClick={() => openBuyAsk([])}>
-                    <Icon name="shopping-cart" />{t(lang, 'buy.open')}
-                  </button>
-                </>
-              )}
-              {binderView !== 'owned' && (
-                <button
-                  type="button"
-                  className={`chip ${binderOwnedOnly ? 'active' : ''}`}
-                  onClick={() => { setBinderOwnedOnly((v) => !v); if (!binderOwnedOnly) { setBinderMissing(false); setBinderMissingFoil(false) } }}
-                >
-                  <Icon name="check" />{t(lang, 'collection.ownedOnly')}
-                </button>
-              )}
-              {binderView !== 'owned' && (
-                <button
-                  type="button"
-                  className={`chip ${binderMissing ? 'active' : ''}`}
-                  onClick={() => { setBinderMissing((v) => !v); if (!binderMissing) { setBinderOwnedOnly(false); setBinderMissingFoil(false) } }}
-                >
-                  <Icon name="list-x" />{t(lang, 'collection.missing')}
-                </button>
-              )}
-              {binderView !== 'owned' && (
-                <button
-                  type="button"
-                  className={`chip ${binderMissingFoil ? 'active' : ''}`}
-                  onClick={() => { setBinderMissingFoil((v) => !v); if (!binderMissingFoil) { setBinderOwnedOnly(false); setBinderMissing(false) } }}
-                >
-                  <Icon name="list-x" />{t(lang, 'collection.missingFoil')}
-                </button>
-              )}
-              {binderView !== 'owned' && (
-                <button type="button" className="btn" onClick={openMissingExport} title={t(lang, 'missing.btnTitle')}>
-                  <Icon name="external-link" />{t(lang, binderMissingFoil ? 'missing.btnFoil' : 'missing.btn')}
-                </button>
-              )}
+              {(rarityBySet[binderView] || []).length > 0 && <span className="toolbar-sep" aria-hidden="true" />}
+              <button
+                type="button"
+                className={`chip ${binderOwnedOnly ? 'active' : ''}`}
+                onClick={() => { setBinderOwnedOnly((v) => !v); if (!binderOwnedOnly) { setBinderMissing(false); setBinderMissingFoil(false) } }}
+              >
+                <Icon name="check" />{t(lang, 'collection.ownedOnly')}
+              </button>
+              <button
+                type="button"
+                className={`chip ${binderMissing ? 'active' : ''}`}
+                onClick={() => { setBinderMissing((v) => !v); if (!binderMissing) { setBinderOwnedOnly(false); setBinderMissingFoil(false) } }}
+              >
+                <Icon name="list-x" />{t(lang, 'collection.missing')}
+              </button>
+              <button
+                type="button"
+                className={`chip ${binderMissingFoil ? 'active' : ''}`}
+                onClick={() => { setBinderMissingFoil((v) => !v); if (!binderMissingFoil) { setBinderOwnedOnly(false); setBinderMissing(false) } }}
+              >
+                <Icon name="list-x" />{t(lang, 'collection.missingFoil')}
+              </button>
+              <button type="button" className="btn" onClick={openMissingExport} title={t(lang, 'missing.btnTitle')}>
+                <Icon name="external-link" />{t(lang, binderMissingFoil ? 'missing.btnFoil' : 'missing.btn')}
+              </button>
               <RarityMenu
                 lang={lang}
                 open={rarityMenuOpen}
@@ -4752,9 +4720,7 @@ export default function App() {
             <div className="binder-scroll">
             {binderCards.length === 0 && (
               <div className="empty">
-                {binderView === 'owned' && ownedCards.length === 0
-                  ? t(lang, 'collection.emptyNone')
-                  : t(lang, 'collection.emptyFilter')}
+                {t(lang, 'collection.emptyFilter')}
               </div>
             )}
 
@@ -4772,11 +4738,6 @@ export default function App() {
                     errata={!!errataFor(c)}
                     inDecks={decksByCard.get(c.id)}
                     onOpenDeck={openDeck}
-                    // With Borrowed only, only borrowed copies can go back: never more than you borrowed.
-                    spare={binderView === 'owned' && ownedNotInDeck
-                      ? (ownedBorrowedOnly ? Math.min(spareCopies(c.id), borrowedInTotals.get(c.id) || 0) : spareCopies(c.id))
-                      : undefined}
-                    borrowedFrom={binderView === 'owned' ? borrowedInFrom.get(c.id) : undefined}
                     onOpen={openCardLightbox}
                     onBump={bump}
                   />
@@ -4809,6 +4770,14 @@ export default function App() {
                   <option key={ty} value={ty}>{ty}</option>
                 ))}
               </select>
+              <select className="select" style={{ maxWidth: 190 }} aria-label={t(lang, 'owned.sort')} value={ownedSort} onChange={(e) => setOwnedSort(e.target.value as typeof ownedSort)}>
+                <option value="set">{t(lang, 'owned.sortSet')}</option>
+                <option value="price-desc">{t(lang, 'owned.sortPriceDesc')}</option>
+                <option value="price-asc">{t(lang, 'owned.sortPriceAsc')}</option>
+              </select>
+              <button type="button" className="btn" title={t(lang, 'buy.hint')} onClick={() => openBuyAsk([])}>
+                <Icon name="shopping-cart" />{t(lang, 'buy.open')}
+              </button>
             </div>
             <div className="toolbar filter-bar">
               <RarityMenu
@@ -4831,10 +4800,17 @@ export default function App() {
               <button type="button" className={`chip ${ownedOnly ? 'active' : ''}`} aria-pressed={ownedOnly} onClick={() => setOwnedOnly((v) => !v)}>
                 <Icon name="check" />{t(lang, 'catalog.ownedOnly')}
               </button>
+              <button type="button" className={`chip ${ownedBorrowedOnly ? 'active' : ''}`} aria-pressed={ownedBorrowedOnly} onClick={() => setOwnedBorrowedOnly((v) => !v)}>
+                <Icon name="handshake" />{t(lang, 'owned.borrowedOnly')}
+              </button>
+              <button type="button" className={`chip ${ownedNotInDeck ? 'active' : ''}`} aria-pressed={ownedNotInDeck} title={t(lang, 'owned.notInDeckHint')} onClick={() => setOwnedNotInDeck((v) => !v)}>
+                <Icon name="layers" />{t(lang, 'owned.notInDeck')}
+              </button>
               <DomainFilterRow value={domainFilter} onChange={setDomainFilter} lang={lang} />
               <CostFilterRow value={costFilter} onChange={setCostFilter} lang={lang} />
             </div>
 
+            {catalogCards.length === 0 && <div className="empty">{t(lang, ownedOnly && !totals.unique ? 'collection.emptyNone' : 'collection.emptyFilter')}</div>}
             <div className="grid">{catalogGrid}</div>
           </>
         )}
@@ -5391,7 +5367,7 @@ export default function App() {
                                 </button>
                               )}
                               {deckCount(d) > 0 && (
-                                <button type="button" className="btn small" title={t(lang, 'games.log')} onClick={() => { switchTab('games'); setGamesDeckId(d.id) }}>
+                                <button type="button" className="btn small" title={t(lang, 'games.log')} onClick={() => { switchTab('games'); setGamesView('own'); setGamesDeckId(d.id) }}>
                                   <Icon name="trophy" />{t(lang, 'games.log')}{games.some((g) => g.deckId === d.id) && <> · {recordText(gameRecord(games.filter((g) => g.deckId === d.id)))}</>}
                                 </button>
                               )}
@@ -5790,7 +5766,7 @@ export default function App() {
 
         {tab === 'stores' && (
           <div className="stores-view-switch" role="tablist">
-            {(['displays', 'stores', 'roadmap'] as const).map((v) => (
+            {(['stores', 'roadmap'] as const).map((v) => (
               <button
                 key={v}
                 type="button"
@@ -5799,14 +5775,12 @@ export default function App() {
                 className={`chip${storeView === v ? ' active' : ''}`}
                 onClick={() => setStoreView(v)}
               >
-                <Icon name={v === 'displays' ? 'package' : v === 'stores' ? 'map-pinned' : 'calendar'} />
-                {t(lang, v === 'displays' ? 'stores.viewDisplays' : v === 'stores' ? 'stores.viewStores' : 'stores.viewRoadmap')}
+                <Icon name={v === 'stores' ? 'map-pinned' : 'calendar'} />
+                {t(lang, v === 'stores' ? 'stores.viewStores' : 'stores.viewRoadmap')}
               </button>
             ))}
           </div>
         )}
-
-        {tab === 'stores' && storeView === 'displays' && <StoreDisplays lang={lang} openLink={openLink} />}
 
         {tab === 'stores' && storeView === 'roadmap' && <RoadmapView lang={lang} openLink={openLink} />}
 
@@ -6094,7 +6068,6 @@ export default function App() {
           </div>
         )}
 
-        {tab === 'dopamin' && catalog && <Dopamin cards={catalog.cards} lang={lang} prices={priceBook} />}
         {tab === 'rules' && <RulesView lang={lang} openLink={openLink} />}
         {tab === 'backup' && <BackupView lang={lang} skip={isUntracked} />}
 
@@ -6146,6 +6119,8 @@ export default function App() {
           </div>
         </div>
       )}
+
+      {notesOpen && <ReleaseNotes lang={lang} version={appVersion} onClose={() => setNotesOpen(false)} openLink={openLink} />}
 
       {cmExport && (
         <div

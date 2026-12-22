@@ -6,6 +6,7 @@ import { recordText } from './GamesView'
 import { Icon } from './Icon'
 import { fmtEur, t, type Lang } from './i18n'
 import { Thumb, pct } from './MatchupView'
+import type { OfficialMatch } from './official'
 import { priceMovers, valueAt, type Mover, type PricePoint } from './priceHistory'
 import { daysUntil, loadRoadmap, upcoming, type RoadmapFile } from './roadmap'
 import { localDay } from './soldLog'
@@ -20,10 +21,10 @@ const MIN_MOVE_EUR = 0.1
 
 export type HomeDeck = { id: string; name: string; legend?: Card; cards: number; complete: boolean; missing: number; missingEur: number | null; record: GameRecord }
 export type HomeSet = { id: string; name: string; total: number; owned: number; pct: number; missingEur: number | null }
-export type HomeTarget = 'value' | 'wish' | 'review' | 'decks' | 'games' | 'sets' | 'roadmap' | 'catalog' | 'buy' | 'trade'
+export type HomeTarget = 'value' | 'wish' | 'review' | 'decks' | 'official' | 'log' | 'sets' | 'roadmap' | 'catalog' | 'buy' | 'trade'
 
 /** Start page: what changed since last week and what is open, each block a way into its tab. */
-export function HomeView({ lang, value, points, weighted, collection, byId, alerts, sets, decks, games, review, onOpenCard, onOpenDeck, onOpenSet, onGo }: {
+export function HomeView({ lang, value, points, weighted, collection, byId, alerts, sets, decks, games, official, review, onOpenCard, onOpenDeck, onOpenSet, onGo }: {
   lang: Lang
   /** collection value today */
   value: number | null
@@ -37,6 +38,8 @@ export function HomeView({ lang, value, points, weighted, collection, byId, aler
   sets: HomeSet[]
   decks: HomeDeck[]
   games: GameEntry[]
+  /** the official history, null while no player is picked: then the own log stands in */
+  official: OfficialMatch[] | null
   /** owned cards whose source is still open */
   review: number
   onOpenCard: (c: Card) => void
@@ -80,7 +83,8 @@ export function HomeView({ lang, value, points, weighted, collection, byId, aler
     return vals.map((v, i) => `${i ? 'L' : 'M'}${(((v.at - t0) / (vals[vals.length - 1].at - t0 || 1)) * 100).toFixed(2)},${(36 - ((v.eur - lo) / span) * 32).toFixed(2)}`).join(' ')
   }, [points, weighted])
 
-  const all = gameRecord(games)
+  const all = gameRecord(official ?? games)
+  const toGames: HomeTarget = official || !games.length ? 'official' : 'log'
   const next = upcoming(dates?.items ?? [], today).slice(0, 5)
   const open = sets.filter((s) => s.owned > 0 && s.owned < s.total).sort((a, b) => b.owned / b.total - a.owned / a.total).slice(0, 5)
   const since = week ? t(lang, 'home.since', { date: day(week.at) }) : ''
@@ -108,7 +112,7 @@ export function HomeView({ lang, value, points, weighted, collection, byId, aler
         <h2 className="section-title grow">{t(lang, 'home.title')}</h2>
         <button type="button" className="btn" onClick={() => onGo('buy')}><Icon name="plus" />{t(lang, 'buy.open')}</button>
         <button type="button" className="btn" onClick={() => onGo('trade')}><Icon name="scale" />{t(lang, 'sales.viewTrade')}</button>
-        <button type="button" className="btn primary" onClick={() => onGo('games')}><Icon name="trophy" />{t(lang, 'games.log')}</button>
+        <button type="button" className="btn primary" onClick={() => onGo('log')}><Icon name="trophy" />{t(lang, 'games.log')}</button>
       </div>
 
       <div className="home-tiles">
@@ -123,7 +127,7 @@ export function HomeView({ lang, value, points, weighted, collection, byId, aler
           <b>{value == null ? '—' : fmtEur(lang, value)}</b>
           <small>{week && value ? <><b className={week.diff < 0 ? 'value-down' : 'value-up'}>{fmtSignedEur(lang, week.diff)}</b> {since}</> : t(lang, 'home.noHistory')}</small>
         </button>
-        <button type="button" className="deck-stat" onClick={() => onGo('games')}>
+        <button type="button" className="deck-stat" onClick={() => onGo(toGames)}>
           <span><i><Icon name="trophy" size={15} /></i>{t(lang, 'games.winRate')}</span>
           <b>{pct(all.wr)}</b>
           <small>{all.n ? recordText(all) : t(lang, 'home.noGames')}</small>
@@ -177,7 +181,13 @@ export function HomeView({ lang, value, points, weighted, collection, byId, aler
               </button>
             )
           }))}
-          {block(t(lang, 'home.lastGames'), 'games', games.length === 0 ? <p className="sub">{t(lang, 'home.noGames')}</p> : newestFirst(games).slice(0, 5).map((g) => (
+          {block(t(lang, 'home.lastGames'), toGames, official ? (official.length === 0 ? <p className="sub">{t(lang, 'official.empty')}</p> : official.slice(0, 5).map((m) => (
+            <div key={m.id} className="home-game">
+              <span className={`games-score ${gameResult(m)}`} title={t(lang, `games.${gameResult(m)}`)}>{t(lang, `official.${gameResult(m)}`)}</span>
+              <span className="mover-name"><b>{t(lang, 'games.vs', { opp: m.opp || t(lang, 'games.unknown') })}</b><span className="sub">{t(lang, 'official.elo')} {m.elo}</span></span>
+              <span className="sub">{day(m.at)}</span>
+            </div>
+          ))) : games.length === 0 ? <p className="sub">{t(lang, 'home.noGames')}</p> : newestFirst(games).slice(0, 5).map((g) => (
             <div key={g.id} className="home-game">
               <span className={`games-score ${gameResult(g)}`} title={t(lang, `games.${gameResult(g)}`)}>{g.won}:{g.lost}</span>
               <span className="mover-name"><b>{t(lang, 'games.vs', { opp: g.opp || t(lang, 'games.unknown') })}</b><span className="sub">{[decks.find((d) => d.id === g.deckId)?.name ?? g.deck, g.event].filter(Boolean).join(' · ')}</span></span>

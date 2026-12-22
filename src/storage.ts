@@ -1,6 +1,7 @@
 import { cleanCopyBook, type CopyBook } from './copies.ts'
 import { cleanSoldLog, type SoldEntry } from './soldLog.ts'
 import { cleanGames, type GameEntry } from './games.ts'
+import type { OfficialFile, OfficialPlayer } from './official'
 import type { DeckGift } from './deckHelpers'
 import type { BorrowedGroup, Deck, Owned } from './types'
 
@@ -110,6 +111,30 @@ export function loadGames(): GameEntry[] {
 
 export function saveGames(g: GameEntry[]) {
   writeJson(GAMES_KEY, g)
+}
+
+/** Who the user is on eloshowdown (`src/official.ts`) and the last history loaded for them (a cache). */
+const PLAYER_KEY = 'rb.player.v1'
+const OFFICIAL_KEY = 'rb.official.v1'
+
+export function loadPlayer(): OfficialPlayer | null {
+  const p = readJson<Partial<OfficialPlayer>>(PLAYER_KEY, {})
+  return typeof p.id === 'number' && typeof p.name === 'string' ? { id: p.id, name: p.name, community: p.community ?? null, country: p.country ?? null } : null
+}
+
+export function savePlayer(p: OfficialPlayer | null) {
+  if (p) writeJson(PLAYER_KEY, p)
+  else localStorage.removeItem(PLAYER_KEY)
+}
+
+export function loadOfficialFile(): OfficialFile | null {
+  const f = readJson<Partial<OfficialFile>>(OFFICIAL_KEY, {})
+  return typeof f.player === 'number' && typeof f.at === 'number' && Array.isArray(f.matches) ? { player: f.player, at: f.at, matches: f.matches, rank: f.rank ?? null } : null
+}
+
+export function saveOfficialFile(f: OfficialFile | null) {
+  if (f) writeJson(OFFICIAL_KEY, f)
+  else localStorage.removeItem(OFFICIAL_KEY)
 }
 
 const COPIES_KEY = 'rb.copies.v1'

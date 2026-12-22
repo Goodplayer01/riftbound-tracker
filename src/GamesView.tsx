@@ -11,7 +11,7 @@ import type { Card, Deck } from './types'
 
 /** Games won : lost of one match, the ways a Bo1 or Bo3 can end. */
 const RESULTS: [number, number][] = [[1, 0], [2, 0], [2, 1], [1, 1], [1, 2], [0, 2], [0, 1]]
-const RANGES = ['30', '90', 'all'] as const
+export const RANGES = ['30', '90', 'all'] as const
 
 /** What the log form holds; `id` while an entry is being changed. */
 type Draft = { id?: string; at: string; deckId: string; opp: string; result: string; first: boolean | null; event: string; note: string }

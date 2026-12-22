@@ -27,7 +27,7 @@ export function gameResult(g: Pick<GameEntry, 'won' | 'lost'>): GameResult {
 }
 
 /** Matches won, lost and drawn; draws stay out of the win rate, like in the Matchup view. */
-export function gameRecord(log: GameEntry[]): GameRecord {
+export function gameRecord(log: Pick<GameEntry, 'won' | 'lost'>[]): GameRecord {
   const r = { wins: 0, losses: 0, draws: 0 }
   for (const g of log) r[({ win: 'wins', loss: 'losses', draw: 'draws' } as const)[gameResult(g)]] += 1
   const decisive = r.wins + r.losses
@@ -35,8 +35,8 @@ export function gameRecord(log: GameEntry[]): GameRecord {
 }
 
 /** One record per key, most played first. Entries whose key is empty are left out. */
-export function recordsBy(log: GameEntry[], keyOf: (g: GameEntry) => string) {
-  const m = new Map<string, GameEntry[]>()
+export function recordsBy<T extends Pick<GameEntry, 'won' | 'lost'>>(log: T[], keyOf: (g: T) => string) {
+  const m = new Map<string, T[]>()
   for (const g of log) {
     const k = keyOf(g)
     if (k) m.set(k, [...(m.get(k) || []), g])
@@ -45,12 +45,12 @@ export function recordsBy(log: GameEntry[], keyOf: (g: GameEntry) => string) {
 }
 
 /** Newest first; matches of one day in the order they were logged (the log keeps the newest at the front). */
-export function newestFirst(log: GameEntry[]) {
+export function newestFirst<T extends Pick<GameEntry, 'at'>>(log: T[]) {
   return log.map((g, i) => ({ g, i })).sort((a, b) => b.g.at.localeCompare(a.g.at) || a.i - b.i).map((x) => x.g)
 }
 
 /** The current run of equal results: 3 wins in a row = { result: 'win', n: 3 }. */
-export function streak(log: GameEntry[]): { result: GameResult; n: number } | null {
+export function streak(log: Pick<GameEntry, 'at' | 'won' | 'lost'>[]): { result: GameResult; n: number } | null {
   const list = newestFirst(log)
   if (!list.length) return null
   const result = gameResult(list[0])

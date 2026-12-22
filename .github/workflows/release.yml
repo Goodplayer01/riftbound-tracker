@@ -36,8 +36,6 @@ jobs:
           node --experimental-strip-types scripts/check_v050.mjs
           node --experimental-strip-types scripts/check_v080.mjs
           node --experimental-strip-types scripts/check_copies.mjs
-          node --experimental-strip-types scripts/check-dopamin.mjs
-          node --experimental-strip-types scripts/check_displays.mjs
           node --experimental-strip-types scripts/check_borrow.mjs
           node --experimental-strip-types scripts/check_stores.mjs
           node --experimental-strip-types scripts/check_elo.mjs
@@ -54,6 +52,8 @@ jobs:
           node --experimental-strip-types scripts/check_deckimage.mjs
           node --experimental-strip-types scripts/check_search.mjs
           node --experimental-strip-types scripts/check_games.mjs
+          node --experimental-strip-types scripts/check_official.mjs
+          node --experimental-strip-types scripts/check_releasenotes.mjs
           node --experimental-strip-types scripts/check_deckstats.mjs
           node --experimental-strip-types scripts/check_trade.mjs
           node scripts/check_errata.mjs

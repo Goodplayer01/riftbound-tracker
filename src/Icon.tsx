@@ -1,5 +1,4 @@
 // Icon paths from Lucide (https://lucide.dev), ISC License, Copyright (c) Lucide Icons and Contributors.
-// 'booster-open' is a custom torn booster pack drawn in the same 24px / 2px stroke style.
 const PATHS = {
   'album': '<path d="M11 3v7.751a.25.25 0 00.407.195l2.28-1.834a.5.5 0 01.627 0l2.28 1.834a.25.25 0 00.406-.195V3" /><rect x="3" y="3" width="18" height="18" rx="2" />',
   'layout-grid': '<rect width="7" height="7" x="3" y="3" rx="1" /><rect width="7" height="7" x="14" y="3" rx="1" /><rect width="7" height="7" x="14" y="14" rx="1" /><rect width="7" height="7" x="3" y="14" rx="1" />',
@@ -58,8 +57,6 @@ const PATHS = {
   'scale': '<path d="M12 3v18" /><path d="m19 8 3 8a5 5 0 0 1-6 0zV7" /><path d="M3 7h1a17 17 0 0 0 8-2 17 17 0 0 0 8 2h1" /><path d="m5 8 3 8a5 5 0 0 1-6 0zV7" /><path d="M7 21h10" />',
   'chart-column': '<path d="M3 3v16a2 2 0 0 0 2 2h16" /><path d="M18 17V9" /><path d="M13 17V5" /><path d="M8 17v-3" />',
   'search': '<path d="m21 21-4.34-4.34" /><circle cx="11" cy="11" r="8" />',
-  'store': '<path d="M15 21v-5a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v5" /><path d="M17.774 10.31a1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.451 0 1.12 1.12 0 0 0-1.548 0 2.5 2.5 0 0 1-3.452 0 1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.77-3.248l2.889-4.184A2 2 0 0 1 7 2h10a2 2 0 0 1 1.653.873l2.895 4.192a2.5 2.5 0 0 1-3.774 3.244" /><path d="M4 10.95V19a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8.05" />',
-  'booster-open': '<path d="M5 11v9a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-9" /><path d="M5 11l2.33 1.5 2.33-1.5 2.34 1.5 2.33-1.5 2.34 1.5L19 11" /><path d="M8 11.5V6a1 1 0 0 1 1-1h5a1 1 0 0 1 1 1v5.5" /><path d="M16.5 2.5 21 4l-.6 2.2-1.3-.4-.9.8-1.2-.5-1 .4z" /><path d="M3 4.5 4.5 6" /><path d="M2.5 8H4" />',
 } as const
 
 export type IconName = keyof typeof PATHS

@@ -1,8 +1,8 @@
-import { BOOSTERS_PER_DISPLAY } from './displays.ts'
 import type { Owned, PriceEntry } from './types'
 
 /** Every Riftbound booster holds 14 cards (Riot's set overviews). */
 export const CARDS_PER_BOOSTER = 14
+const BOOSTERS_PER_DISPLAY = 24
 
 /** Print languages a copy can have, in Cardmarket's order. */
 export const CARD_LANGS = ['EN', 'DE', 'FR', 'IT', 'ES', 'PT', 'ZH', 'JA', 'KO'] as const

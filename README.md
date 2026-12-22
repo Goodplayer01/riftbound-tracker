@@ -26,17 +26,18 @@ The start page: what changed since last week and what is open.
 
 **Matches**
 
-- Log your own matches in a few clicks: deck, opposing Legend, result (Bo1 or Bo3), who went first, event and a note
+- Official matches: search your playriftbound.com player name once and the app fetches your whole history of official events by itself at every start: win rate, Elo and rank, every event with its matches, and the opponents you meet most. The results come from [eloshowdown.com](https://eloshowdown.com/riftbound/rankings/), which updates about once a day
+
+- Own log, because the official results do not know the Legends: log a match in a few clicks: deck, opposing Legend, result (Bo1 or Bo3), who went first, event and a note
 - Win rate overall, going first and second, per opposing Legend and per deck, with your current streak. Filter by deck and time
 - The community win rate stands next to yours, and the Matchup view shows your own record against each Legend
 - The log stays on your PC and is part of the backup
 
-**Sets and All owned**
+**Sets**
 
 This is where it all started: see at a glance what you have, what's missing and what it's worth.
 
 - Sets tab: binders per set: OGN, OGS, SFD, UNL, VEN and RAD. Nexus Night binders can be hidden
-- All owned tab: every card you own in one place, with a filter per set, Borrowed only and Not needed in decks, sorted by set or by price. Not needed in decks shows how many copies no deck needs (all decks added up); together with Borrowed only it lists the borrowed copies you can give back
 - Each card shows which of your decks use it and how many copies each: one badge per deck, stacked in the top right of the image, and the same in the card detail. Click one to jump to that deck
 - Set, ban and errata tags on every card tile
 - Progress per rarity so you see what's still missing. In a set, click a rarity to show only those cards
@@ -44,7 +45,7 @@ This is where it all started: see at a glance what you have, what's missing and 
 - Foil progress per set, what the missing cards would cost, and a missing list for Cardmarket or the wishlist
 - Language, condition and purchase price per copy, with profit or loss against today's price. Copies without details get Bought and Pulled buttons, so mixed copies take two clicks. Pulled copies can carry the price of the product they came from (booster, display, Pre-Rift kit, box set like Proving Grounds, vault or precon deck): each card then costs its share of that product and counts for profit or loss. Split off a copy to give it its own price
 - Normal and foil counts for every card. Cards that only exist as foil get a single counter
-- Plain runes are bulk and not tracked: no counters, not in set progress, All owned or the value, and a deck never misses them. Alt art runes are tracked like any other card
+- Plain runes are bulk and not tracked: no counters, not in set progress or the value, and a deck never misses them. Alt art runes are tracked like any other card
 - Quick import: paste card codes or a whole deck list
 
 **Wishlist**
@@ -58,7 +59,8 @@ This is where it all started: see at a glance what you have, what's missing and 
 **Catalogue**
 
 - Every card in the game
-- Filters for set, type, rarity, domains, abilities like Hidden, and owned only
+- Filters for set, type, rarity, domains, Energy cost and abilities like Hidden
+- Owned only shows everything you own in one place, sorted by set or by price. Borrowed only and Not needed in decks (how many copies no deck needs, all decks added up) work together: both on lists the borrowed copies you can give back
 - Search with an X to clear it in one click
 - Card detail with a big zoomed scan and the rules text you can actually read
 - Battlefields are shown sideways in the detail view so the text is straight
@@ -94,7 +96,7 @@ Building decks is half the fun of Riftbound, so this part got a lot of love.
 
 **Purchases**
 
-Enter a whole order at once with "Add a purchase" (in All owned, or from a card's detail): seller, day and shipping, then the cards with their price per copy. The cards join your collection and every copy carries its share of the shipping in its purchase price, so profit and value stay exact even when you bought the same card from different sellers for different prices.
+Enter a whole order at once with "Add a purchase" (in the Catalogue, on the Overview, or from a card's detail): seller, day and shipping, then the cards with their price per copy. The cards join your collection and every copy carries its share of the shipping in its purchase price, so profit and value stay exact even when you bought the same card from different sellers for different prices.
 
 **Sales**
 
@@ -107,21 +109,15 @@ The second view, Add sources, works through every card whose copies don't say ye
 
 Keep track of cards you lent to friends, sorted by person. Drag cards in from the search and out again when you get them back. Those copies don't count as available when you build decks.
 
-It works the other way round too: switch an entry to "Borrowed from" for cards a friend lent you. They show up in All owned and count when you build decks, with a purple tag that says who you borrowed them from and how many, so you know they aren't yours. Export a list with one click and send it over. Your friend pastes it into Import and gets the exact same prints as cards borrowed from you.
+It works the other way round too: switch an entry to "Borrowed from" for cards a friend lent you. They show up in the Catalogue under Owned only and count when you build decks, with a purple tag that says who you borrowed them from and how many, so you know they aren't yours. Export a list with one click and send it over. Your friend pastes it into Import and gets the exact same prints as cards borrowed from you.
 
 When a card changes hands for good, say you traded it or sold it to them, tick it off: cards borrowed from someone move into your collection, cards you lent out leave it. One click per card, or all of an entry at once.
 
-**Stores**
+**Events & Dates**
 
-Compare booster display prices before you buy. For each set you see the Cardmarket trend (and the price per booster), then every offer from German online shops and local stores (the ones with events in the official event search) sorted by price, marked green or red against the trend, with stock and pre-order info. Filter by print language (English, Chinese Slim / Jumbo, French, Korean), set a max price per display and see which offers fit your budget. With your own CardTrader API token the cheapest CardTrader listings show up too.
+Local Events shows Riftbound stores on a map with a radius around you, taken from the official event search on playriftbound.com: every store with upcoming events, its contact info, its next events (date, type, entry fee, sign-ups) with a link to each event, and the list of players signed up for an event (Riot ID, checked in, waitlist) with each player's community Elo and tier from [eloshowdown.com](https://eloshowdown.com/riftbound/rankings/) where they are tracked. Save a place as home location and the search runs there as soon as you open the view. Hover a pin to see the store and its next events, hover a store in the list to find its pin, and filter by day (today, tomorrow, next 7 days) and event kind (Nexus Night, Summoner Skirmish, other).
 
-The second view shows Riftbound stores on a map with a radius around you, taken from the official event search on playriftbound.com: every store with upcoming events, its contact info, its next events (date, type, entry fee, sign-ups) with a link to each event, and the list of players signed up for an event (Riot ID, checked in, waitlist) with each player's community Elo and tier from [eloshowdown.com](https://eloshowdown.com/riftbound/rankings/) where they are tracked. Save a place as home location and the search runs there as soon as you open the view. Hover a pin to see the store and its next events, hover a store in the list to find its pin, and filter by day (today, tomorrow, next 7 days) and event kind (Nexus Night, Summoner Skirmish, other).
-
-The third view, Dates, lists Riot's official dates still ahead: set releases and Pre-Rift weeks, Summoner Skirmish, Regional and Continental Championships, Showdown Series and conventions, by month with a countdown. Dates in Germany are highlighted. New dates come with the app's data updates, no new version needed.
-
-**Dopamin**
-
-Because cracking packs is the best feeling in the game, even when they aren't real. Open simulated booster packs for each set with the real pack art. Every slot of a real pack is in there: commons, uncommons, the token or rune slot, the foil slot, the rare slot and the slot that can turn into an Epic, Alt Art, Overnumbered, Signature or Ultimate. Cards flip one at a time with price and pull chance, or reveal the whole pack at once and see what it was worth. A counter per set adds up what the packs would have cost on Cardmarket against what you pulled, so you see whether you are up or down, plus your best pull. The odds are the ones Riot published (Epic 1 in 4 packs, Alt Art 1 in 12, Overnumbered 1 in 72, 1 in 10 of those signed, Ultimate 0.025 % in Radiance); the few slots Riot gave no numbers for are marked as estimates.
+Dates lists Riot's official dates still ahead: set releases and Pre-Rift weeks, Summoner Skirmish, Regional and Continental Championships, Showdown Series and conventions, by month with a countdown. Dates in Germany are highlighted. New dates come with the app's data updates, no new version needed.
 
 **Da Rules**
 
@@ -129,7 +125,7 @@ The official Riftbound Core Rules and Tournament Rules right in the app, with a 
 
 **Backup**
 
-Everything in the app fits in one JSON file: your collection with language, condition and purchase price, all decks, wishlist and price alerts, sales cart, borrowed lists, Dopamin counters and settings (your CardTrader token stays out). Export it to keep it safe or to move to another PC. When you import a file you tick what gets replaced: collection, decks, wishlist, sales, borrowed or settings, next to a comparison of what you have now and what's in the file. Everything you don't tick stays as it is, so two people can share one collection and still keep their own wishlists. Nothing is ticked at first, and your current state is backed up before anything changes so you can go back. The app also backs up by itself once a day at startup into `Documents\Deakrix Riftbound Tracker\Backups`, outside the app, so the backups survive an uninstall. Pick your own backup folder if you like (a cloud drive folder, say). After a reinstall, choose your old folder again and the newest backup in it is offered for loading right away. The Backup tab lists every backup with its date and contents and restores any of them with one click.
+Everything in the app fits in one JSON file: your collection with language, condition and purchase price, all decks, wishlist and price alerts, sales cart, borrowed lists, matches and settings. Export it to keep it safe or to move to another PC. When you import a file you tick what gets replaced: collection, decks, wishlist, sales, borrowed or settings, next to a comparison of what you have now and what's in the file. Everything you don't tick stays as it is, so two people can share one collection and still keep their own wishlists. Nothing is ticked at first, and your current state is backed up before anything changes so you can go back. The app also backs up by itself once a day at startup into `Documents\Deakrix Riftbound Tracker\Backups`, outside the app, so the backups survive an uninstall. Pick your own backup folder if you like (a cloud drive folder, say). After a reinstall, choose your old folder again and the newest backup in it is offered for loading right away. The Backup tab lists every backup with its date and contents and restores any of them with one click.
 
 **Look and feel**
 
@@ -142,6 +138,7 @@ Everything in the app fits in one JSON file: your collection with language, cond
 - Card names in deck lists get the full width, tags sit on their own line below
 - In the wishlist, sales and deck builder you can hide the card search on the right to get more room
 - The app runs in German or English
+- Release notes at the bottom of the sidebar tell what changed in each version
 - Card images load fast: small previews ship with the app, full-size art is cached on your PC after the first view
 
 ## Note
@@ -152,4 +149,4 @@ Deakrix Riftbound Tracker isn't endorsed by Riot Games and doesn't reflect the v
 
 ## Credits
 
-Icons are from [Lucide](https://lucide.dev) (ISC License, Copyright (c) Lucide Icons and Contributors). The torn booster pack icon on the Dopamin tab is my own drawing in the same style. The domain icons were drawn for this app and are not Riot's artwork.
+Icons are from [Lucide](https://lucide.dev) (ISC License, Copyright (c) Lucide Icons and Contributors). The domain icons were drawn for this app and are not Riot's artwork.

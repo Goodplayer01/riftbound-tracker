@@ -3,8 +3,8 @@
 export const BACKUP_APP = 'deakrix-riftbound-tracker'
 export const BACKUP_FORMAT = 1
 
-/** Caches reload by themselves, the CardTrader token is personal, rb.backup.* are the app's own snapshots. */
-const SKIP = /^rb\.(prices\.|cardtrader\.|backup\.)/
+/** Caches reload by themselves, the CardTrader token (removed feature) is personal, rb.backup.* are the app's own snapshots. */
+const SKIP = /^rb\.(prices\.|cardtrader\.|backup\.|official\.)/
 /** Keys that hold a plain string instead of JSON. */
 const PLAIN = new Set(['riftbound-lang', 'riftbound-hide-nexus-night', 'rb.storeHome.v1', 'rb.poolHidden'])
 
@@ -107,7 +107,7 @@ export function isEmptyBackup(b: BackupFile) {
 
 /** Parts of a backup that can be restored on their own (two people sharing a collection keep their own wishlist).
  *  Copy details describe the collection's cards and price alerts the wishlist, so they travel with them.
- *  "other" is everything else: Dopamin, display limits, store home, language and keys added later. */
+ *  "other" is everything else: store home, language, what removed features left behind and keys added later. */
 export const BACKUP_GROUPS = ['collection', 'decks', 'wish', 'sales', 'borrowed', 'games', 'other'] as const
 export type BackupGroup = (typeof BACKUP_GROUPS)[number]
 const GROUP_KEYS: [BackupGroup, string[]][] = [
@@ -116,7 +116,7 @@ const GROUP_KEYS: [BackupGroup, string[]][] = [
   ['wish', ['rb.wishlist.v1', 'rb.wishTargets.v1', 'rb.wishAlertsSeen.v1']],
   ['sales', ['rb.sales.v1', 'rb.saleAsks.v1', 'rb.soldLog.v1']],
   ['borrowed', ['rb.borrowed.v1']],
-  ['games', ['rb.games.v1']],
+  ['games', ['rb.games.v1', 'rb.player.v1']],
 ]
 
 export function backupGroup(key: string): BackupGroup {
