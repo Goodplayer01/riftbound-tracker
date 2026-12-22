@@ -28,13 +28,10 @@ declare global {
       openExternal: (url: string) => Promise<{ ok: boolean }>
       copyImage: (dataUrl: string) => Promise<{ ok: boolean }>
       fetchJson: (url: string) => Promise<{ ok: boolean; data?: unknown; error?: string }>
-      cardtrader: (path: string, token: string) => Promise<{ ok: boolean; data?: unknown; error?: string; status?: number }>
       rbEvents: (
         req: { op: 'search'; lat: number; lng: number; distanceMeters: number; after?: string } | { op: 'organizer'; id: string } | { op: 'event'; id: string },
       ) => Promise<{ ok: boolean; data?: unknown; error?: string }>
-      elo: (
-        req: { op: 'meta' } | { op: 'lookup'; id: string } | { op: 'leaderboard'; season: string; community: string },
-      ) => Promise<{ ok: boolean; data?: unknown; status?: number; error?: string }>
+      elo: (req: import('./elo').EloReq) => Promise<{ ok: boolean; data?: unknown; status?: number; error?: string }>
       fetchImageDataUrl: (url: string) => Promise<{ ok: boolean; dataUrl?: string; error?: string }>
       backupList: () => Promise<{ ok: boolean; dir: string; files: BackupFileInfo[] }>
       backupWrite: (kind: BackupKind, text: string) => Promise<{ ok: boolean; name?: string; skipped?: boolean; error?: string }>

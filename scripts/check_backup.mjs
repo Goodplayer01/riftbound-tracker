@@ -32,6 +32,7 @@ const user = {
   'rb.prices.remote.v1': '{"big":1}',
   'rb.cardtrader.token.v1': 'secret',
   'rb.cardtrader.blueprints.v1': '{}',
+  'rb.official.v1': '{}',
   'rb.backup.v1': '{}',
   'rb.backup.csvReplace.v1': '{}',
   'other-app': 'x',
@@ -42,7 +43,7 @@ const b = makeBackup(store(user), '0.9.35', new Date('2026-10-25T20:00:00Z'))
 for (const k of ['rb.collection.v1', 'rb.copies.v1', 'rb.decks.v1', 'rb.sales.v1', 'rb.borrowed.v1', 'rb.wishlist.v1', 'rb.storeHome.v1', 'riftbound-lang']) {
   assert(b.data[k] === user[k], `${k} is in the backup unchanged`)
 }
-for (const k of ['rb.prices.remote.v1', 'rb.cardtrader.token.v1', 'rb.cardtrader.blueprints.v1', 'rb.backup.v1', 'rb.backup.csvReplace.v1', 'other-app']) {
+for (const k of ['rb.prices.remote.v1', 'rb.cardtrader.token.v1', 'rb.cardtrader.blueprints.v1', 'rb.official.v1', 'rb.backup.v1', 'rb.backup.csvReplace.v1', 'other-app']) {
   assert(!(k in b.data), `${k} stays out`)
 }
 assert(isBackupKey('rb.someFutureKey.v1'), 'new rb.* keys are included automatically')

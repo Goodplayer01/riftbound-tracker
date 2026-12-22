@@ -1,0 +1,94 @@
+/** What changed per version, newest first, for the "Release Notes" link in the sidebar. A new version gets
+ *  its entry here before `package.json` is bumped: `scripts/check_releasenotes.mjs` fails without one. */
+export type ReleaseNote = { version: string; date: string; de: string[]; en: string[] }
+
+export const RELEASES_URL = 'https://github.com/Goodplayer01/riftbound-tracker/releases'
+
+export const RELEASE_NOTES: ReleaseNote[] = [
+  {
+    version: '2.2.0',
+    date: '2026-12-22',
+    de: [
+      'Offizielle Matches: Such einmal deinen Spielernamen, dann holt sich die App deinen ganzen Turnier-Verlauf mit Winrate, Elo, Platz und häufigsten Gegnern selbst',
+      'Ruhigerer Look: gruppierte Seitenleiste, Wertkurve in der Übersicht, Umschalter statt einzelner Knöpfe, Kartenlicht hinter Kartendetail und Deck',
+      '„Alles im Besitz“ steckt jetzt im Katalog: Nur im Besitz, Nur geliehene, Nicht in Decks gebraucht und Sortieren nach Preis',
+      'Händler heißt jetzt Events & Termine und zeigt nur noch Local Events und Termine',
+      'Dopamin und der Display-Preisvergleich sind entfernt',
+      'Release Notes in der App',
+      'Behoben: abgeschnittene Preise auf Karten im Raster',
+    ],
+    en: [
+      'Official matches: search your player name once and the app fetches your whole tournament history with win rate, Elo, rank and most played opponents',
+      'Calmer look: grouped sidebar, value line on the Overview, segmented controls instead of single buttons, card light behind the card detail and the deck',
+      'All owned now lives in the Catalogue: Owned only, Borrowed only, Not needed in decks and sorting by price',
+      'Stores is now Events & Dates and only shows Local Events and Dates',
+      'Dopamin and the display price comparison are gone',
+      'Release notes in the app',
+      'Fixed: prices cut off on cards in the grids',
+    ],
+  },
+  {
+    version: '2.1.0',
+    date: '2026-12-22',
+    de: [
+      'Die Matchup-Ansicht im Deckbuilder ist jetzt ein Sideboard-Planer für Best of three: ein Plan pro gegnerischer Legend, gespeichert mit deinem Deck',
+      'Tipps mit Begründung aus offiziellen Turnierlisten, dazu Tricks, Main Deck und Sideboard des Gegners',
+    ],
+    en: [
+      'The Matchup view in the deck builder is now a sideboard planner for best of three: one plan per opposing Legend, saved with your deck',
+      'Tips that say why, from official tournament lists, plus the opponent’s tricks, Main Deck and sideboard',
+    ],
+  },
+  {
+    version: '2.0.0',
+    date: '2026-12-22',
+    de: [
+      'Übersicht als neue Startseite: Sammlungswert, Gewinner und Verlierer, Decks, Sets, Preisalarme und Termine',
+      'Matches: eigenes Protokoll mit Winrate je Legend und Deck',
+      'Deck-Statistik: Energy- und Might-Kurve, Typen, Domains und Ziehchancen',
+      'Trade-Rechner im Verkauf',
+    ],
+    en: [
+      'Overview as the new start page: collection value, winners and losers, decks, sets, price alerts and dates',
+      'Matches: your own log with win rates per Legend and deck',
+      'Deck statistics: Energy and Might curve, types, domains and draw odds',
+      'Trade calculator in Sales',
+    ],
+  },
+  {
+    version: '1.1.3',
+    date: '2026-12-22',
+    de: ['Sicherheitsupdates für die Pakete, mit denen die App gebaut wird (1.1.2 und 1.1.3)'],
+    en: ['Security updates for the packages the app is built with (1.1.2 and 1.1.3)'],
+  },
+  {
+    version: '1.1.1',
+    date: '2026-12-20',
+    de: ['Matchup-Daten aus dem neuen Format von RiftLite', 'Deck-Zeilen: Sammlung, Besitz und Benötigt stehen auf einer Linie'],
+    en: ['Matchup data from RiftLite’s new format', 'Deck rows: Collection, Owns and Need share one line'],
+  },
+  {
+    version: '1.1.0',
+    date: '2026-12-14',
+    de: ['Neue Embleme für die Nexus-Night-Sets und Promos', 'Filter nach Energy-Kosten im Katalog und in den Sets'],
+    en: ['New emblems for the Nexus Night sets and Promos', 'Energy cost filter in the Catalogue and the sets'],
+  },
+  {
+    version: '1.0.26',
+    date: '2026-12-14',
+    de: ['Das Legacy-Set mit allen bis dahin gezeigten Karten', 'Runen aus dem Gift of the Rift'],
+    en: ['The Legacy set with every card revealed so far', 'Gift of the Rift runes'],
+  },
+  {
+    version: '1.0.25',
+    date: '2026-12-12',
+    de: ['Karten in anderen Decks werden nur noch markiert und nie mehr als fehlend gezählt'],
+    en: ['Cards other decks use only get a tag and never count as missing any more'],
+  },
+  {
+    version: '1.0.24',
+    date: '2026-12-11',
+    de: ['252 neue Prints, darunter Akali aus dem Gift of the Rift und viele Promos', 'Foil-Zeichen auf Karten, die es nur als Foil gibt'],
+    en: ['252 new prints, among them Akali from the Gift of the Rift and many promos', 'Foil pill on cards that only exist as foil'],
+  },
+]

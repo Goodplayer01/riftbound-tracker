@@ -220,31 +220,6 @@ ipcMain.handle('updater:download', async () => {
   }
 })
 
-// CardTrader API (read only GETs) with the user's own token from the Store tab.
-ipcMain.handle('net:cardtrader', async (_e, path, token) => {
-  if (typeof path !== 'string' || !/^\/[a-z_/]+(\?[\w=&%.-]*)?$/i.test(path)) {
-    return { ok: false, error: 'invalid path' }
-  }
-  if (typeof token !== 'string' || !token.trim() || /[\r\n]/.test(token)) {
-    return { ok: false, error: 'no token' }
-  }
-  try {
-    const res = await fetch('https://api.cardtrader.com/api/v2' + path, {
-      headers: {
-        Accept: 'application/json',
-        Authorization: 'Bearer ' + token.trim(),
-        'User-Agent': 'DeakrixRiftboundTracker/' + app.getVersion(),
-      },
-      signal: AbortSignal.timeout(20000),
-    })
-    if (!res.ok) {
-      return { ok: false, error: 'HTTP ' + res.status, status: res.status }
-    }
-    return { ok: true, data: await res.json() }
-  } catch (e) {
-    return { ok: false, error: String(e) }
-  }
-})
 ipcMain.handle('updater:check', async () => {
   if (isDev) {
     mainWindow?.webContents.send('updater', { status: 'not-available', version: app.getVersion() })
@@ -351,8 +326,9 @@ ipcMain.handle('net:rbEvents', async (_e, req) => {
   }
 })
 
-// eloshowdown.com public API: community Elo of event players. Read only and anonymous (60 requests an
-// hour per IP, so every user has their own quota); only these three fixed requests are allowed.
+// eloshowdown.com public API: community Elo of event players and the user's own official matches. Read
+// only and anonymous (60 requests an hour per IP, so every user has their own quota); only these fixed
+// requests are allowed.
 const ELO_API = 'https://eloshowdown.com/api/v1'
 ipcMain.handle('net:elo', async (_e, req) => {
   const slug = /^[a-z0-9-]{1,80}$/
@@ -363,12 +339,16 @@ ipcMain.handle('net:elo', async (_e, req) => {
   } else if (req && req.op === 'leaderboard' && typeof req.season === 'string' && typeof req.community === 'string'
     && slug.test(req.season) && slug.test(req.community)) {
     url = ELO_API + '/leaderboard/?season=' + req.season + '&community=' + req.community + '&limit=200'
+  } else if (req && req.op === 'search' && typeof req.q === 'string' && req.q.length >= 3 && req.q.length <= 80) {
+    url = ELO_API + '/search?limit=20&q=' + encodeURIComponent(req.q)
+  } else if (req && (req.op === 'history' || req.op === 'rank') && Number.isSafeInteger(req.player) && req.player > 0) {
+    url = ELO_API + '/players/' + req.player + (req.op === 'history' ? '/elo-history?season=all' : '/rank')
   } else {
     return { ok: false, error: 'invalid request' }
   }
   try {
     const res = await fetch(url, {
-      headers: { Accept: 'application/json', 'User-Agent': 'DeakrixRiftboundTracker/' + app.getVersion() + ' (event player Elo)' },
+      headers: { Accept: 'application/json', 'User-Agent': 'DeakrixRiftboundTracker/' + app.getVersion() + ' (player Elo and matches)' },
       signal: AbortSignal.timeout(15000),
     })
     if (!res.ok) return { ok: false, status: res.status, error: 'HTTP ' + res.status }
@@ -377,14 +357,6 @@ ipcMain.handle('net:elo', async (_e, req) => {
     return { ok: false, error: String(e) }
   }
 })
-
-function publicShopHost(host) {
-  if (!host || host.includes(':') || !host.includes('.')) return false
-  if (/^\d{1,3}(\.\d{1,3}){3}$/.test(host)) return false
-  const h = host.toLowerCase()
-  if (h === 'localhost' || h.endsWith('.local') || h.endsWith('.internal')) return false
-  return true
-}
 
 ipcMain.handle('net:fetchJson', async (_e, url) => {
   if (typeof url !== 'string' || !/^https:\/\//i.test(url)) {
@@ -399,15 +371,7 @@ ipcMain.handle('net:fetchJson', async (_e, url) => {
   const allowed = new Set([
     'nominatim.openstreetmap.org',
   ])
-  // Open shop searches only, and only for the fixed Riftbound queries:
-  // Shopify predictive search and the WooCommerce Store API.
-  const shopQueries = new Set(['riftbound', 'riftbound display'])
-  const shopifySuggest = parsed.pathname === '/search/suggest.json'
-    && shopQueries.has(parsed.searchParams.get('q') || '')
-  const wooSearch = parsed.pathname === '/wp-json/wc/store/v1/products'
-    && shopQueries.has(parsed.searchParams.get('search') || '')
-  const shopSearch = (shopifySuggest || wooSearch) && publicShopHost(parsed.hostname)
-  if (!allowed.has(parsed.hostname) && !shopSearch) {
+  if (!allowed.has(parsed.hostname)) {
     return { ok: false, error: 'host not allowed' }
   }
   try {

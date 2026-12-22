@@ -10,6 +10,8 @@ export const ELO_SITE = 'https://eloshowdown.com/riftbound/rankings/'
 export type EloTier =
   | 'challenger' | 'grandmaster' | 'master' | 'diamond' | 'emerald' | 'platinum' | 'gold' | 'silver' | 'bronze' | 'iron' | 'placement'
 
+export const TIERS: EloTier[] = ['challenger', 'grandmaster', 'master', 'diamond', 'emerald', 'platinum', 'gold', 'silver', 'bronze', 'iron', 'placement']
+
 export type PlayerElo = {
   /** Season Elo, null when the player is not on their community's leaderboard (yet, or past the top 200). */
   elo: number | null
@@ -84,13 +86,16 @@ export function playerElo(look: Lookup, board: Board | undefined): PlayerElo {
   }
 }
 
-type EloReq = { op: 'meta' } | { op: 'lookup'; id: string } | { op: 'leaderboard'; season: string; community: string }
+export type EloReq =
+  | { op: 'meta' } | { op: 'lookup'; id: string } | { op: 'leaderboard'; season: string; community: string }
+  // The player's own official matches (official.ts).
+  | { op: 'search'; q: string } | { op: 'history'; player: number } | { op: 'rank'; player: number }
 type EloRes = { ok: boolean; data?: unknown; status?: number; error?: string }
 
 /** The quota is used up (HTTP 429): stop asking until the next call. */
-class EloLimited extends Error {}
+export class EloLimited extends Error {}
 
-async function eloApi(req: EloReq): Promise<EloRes> {
+export async function eloApi(req: EloReq): Promise<EloRes> {
   const api = typeof window !== 'undefined' ? window.riftbound?.elo : undefined
   if (!api) return { ok: false, error: 'needs the desktop app' }
   const res = await api(req)

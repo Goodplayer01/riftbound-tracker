@@ -11,7 +11,6 @@ on:
     paths-ignore:
       - public/prices.json
       - public/price-history.json
-      - public/sealed.json
       - public/rules.json
       - public/matchups.json
 
