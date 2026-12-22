@@ -150,6 +150,7 @@ for (const r of rows) {
     rarity: !plainPrint && (base.types || []).includes('Rune') && (r.rarity || 'Common') === 'Common' ? 'Showcase' : r.rarity || base.rarity,
     domains: base.domains,
     energy: base.energy,
+    power: base.power,
     might: base.might,
     image: r.image,
     signed: !!star || /signature|signed/i.test(label),

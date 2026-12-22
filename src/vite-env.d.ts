@@ -29,7 +29,7 @@ declare global {
       copyImage: (dataUrl: string) => Promise<{ ok: boolean }>
       fetchJson: (url: string) => Promise<{ ok: boolean; data?: unknown; error?: string }>
       rbEvents: (
-        req: { op: 'search'; lat: number; lng: number; distanceMeters: number; after?: string } | { op: 'organizer'; id: string } | { op: 'event'; id: string },
+        req: { op: 'search'; lat: number; lng: number; distanceMeters: number; from?: string; after?: string } | { op: 'organizer'; id: string } | { op: 'event'; id: string },
       ) => Promise<{ ok: boolean; data?: unknown; error?: string }>
       elo: (req: import('./elo').EloReq) => Promise<{ ok: boolean; data?: unknown; status?: number; error?: string }>
       fetchImageDataUrl: (url: string) => Promise<{ ok: boolean; dataUrl?: string; error?: string }>

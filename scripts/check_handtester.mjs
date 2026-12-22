@@ -1,4 +1,4 @@
-import { MULLIGAN_MAX, OPENING_HAND_SIZE, applyMulligan, buildRunePool, dealOpeningHand, playTurn, runesToChannel } from '../src/handTester.ts'
+import { MULLIGAN_MAX, OPENING_HAND_SIZE, applyMulligan, buildRunePool, canPay, dealOpeningHand, playTurn, runesToChannel } from '../src/handTester.ts'
 
 function assert(cond, msg) {
   if (!cond) throw new Error(msg)
@@ -40,5 +40,11 @@ let s = second1
 for (let i = 0; i < 5; i++) s = playTurn(s, false)
 assert(s.turn === 6 && s.runes.length === 12 && s.runeLibrary.length === 0 && s.hand.length === 10, 'runes run out at 12, draws go on')
 assert(s0.runes.length === 0 && s0.hand.length === 4, 'playTurn leaves the old state untouched')
+
+// Paying: Energy from every rune, Power only from runes of the card's domains, one rune can do both.
+const cost = (energy, power, ...domains) => ({ energy, power, domains })
+assert(canPay(cost(3, 1, 'Fury'), ['Fury', 'Body', 'Body']) && !canPay(cost(3, 2, 'Fury'), ['Fury', 'Body', 'Body']), 'Power needs its own domain')
+assert(canPay(cost(2, 2, 'Fury', 'Body'), ['Fury', 'Body']) && !canPay(cost(3, 0, 'Fury'), ['Fury', 'Fury']), 'either domain pays, Energy is counted')
+assert(!canPay(cost(null, null, 'Fury'), ['Fury']) && canPay(cost(1, undefined, 'Fury'), ['Body']), 'no cost is not playable, unknown Power is not held against it')
 
 console.log('check_handtester ok')

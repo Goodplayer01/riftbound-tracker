@@ -1,7 +1,7 @@
 import { cleanCopyBook, type CopyBook } from './copies.ts'
 import { cleanSoldLog, type SoldEntry } from './soldLog.ts'
 import { cleanGames, type GameEntry } from './games.ts'
-import type { OfficialFile, OfficialPlayer } from './official'
+import { cleanOfficial, oldEvents, type OfficialFile, type OfficialPlayer } from './official.ts'
 import type { DeckGift } from './deckHelpers'
 import type { BorrowedGroup, Deck, Owned } from './types'
 
@@ -113,13 +113,27 @@ export function saveGames(g: GameEntry[]) {
   writeJson(GAMES_KEY, g)
 }
 
-/** Who the user is on eloshowdown (`src/official.ts`) and the last history loaded for them (a cache). */
-const PLAYER_KEY = 'rb.player.v1'
-const OFFICIAL_KEY = 'rb.official.v1'
+/** The user's Riot ID with the area to search, and the official matches found so far (`src/official.ts`).
+ *  The v1 keys held the same from eloshowdown.com (version 2.2) and are only read once, by `loadOldEvents`. */
+const PLAYER_KEY = 'rb.player.v2'
+const OFFICIAL_KEY = 'rb.official.v2'
 
 export function loadPlayer(): OfficialPlayer | null {
   const p = readJson<Partial<OfficialPlayer>>(PLAYER_KEY, {})
-  return typeof p.id === 'number' && typeof p.name === 'string' ? { id: p.id, name: p.name, community: p.community ?? null, country: p.country ?? null } : null
+  const a = p.area
+  return typeof p.name === 'string' && typeof p.tag === 'string' && a && [a.lat, a.lng, a.km].every(Number.isFinite)
+    ? { name: p.name, tag: p.tag, area: { label: String(a.label ?? ''), lat: a.lat, lng: a.lng, km: a.km } }
+    : null
+}
+
+/** Player name picked in version 2.2, to fill in the form. */
+export function oldPlayerName() {
+  const p = readJson<{ name?: unknown }>('rb.player.v1', {})
+  return typeof p.name === 'string' ? p.name : ''
+}
+
+export function loadOldEvents(name: string) {
+  return oldEvents(readJson('rb.player.v1', {}), readJson('rb.official.v1', {}), name)
 }
 
 export function savePlayer(p: OfficialPlayer | null) {
@@ -128,8 +142,7 @@ export function savePlayer(p: OfficialPlayer | null) {
 }
 
 export function loadOfficialFile(): OfficialFile | null {
-  const f = readJson<Partial<OfficialFile>>(OFFICIAL_KEY, {})
-  return typeof f.player === 'number' && typeof f.at === 'number' && Array.isArray(f.matches) ? { player: f.player, at: f.at, matches: f.matches, rank: f.rank ?? null } : null
+  return cleanOfficial(readJson<object>(OFFICIAL_KEY, {}))
 }
 
 export function saveOfficialFile(f: OfficialFile | null) {

@@ -116,7 +116,7 @@ const GROUP_KEYS: [BackupGroup, string[]][] = [
   ['wish', ['rb.wishlist.v1', 'rb.wishTargets.v1', 'rb.wishAlertsSeen.v1']],
   ['sales', ['rb.sales.v1', 'rb.saleAsks.v1', 'rb.soldLog.v1']],
   ['borrowed', ['rb.borrowed.v1']],
-  ['games', ['rb.games.v1', 'rb.player.v1']],
+  ['games', ['rb.games.v1', 'rb.player.v1', 'rb.player.v2', 'rb.official.v2']],
 ]
 
 export function backupGroup(key: string): BackupGroup {

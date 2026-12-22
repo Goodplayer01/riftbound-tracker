@@ -50,7 +50,7 @@ export function applyTrade(state: State, t: Trade, o: { foilOnly: (id: string) =
     else delete collection[l.id]
     if (r.lots.length) copies[l.id] = r.lots
     else delete copies[l.id]
-    items.push({ cardId: l.id, name: o.nameOf(l.id), at: t.at, price: null, lines: r.taken.map(({ g, n }) => ({ n, foil: g.foil, cost: g.buy, pulled: !!g.lot?.pulled })) })
+    items.push({ cardId: l.id, name: o.nameOf(l.id), at: t.at, price: null, lines: r.taken.map(({ g, n }) => ({ n, foil: g.foil, cost: g.buy, pulled: !!g.lot?.pulled, gifted: !!g.lot?.gifted })) })
   })
   // saleEntries does the cost per line; the proceeds are totals per card, so they are split here.
   const entries: SoldEntry[] = items.flatMap((it, i) => {

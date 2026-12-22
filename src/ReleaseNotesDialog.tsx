@@ -3,6 +3,9 @@ import { Icon } from './Icon'
 import { t, type Lang } from './i18n'
 import { RELEASES_URL, RELEASE_NOTES } from './releaseNotes'
 
+/** Riot asks apps on its API to show this statement (Legal Jibber Jabber, section 6), in English. */
+const LEGAL = "Deakrix Riftbound Tracker isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, Riftbound and all associated properties are trademarks or registered trademarks of Riot Games, Inc."
+
 /** What changed per version, opened from the bottom of the sidebar. */
 export function ReleaseNotes({ lang, version, onClose, openLink }: { lang: Lang; version: string; onClose: () => void; openLink: (url: string) => void }) {
   useEffect(() => {
@@ -27,6 +30,7 @@ export function ReleaseNotes({ lang, version, onClose, openLink }: { lang: Lang;
             </section>
           ))}
         </div>
+        <p className="sub" lang="en">{LEGAL}</p>
         <div className="confirm-actions">
           <button type="button" className="btn small ghost" onClick={() => openLink(RELEASES_URL)}><Icon name="external-link" />{t(lang, 'notes.older')}</button>
           <button type="button" className="btn small" autoFocus onClick={onClose}><Icon name="x" />{t(lang, 'decks.exportClose')}</button>

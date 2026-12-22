@@ -1,21 +1,24 @@
 import { useEffect, useState } from 'react'
 import { Icon } from './Icon'
 import {
+  addSourced,
   CARD_LANGS,
   CONDITIONS,
-  DEFAULT_COND,
-  DEFAULT_LANG,
+  COPY_SOURCES,
   cardEur,
   cardInvest,
   copyGroups,
   freeCopies,
   groupEur,
   lotCost,
+  lotSource,
   PACK_KINDS,
   packShare,
   parseEur,
   splitLot,
+  withSource,
   type CopyLot,
+  type CopySource,
   type PackSource,
 } from './copies'
 import { fmtEur, t, type Lang } from './i18n'
@@ -26,12 +29,13 @@ export function fmtSignedEur(lang: Lang, n: number) {
 }
 
 /** Euro amount field that accepts "3,50" and commits on blur or Enter. */
-export function MoneyInput({ lang, value, onChange, placeholder, label }: {
+export function MoneyInput({ lang, value, onChange, placeholder, label, autoFocus }: {
   lang: Lang
   value: number | null
   onChange: (v: number | null) => void
   placeholder?: string
   label: string
+  autoFocus?: boolean
 }) {
   const shown = value == null ? '' : value.toLocaleString(lang === 'de' ? 'de-DE' : 'en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
   const [draft, setDraft] = useState(shown)
@@ -49,6 +53,7 @@ export function MoneyInput({ lang, value, onChange, placeholder, label }: {
       <input
         className="field"
         inputMode="decimal"
+        autoFocus={autoFocus}
         aria-label={label}
         title={label}
         placeholder={placeholder}
@@ -62,14 +67,16 @@ export function MoneyInput({ lang, value, onChange, placeholder, label }: {
   )
 }
 
-/** "My copies" block in the card lightbox: language, condition and purchase price per copy. */
-export function CopyEditor({ lang, owned, lots, foilOnly, price, onChange, defaultPack }: {
+/** "My copies" block in the card lightbox: source, language, condition and purchase price per copy. */
+export function CopyEditor({ lang, owned, lots, foilOnly, price, onChange, onAdd, defaultPack }: {
   lang: Lang
   owned: Owned | undefined
   lots: CopyLot[]
   foilOnly: boolean
   price: PriceEntry | undefined
   onChange: (lots: CopyLot[]) => void
+  /** Adds one more copy to the collection together with its source; without it there is no "New copy" row. */
+  onAdd?: (foil: boolean, lots: CopyLot[]) => void
   /** Pack that "+ Pulled" fills in (source review: one display for a whole stack of cards). */
   defaultPack?: PackSource
 }) {
@@ -80,17 +87,27 @@ export function CopyEditor({ lang, owned, lots, foilOnly, price, onChange, defau
   const freeFoil = freeCopies(fitted, owned, foilOnly, true)
   const value = cardEur(lots, owned, foilOnly, price)
   const inv = cardInvest(lots, owned, foilOnly, price)
-  const pulledN = fitted.filter((l) => l.pulled).reduce((s, l) => s + l.n, 0)
+  const countOf = (s: CopySource) => fitted.filter((l) => lotSource(l) === s).reduce((n, l) => n + l.n, 0)
+  /** Copies without details get their source one by one, or all of them at once. */
+  const [all, setAll] = useState(false)
+  const [newFoil, setNewFoil] = useState(false)
+  /** Lot just added as bought: its price field takes the focus. */
+  const [fresh, setFresh] = useState('')
 
   function patch(id: string, change: Partial<CopyLot>) {
     onChange(fitted.map((l) => (l.id === id ? { ...l, ...change } : l)))
   }
 
-  /** Copies without details become one lot at once, bought or pulled; lower its count to give the rest another source. */
-  function assign(foil: boolean, n: number, pulled: boolean) {
-    const source = pulled ? { pulled: true, ...(defaultPack?.eur != null ? { pack: defaultPack } : {}) } : {}
-    onChange([...fitted, { id: crypto.randomUUID(), foil, n, lang: DEFAULT_LANG, cond: DEFAULT_COND, buy: null, ...source }])
+  function sourced(foil: boolean, n: number, source: CopySource) {
+    const id = crypto.randomUUID()
+    if (source === 'bought') setFresh(id)
+    return addSourced(fitted, { id, foil, n, source, pack: defaultPack?.eur != null ? defaultPack : undefined })
   }
+  const sourceButtons = (onPick: (s: CopySource) => void, label: string) => (
+    <div className="copy-source" role="group" aria-label={label} title={label}>
+      {COPY_SOURCES.map((s) => <button key={s} type="button" onClick={() => onPick(s)}><Icon name="plus" size={12} />{t(lang, `copies.${s}`)}</button>)}
+    </div>
+  )
 
   function setPack(l: CopyLot, change: Partial<PackSource>) {
     patch(l.id, { pack: { kind: l.pack?.kind ?? 'booster', eur: l.pack?.eur ?? null, ...change } })
@@ -99,13 +116,6 @@ export function CopyEditor({ lang, owned, lots, foilOnly, price, onChange, defau
   function setCount(l: CopyLot, n: number) {
     if (n <= 0) onChange(fitted.filter((x) => x.id !== l.id))
     else patch(l.id, { n })
-  }
-
-  /** Bought (with a price per copy) or pulled from a pack (no price, not in paid / profit). */
-  function setPulled(l: CopyLot, pulled: boolean) {
-    if (pulled === !!l.pulled) return
-    // undefined drops the flag when the book is saved as JSON.
-    onChange(fitted.map((x) => (x.id !== l.id ? x : pulled ? { ...x, buy: null, pulled: true } : { ...x, pulled: undefined, pack: undefined })))
   }
 
   function setFoil(l: CopyLot, foil: boolean) {
@@ -120,9 +130,8 @@ export function CopyEditor({ lang, owned, lots, foilOnly, price, onChange, defau
       <div className="card-ocr-head">
         <strong>{t(lang, 'copies.title')}</strong>
       </div>
-      {total === 0 ? (
-        <p className="card-ocr-status muted">{t(lang, 'copies.none')}</p>
-      ) : (
+      {total === 0 && <p className="card-ocr-status muted">{t(lang, 'copies.none')}</p>}
+      {total > 0 && (
         <>
           <div className="copy-rows">
             {groups.map((g) => {
@@ -137,11 +146,13 @@ export function CopyEditor({ lang, owned, lots, foilOnly, price, onChange, defau
                     <div className="copy-lines">
                       {/* Line 1: what the copies are. */}
                       <div className="copy-line">
-                      <div className="qty copy-qty">
-                        <button aria-label={`${t(lang, 'copies.count')} −1`} onClick={() => setCount(l, l.n - 1)}>−</button>
-                        <b className="have">{l.n}</b>
-                        <button aria-label={`${t(lang, 'copies.count')} +1`} disabled={room <= 0} onClick={() => setCount(l, l.n + 1)}>+</button>
-                      </div>
+                      {l.n === 1 && room <= 0 ? <b className="copy-one">1×</b> : (
+                        <div className="qty copy-qty">
+                          <button aria-label={`${t(lang, 'copies.count')} −1`} onClick={() => setCount(l, l.n - 1)}>−</button>
+                          <b className="have">{l.n}</b>
+                          <button aria-label={`${t(lang, 'copies.count')} +1`} disabled={room <= 0} onClick={() => setCount(l, l.n + 1)}>+</button>
+                        </div>
+                      )}
                       {foilOnly ? (
                         <span className="copy-tag">Foil</span>
                       ) : (
@@ -167,13 +178,14 @@ export function CopyEditor({ lang, owned, lots, foilOnly, price, onChange, defau
                       {/* Line 2: where they came from, what they cost, what they are worth. */}
                       <div className="copy-line">
                       <div className="copy-source" role="group" aria-label={t(lang, 'copies.source')}>
-                        <button type="button" className={l.pulled ? '' : 'on'} aria-pressed={!l.pulled} onClick={() => setPulled(l, false)}>{t(lang, 'copies.bought')}</button>
-                        <button type="button" className={l.pulled ? 'on' : ''} aria-pressed={!!l.pulled} onClick={() => setPulled(l, true)}>{t(lang, 'copies.pulled')}</button>
+                        {COPY_SOURCES.map((s) => (
+                          <button key={s} type="button" className={lotSource(l) === s ? 'on' : ''} aria-pressed={lotSource(l) === s} onClick={() => onChange(fitted.map((x) => (x.id === l.id ? withSource(x, s) : x)))}>{t(lang, `copies.${s}`)}</button>
+                        ))}
                       </div>
-                      {!l.pulled && (
-                        <MoneyInput lang={lang} value={l.buy} label={t(lang, 'copies.buy')} placeholder={t(lang, 'copies.buyPh')} onChange={(buy) => patch(l.id, { buy })} />
+                      {lotSource(l) === 'bought' && (
+                        <MoneyInput lang={lang} autoFocus={l.id === fresh} value={l.buy} label={t(lang, 'copies.buy')} placeholder={t(lang, 'copies.buyPh')} onChange={(buy) => patch(l.id, { buy })} />
                       )}
-                      {!l.pulled && (l.from || l.at) && (
+                      {lotSource(l) === 'bought' && (l.from || l.at) && (
                         // Entered with "Add a purchase": the price already holds this copy's shipping share.
                         <span className="copy-share" title={t(lang, 'copies.purchaseHint')}>
                           {[l.from, l.at ? new Date(`${l.at}T12:00:00`).toLocaleDateString(lang === 'de' ? 'de-DE' : 'en-GB') : ''].filter(Boolean).join(' · ')}
@@ -199,11 +211,10 @@ export function CopyEditor({ lang, owned, lots, foilOnly, price, onChange, defau
                       {l.n > 1 && (
                         <button
                           type="button"
-                          className="btn icon small"
+                          className="btn small ghost"
                           title={t(lang, 'copies.split')}
-                          aria-label={t(lang, 'copies.split')}
                           onClick={() => onChange(splitLot(fitted, l.id, crypto.randomUUID()))}
-                        ><Icon name="copy" size={14} /></button>
+                        >{t(lang, 'copies.splitOne')}</button>
                       )}
                       <span className="copy-eur">
                         {eur != null && <span>~{fmtEur(lang, eur)}</span>}
@@ -218,10 +229,13 @@ export function CopyEditor({ lang, owned, lots, foilOnly, price, onChange, defau
                       <span className="copy-free-text">
                         {t(lang, 'copies.free', { n: g.n, kind: g.foil ? t(lang, 'qty.foil') : t(lang, 'qty.normal') })}
                       </span>
-                      <div className="copy-source" role="group" aria-label={t(lang, 'copies.assign')} title={t(lang, 'copies.assign')}>
-                        <button type="button" onClick={() => assign(g.foil, g.n, false)}><Icon name="plus" size={12} />{t(lang, 'copies.bought')}</button>
-                        <button type="button" onClick={() => assign(g.foil, g.n, true)}><Icon name="plus" size={12} />{t(lang, 'copies.pulled')}</button>
-                      </div>
+                      {g.n > 1 && (
+                        <div className="copy-source" role="group" aria-label={t(lang, 'copies.howMany')}>
+                          <button type="button" className={all ? '' : 'on'} aria-pressed={!all} onClick={() => setAll(false)}>1×</button>
+                          <button type="button" className={all ? 'on' : ''} aria-pressed={all} onClick={() => setAll(true)}>{t(lang, 'copies.all', { n: g.n })}</button>
+                        </div>
+                      )}
+                      {sourceButtons((s) => { onChange(sourced(g.foil, all ? g.n : 1, s)); setAll(false) }, t(lang, 'copies.assign'))}
                       <span className="copy-eur">{eur != null && <span>~{fmtEur(lang, eur)}</span>}</span>
                     </>
                   )}
@@ -238,10 +252,23 @@ export function CopyEditor({ lang, owned, lots, foilOnly, price, onChange, defau
                   <b className={inv.worth - inv.paid >= 0 ? 'value-up' : 'value-down'}>{fmtSignedEur(lang, inv.worth - inv.paid)}</b>
                 </>
               )}
-              {pulledN > 0 && <>{' · '}{t(lang, 'copies.pulledCount', { n: pulledN })}</>}
+              {countOf('pulled') > 0 && <>{' · '}{t(lang, 'copies.pulledCount', { n: countOf('pulled') })}</>}
+              {countOf('gifted') > 0 && <>{' · '}{t(lang, 'copies.giftedCount', { n: countOf('gifted') })}</>}
             </span>
           </div>
         </>
+      )}
+      {onAdd && (
+        <div className="copy-row copy-row-free copy-row-new">
+          <span className="copy-free-text">{t(lang, 'copies.new')}</span>
+          {!foilOnly && (
+            <select className="select copy-select" aria-label={t(lang, 'qty.foil')} value={newFoil ? 'foil' : 'normal'} onChange={(e) => setNewFoil(e.target.value === 'foil')}>
+              <option value="normal">{t(lang, 'qty.normal')}</option>
+              <option value="foil">{t(lang, 'qty.foil')}</option>
+            </select>
+          )}
+          {sourceButtons((s) => onAdd(foilOnly || newFoil, sourced(foilOnly || newFoil, 1, s)), t(lang, 'copies.newHint'))}
+        </div>
       )}
     </div>
   )

@@ -119,6 +119,7 @@ assert(
   clean.length === 1 && clean[0].name === 'Ultimate' && clean[0].eur === 1000 && clean[0].cost === null && clean[0].fee === 50 && clean[0].ship === 1.2 && clean[0].shipIn === 1.25 && clean[0].ref === 'cm:1:2:3',
   `clean: ${JSON.stringify(clean)}`,
 )
+assert(cleanSoldLog(saleEntries([{ cardId: 'g', name: 'G', at: '2026-12-22', price: 4, lines: [{ n: 1, foil: false, cost: 0, gifted: true }] }], { feePct: 0, postage: {}, perShipment: false, newId: () => 'g' }))[0].gifted === true, 'a gifted copy stays marked in the log')
 assert(cleanSoldLog('nope').length === 0, 'non-array log is empty')
 
 console.log('ok')

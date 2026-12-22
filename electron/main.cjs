@@ -263,7 +263,7 @@ const RB_EVENTS_URL = 'https://events.playriftbound.com/api/gql'
 const RB_EVENTS_QUERIES = {
   search: { name: 'CompeteTournamentSearch', hash: '868030f676276bec926c740aada7129713d4097f6e2dd7c3a0451c4fb43852eb' },
   organizer: { name: 'OrganizerSummary', hash: '3c1b5c84a25e8c304922e4130a99a196e6eac6c90d740690ba1afd0f040010cf' },
-  // One event with its registered players (the public event page; no login needed).
+  // One event with its registered players, pairings, game results and standings (the public event page; no login needed).
   event: { name: 'GetCompeteTournamentForRiftboundPlayer', hash: '8e2ea589083e8d44d76670224074d45fa5ad562dc209cb757786b256e84aa191' },
 }
 
@@ -271,10 +271,10 @@ ipcMain.handle('net:rbEvents', async (_e, req) => {
   let op
   let variables
   if (req && req.op === 'search') {
-    const { lat, lng, distanceMeters, after } = req
+    const { lat, lng, distanceMeters, from, after } = req
     const ok = [lat, lng, distanceMeters].every((n) => typeof n === 'number' && Number.isFinite(n))
       && Math.abs(lat) <= 90 && Math.abs(lng) <= 180 && distanceMeters > 0 && distanceMeters <= 1500000
-    if (!ok || (after != null && (typeof after !== 'string' || !/^[A-Za-z0-9+/=_-]{1,200}$/.test(after)))) {
+    if (!ok || (from != null && (typeof from !== 'string' || !/^\d{4}-\d\d-\d\dT[\d:.]+Z$/.test(from))) || (after != null && (typeof after !== 'string' || !/^[A-Za-z0-9+/=_-]{1,200}$/.test(after)))) {
       return { ok: false, error: 'invalid search' }
     }
     op = RB_EVENTS_QUERIES.search
@@ -284,7 +284,8 @@ ipcMain.handle('net:rbEvents', async (_e, req) => {
       filter: { rb: {
         coords: { latitude: lat, longitude: lng },
         // Same as the site: events that started up to an hour ago still count.
-        startDate: new Date(Date.now() - 3600000).toISOString(),
+        // `from` asks for past events (the player's own matches).
+        startDate: from || new Date(Date.now() - 3600000).toISOString(),
         distanceMeters: Math.round(distanceMeters),
       } },
       ...(after ? { after } : {}),
@@ -307,7 +308,7 @@ ipcMain.handle('net:rbEvents', async (_e, req) => {
         // The endpoint rejects requests without Apollo client headers.
         'apollographql-client-name': 'Esports Web',
         'apollographql-client-version': app.getVersion(),
-        'User-Agent': 'DeakrixRiftboundTracker/' + app.getVersion() + ' (store events)',
+        'User-Agent': 'DeakrixRiftboundTracker/' + app.getVersion() + ' (events and own matches)',
       },
       body: JSON.stringify({
         operationName: op.name,
@@ -326,7 +327,7 @@ ipcMain.handle('net:rbEvents', async (_e, req) => {
   }
 })
 
-// eloshowdown.com public API: community Elo of event players and the user's own official matches. Read
+// eloshowdown.com public API: community Elo of event players. Read
 // only and anonymous (60 requests an hour per IP, so every user has their own quota); only these fixed
 // requests are allowed.
 const ELO_API = 'https://eloshowdown.com/api/v1'
@@ -339,17 +340,13 @@ ipcMain.handle('net:elo', async (_e, req) => {
   } else if (req && req.op === 'leaderboard' && typeof req.season === 'string' && typeof req.community === 'string'
     && slug.test(req.season) && slug.test(req.community)) {
     url = ELO_API + '/leaderboard/?season=' + req.season + '&community=' + req.community + '&limit=200'
-  } else if (req && req.op === 'search' && typeof req.q === 'string' && req.q.length >= 3 && req.q.length <= 80) {
-    url = ELO_API + '/search?limit=20&q=' + encodeURIComponent(req.q)
-  } else if (req && (req.op === 'history' || req.op === 'rank') && Number.isSafeInteger(req.player) && req.player > 0) {
-    url = ELO_API + '/players/' + req.player + (req.op === 'history' ? '/elo-history?season=all' : '/rank')
   } else {
     return { ok: false, error: 'invalid request' }
   }
   try {
     const res = await fetch(url, {
-      headers: { Accept: 'application/json', 'User-Agent': 'DeakrixRiftboundTracker/' + app.getVersion() + ' (player Elo and matches)' },
-      signal: AbortSignal.timeout(15000),
+      headers: { Accept: 'application/json', 'User-Agent': 'DeakrixRiftboundTracker/' + app.getVersion() + ' (player Elo)' },
+      signal: AbortSignal.timeout(8000),
     })
     if (!res.ok) return { ok: false, status: res.status, error: 'HTTP ' + res.status }
     return { ok: true, data: await res.json() }

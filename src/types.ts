@@ -12,6 +12,8 @@ export type Card = {
   domains: string[]
   energy: number | null
   might: number | null
+  /** Power part of the cost, payable with any of the card's own domains; missing while Riot's API lacks the card. */
+  power?: number | null
   image: string | null
   signed?: boolean
   overnumbered?: boolean

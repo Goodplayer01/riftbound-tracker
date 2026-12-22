@@ -4,13 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Deakrix Riftbound Tracker</title>
-<meta name="description" content="Free Windows app to track your Riftbound TCG collection, decks, prices and sales.">
+<meta name="description" content="Free Windows app for the Riftbound TCG: collection, decks, prices, sales, official matches, events and rules.">
+<meta property="og:title" content="Deakrix Riftbound Tracker">
+<meta property="og:description" content="Free Windows app for the Riftbound TCG: collection, decks, prices, sales, official matches, events and rules.">
+<meta property="og:image" content="https://goodplayer01.github.io/riftbound-tracker/img/overview.jpg">
 <link rel="icon" href="icon.png">
 <style>
   :root { color-scheme: dark; --bg:#141416; --panel:#1d1d20; --line:#2c2c31; --text:#ececef; --muted:#a1a1aa; --accent:#f5a524; }
   * { box-sizing: border-box; }
   body { margin:0; background:var(--bg); color:var(--text); font:16px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif; }
-  main { max-width:760px; margin:0 auto; padding:48px 16px 64px; }
+  main { max-width:960px; margin:0 auto; padding:48px 16px 64px; }
   header { display:flex; gap:20px; align-items:center; margin-bottom:28px; }
   header img { width:88px; height:88px; border-radius:20px; }
   h1 { margin:0; font-size:28px; line-height:1.2; }
@@ -22,6 +25,12 @@
   ul { padding-left:20px; margin:0; }
   li { margin:4px 0; }
   a { color:var(--accent); }
+  .lead { max-width:680px; }
+  figure { margin:0; }
+  img.shot { display:block; width:100%; height:auto; border-radius:14px; border:1px solid var(--line); }
+  figcaption { margin-top:8px; color:var(--muted); font-size:13px; }
+  .shots { display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:18px; margin:18px 0 0; }
+  .cols { display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:0 36px; }
   footer { margin-top:48px; padding-top:20px; border-top:1px solid var(--line); color:var(--muted); font-size:13px; }
 </style>
 </head>
@@ -35,25 +44,59 @@
     </div>
   </header>
 
-  <p>Keep your Riftbound collection, decks and card prices in one place. Everything stays on your PC: no account, no server, no ads.</p>
+  <p class="lead">Keep your Riftbound collection, decks, card prices and matches in one place. Everything stays on your PC: no account, no server, no ads.</p>
 
   <div class="btns">
     <a class="btn primary" href="https://github.com/Goodplayer01/riftbound-tracker/releases/latest">Download for Windows</a>
     <a class="btn" href="https://github.com/Goodplayer01/riftbound-tracker">Source on GitHub</a>
   </div>
 
-  <h2>Features</h2>
-  <ul>
-    <li>Collection by set with normal and foil counts, set progress per rarity and missing lists</li>
-    <li>Full card catalogue with filters, rules text, errata and ban badges</li>
-    <li>Deck builder with deck limits, ownership check and Cardmarket wants list export</li>
-    <li>Daily Cardmarket prices, collection value and value history</li>
-    <li>Wishlist with price alerts, sales cart and sold log with profit</li>
-    <li>Borrowed and lent cards, local stores and events, official dates and rules</li>
-    <li>Match log with win rates, deck statistics with draw odds, and a trade calculator</li>
-    <li>Sideboard planner per opposing Legend, and a booster opening simulator</li>
-    <li>German and English interface, automatic updates</li>
-  </ul>
+  <figure>
+    <img class="shot" src="img/overview.jpg" width="1400" height="844" alt="Overview with collection value, winners and losers, decks, sets and latest matches">
+  </figure>
+  <div class="shots">
+    <figure><a href="img/catalogue.jpg"><img class="shot" src="img/catalogue.jpg" width="1400" height="844" loading="lazy" alt="Card catalogue with filters, prices and counters"></a><figcaption>Every card with prices and your copies</figcaption></figure>
+    <figure><a href="img/decks.jpg"><img class="shot" src="img/decks.jpg" width="1400" height="844" loading="lazy" alt="Deck builder with an open deck"></a><figcaption>Deck builder with ownership check</figcaption></figure>
+    <figure><a href="img/matches.jpg"><img class="shot" src="img/matches.jpg" width="1400" height="844" loading="lazy" alt="Official match history with win rate and events"></a><figcaption>Your official matches</figcaption></figure>
+  </div>
+  <p class="sub">Screenshots with sample data.</p>
+
+  <div class="cols">
+    <section>
+      <h2>Collection</h2>
+      <ul>
+        <li>Every set as a binder with normal and foil counts, progress per rarity and missing lists</li>
+        <li>Catalogue of all cards with filters, rules text, errata and ban badges</li>
+        <li>Where each copy came from: bought, pulled or gifted, with its price and profit</li>
+        <li>Wishlist with price alerts, borrowed and lent cards</li>
+      </ul>
+    </section>
+    <section>
+      <h2>Prices and sales</h2>
+      <ul>
+        <li>Daily Cardmarket prices, collection value and value history</li>
+        <li>Sales cart, sold log with fees, postage and profit</li>
+        <li>Trade calculator and Cardmarket exports</li>
+      </ul>
+    </section>
+    <section>
+      <h2>Decks</h2>
+      <ul>
+        <li>Deck builder with deck limits, missing cards and a share image</li>
+        <li>Statistics with Energy, Power and Might, draw odds and a hand tester</li>
+        <li>Sideboard planner per opposing Legend with tips from tournament lists</li>
+      </ul>
+    </section>
+    <section>
+      <h2>Playing</h2>
+      <ul>
+        <li>Your official matches from Riot's event platform: results, places and win rate</li>
+        <li>Own match log with win rates per Legend and deck</li>
+        <li>Local events on a map, Riot's official dates and the full rules with search</li>
+      </ul>
+    </section>
+  </div>
+  <p>German and English, automatic updates, daily backups on your own PC.</p>
 
   <footer>
     Deakrix Riftbound Tracker isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, Riftbound and all associated properties are trademarks or registered trademarks of Riot Games, Inc.

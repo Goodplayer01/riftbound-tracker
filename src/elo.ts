@@ -86,16 +86,13 @@ export function playerElo(look: Lookup, board: Board | undefined): PlayerElo {
   }
 }
 
-export type EloReq =
-  | { op: 'meta' } | { op: 'lookup'; id: string } | { op: 'leaderboard'; season: string; community: string }
-  // The player's own official matches (official.ts).
-  | { op: 'search'; q: string } | { op: 'history'; player: number } | { op: 'rank'; player: number }
+export type EloReq = { op: 'meta' } | { op: 'lookup'; id: string } | { op: 'leaderboard'; season: string; community: string }
 type EloRes = { ok: boolean; data?: unknown; status?: number; error?: string }
 
 /** The quota is used up (HTTP 429): stop asking until the next call. */
 export class EloLimited extends Error {}
 
-export async function eloApi(req: EloReq): Promise<EloRes> {
+async function eloApi(req: EloReq): Promise<EloRes> {
   const api = typeof window !== 'undefined' ? window.riftbound?.elo : undefined
   if (!api) return { ok: false, error: 'needs the desktop app' }
   const res = await api(req)

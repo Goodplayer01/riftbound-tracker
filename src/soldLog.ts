@@ -14,6 +14,7 @@ export type SoldEntry = {
   eur: number | null
   cost: number | null
   pulled?: boolean
+  gifted?: boolean
   note?: string
   /** Marketplace commission, postage the seller paid (`ship`) and postage the buyer paid (`shipIn`), all in
    *  EUR; missing means none. A free letter with 1.25 € buyer postage is a small plus. */
@@ -42,7 +43,7 @@ export function entryProfit(e: SoldEntry) {
 }
 
 /** Copies of one card that leave in one sale line: from a lot (with its cost per copy) or logged without one. */
-export type SaleLine = { n: number; foil: boolean; cost: number | null; pulled?: boolean }
+export type SaleLine = { n: number; foil: boolean; cost: number | null; pulled?: boolean; gifted?: boolean }
 /** One sold item as the dialog confirmed it: price per copy and the lines its copies came from. */
 export type SaleItem = { cardId: string; name: string; at: string; price: number | null; ref?: string; shipment?: string; lines: SaleLine[] }
 
@@ -75,6 +76,7 @@ export function saleEntries(items: SaleItem[], o: { feePct: number; postage: Rec
         eur,
         cost: l.cost == null ? null : cents(l.cost * l.n),
         ...(l.pulled ? { pulled: true } : {}),
+        ...(l.gifted ? { gifted: true } : {}),
         ...(fee ? { fee } : {}),
         ...(it.ref ? { ref: it.ref } : {}),
       })
@@ -238,6 +240,7 @@ export function cleanSoldLog(raw: unknown): SoldEntry[] {
       eur: money(e.eur),
       cost: money(e.cost),
       ...(e.pulled ? { pulled: true } : {}),
+      ...(e.gifted ? { gifted: true } : {}),
       ...(typeof e.note === 'string' && e.note.trim() ? { note: e.note.trim() } : {}),
       ...(money(e.fee) ? { fee: money(e.fee)! } : {}),
       ...(money(e.ship) ? { ship: money(e.ship)! } : {}),

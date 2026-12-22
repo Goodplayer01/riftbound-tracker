@@ -1,7 +1,7 @@
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState, type CSSProperties, type DragEvent as ReactDragEvent, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type ReactNode, type RefObject } from 'react'
 import { fetchRemotePrices, loadBundledPrices, loadCachedPrices, newerPriceBook } from './prices'
 import type { BorrowedCard, BorrowedGroup, Card, Catalog, Deck, DeckSection, Owned, PriceBook, PriceEntry, SidePlan } from './types'
-import { backupOnce, loadAlertsSeen, loadBorrowed, loadCollection, loadCopies, loadDeckGifts, loadDecks, loadGames, loadOfficialFile, loadPlayer, loadSaleAsks, loadSales, loadSoldLog, loadWish, loadWishTargets, saveAlertsSeen, saveBorrowed, saveCollection, saveCopies, saveDeckGifts, saveDecks, saveGames, saveOfficialFile, savePlayer, saveSaleAsks, saveSales, saveSoldLog, saveWish, saveWishTargets, type Collection } from './storage'
+import { backupOnce, loadAlertsSeen, loadBorrowed, loadCollection, loadCopies, loadDeckGifts, loadDecks, loadGames, loadOfficialFile, loadOldEvents, loadPlayer, oldPlayerName, loadSaleAsks, loadSales, loadSoldLog, loadWish, loadWishTargets, saveAlertsSeen, saveBorrowed, saveCollection, saveCopies, saveDeckGifts, saveDecks, saveGames, saveOfficialFile, savePlayer, saveSaleAsks, saveSales, saveSoldLog, saveWish, saveWishTargets, type Collection } from './storage'
 import { ownedQty, saleSplit } from './collection'
 import { fmtEur, loadLang, saveLang, t, type Lang } from './i18n'
 import { autoBackup, BackupView, importJustDone } from './BackupView'
@@ -11,7 +11,7 @@ import { isEmptyPlan, swapLines } from './sideboard'
 import { HomeView, type HomeTarget } from './HomeView'
 import { GamesView, recordText } from './GamesView'
 import { OfficialView, type OfficialState } from './OfficialView'
-import { isLimited, loadOfficial, type OfficialFile, type OfficialPlayer } from './official'
+import { allMatches, loadOfficial, type OfficialFile, type OfficialPlayer } from './official'
 import { ReleaseNotes } from './ReleaseNotesDialog'
 import { DeckStatsView } from './DeckStatsView'
 import { TradeView } from './TradeView'
@@ -96,6 +96,7 @@ import {
   MULLIGAN_MAX,
   OPENING_HAND_SIZE,
   applyMulligan,
+  canPay,
   dealOpeningHand,
   drawPoolSize,
   playTurn,
@@ -107,7 +108,7 @@ import { Icon, type IconName } from './Icon'
 import { sellText, stockCsv, wantsText, type CmLine } from './cardmarket'
 import { historyPoints, loadPriceHistory, type PriceHistoryFile } from './priceHistory'
 import { ValueHistory, type InvestRow } from './ValueHistory'
-import { CONDITION_FACTOR, cardEur, cardInvest, copyGroups, fitCopyBook, lotCost, PACK_KINDS, soldGroups, unitEur, unsourcedCopies, type CopyBook, type CopyLot, type PackSource } from './copies'
+import { CONDITION_FACTOR, cardEur, cardInvest, copyGroups, fitCopyBook, lotCost, lotSource, PACK_KINDS, soldGroups, unitEur, unsourcedCopies, type CopyBook, type CopyLot, type PackSource } from './copies'
 import { purchaseCosts, purchaseLots, type BuyLine } from './purchase'
 import { CM_FEE_PCT, defaultPicks, entryProfit, feeFor, groupKey, localDay, postageKey, saleEntries, soldTotals, takeCopies, type Postage, type SaleItem, type SoldEntry } from './soldLog'
 import { CopyEditor, MoneyInput, fmtSignedEur } from './CopyEditor'
@@ -502,6 +503,13 @@ function ruleSymbol(token: string, key: number): ReactNode {
     return <span key={key} className="rb-energy" title="Energy">{token}</span>
   }
   return null
+}
+
+/** A card's Power cost as rune symbols, "2× Fury/Mind" for a card of two domains (either one pays). */
+function powerText(c: Card) {
+  const runes = c.domains.map((d) => `[${d === 'Chaos' ? 'C' : d}]`)
+  if (!c.power) return ''
+  return runes.length === 1 ? runes[0].repeat(c.power) : `${c.power}× ${runes.join('/') || '[A]'}`
 }
 
 function RulesText({ text }: { text: string }) {
@@ -1061,15 +1069,15 @@ export default function App() {
   /** Deck preselected in the Matches form ("Log a match" in the deck header). */
   const [gamesDeckId, setGamesDeckId] = useState<string | null>(null)
   const [gamesView, setGamesView] = useState<'official' | 'own'>('official')
-  /** Who the user is on eloshowdown, and the last history loaded for them. */
+  /** The user's Riot ID with the area to search, and the official matches found so far. */
   const [player, setPlayer] = useState<OfficialPlayer | null>(loadPlayer)
   const [official, setOfficial] = useState<OfficialFile | null>(loadOfficialFile)
   const [officialState, setOfficialState] = useState<OfficialState>('idle')
+  const [officialProgress, setOfficialProgress] = useState<{ done: number; total: number } | null>(null)
   const officialSeq = useRef(0)
   const [notesOpen, setNotesOpen] = useState(false)
   const [statsDeckId, setStatsDeckId] = useState<string | null>(null)
-  /** The history of the picked player (a restored backup can bring another one). */
-  const officialFile = player && official?.player === player.id ? official : null
+  const officialMatches = useMemo(() => (player && official ? allMatches(official.events) : null), [player, official])
   /** Review card being edited: stays on screen until "Next", even once its copies are done. */
   const [reviewId, setReviewId] = useState<string | null>(null)
   const [reviewSkipped, setReviewSkipped] = useState<string[]>([])
@@ -1493,33 +1501,47 @@ export default function App() {
   useEffect(() => saveSoldLog(soldLog), [soldLog])
   useEffect(() => saveGames(games), [games])
 
-  /** Loads the official history; only the newest request may write its result. */
-  async function refreshOfficial(id: number) {
+  /** Adds new official matches; only the newest request may write its result. */
+  async function refreshOfficial(p: OfficialPlayer, prev: OfficialFile | null) {
     const seq = ++officialSeq.current
     setOfficialState('busy')
+    setOfficialProgress(null)
     try {
-      const file = await loadOfficial(id)
+      const file = await loadOfficial(p, prev, (done, total) => {
+        if (seq === officialSeq.current && (done % 10 === 0 || done === total)) setOfficialProgress({ done, total })
+      })
       if (seq !== officialSeq.current) return
       setOfficial(file)
       saveOfficialFile(file)
       setOfficialState('idle')
-    } catch (e) {
-      if (seq === officialSeq.current) setOfficialState(isLimited(e) ? 'limited' : 'error')
+    } catch {
+      if (seq === officialSeq.current) setOfficialState('error')
     }
   }
-  /** Picks the player on eloshowdown (null = nobody) and drops the history of the one before. */
-  function pickPlayer(p: OfficialPlayer | null) {
-    officialSeq.current += 1
-    setPlayer(p)
-    savePlayer(p)
-    setOfficial(null)
-    saveOfficialFile(null)
-    setOfficialState('idle')
-    if (p) void refreshOfficial(p.id)
+  /** Sets the Riot ID and the area. The same player keeps the matches found so far, so another area adds to them. */
+  async function linkPlayer(id: { name: string; tag: string }, place: string, km: number) {
+    const seq = ++officialSeq.current
+    setOfficialState('busy')
+    setOfficialProgress(null)
+    try {
+      const geo = player?.area.label === place ? player.area : (await geocodeQuery(place, 'de')) ?? (await geocodeQuery(place, ''))
+      if (seq !== officialSeq.current) return
+      if (!geo) { setOfficialState('place'); return }
+      const next: OfficialPlayer = { ...id, area: { label: place, lat: geo.lat, lng: geo.lng, km } }
+      const keep = player && official && `${player.name}#${player.tag}`.toLowerCase() === `${id.name}#${id.tag}`.toLowerCase()
+      const file: OfficialFile = keep ? official : { player: null, at: 0, area: '', done: [], events: loadOldEvents(id.name) }
+      setPlayer(next)
+      savePlayer(next)
+      setOfficial(file)
+      saveOfficialFile(file)
+      void refreshOfficial(next, file)
+    } catch {
+      if (seq === officialSeq.current) setOfficialState('error')
+    }
   }
-  // At the start; eloshowdown updates once a day, so an hour old copy is still good.
+  // At the start, at most once an hour.
   useEffect(() => {
-    if (player && !(officialFile && Date.now() - officialFile.at < 3600000)) void refreshOfficial(player.id)
+    if (player && !(official && Date.now() - official.at < 3600000)) void refreshOfficial(player, official)
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once at the start
   }, [])
   /** The sold list by month (YYYY-MM), newest first. */
@@ -2498,7 +2520,7 @@ export default function App() {
         ref: it.ref,
         shipment: it.shipment,
         lines: [
-          ...r.taken.map(({ g, n }) => ({ n, foil: g.foil, cost: g.buy, pulled: !!g.lot?.pulled })),
+          ...r.taken.map(({ g, n }) => ({ n, foil: g.foil, cost: g.buy, pulled: !!g.lot?.pulled, gifted: !!g.lot?.gifted })),
           { n: ask.gone[i], foil: c ? isFoilOnly(c) : false, cost: null },
         ],
       })
@@ -3995,6 +4017,12 @@ export default function App() {
     })
   }
 
+  /** One more copy of a card together with its source ("New copy" in the card detail). */
+  function addSourcedCopy(id: string, foil: boolean, lots: CopyLot[]) {
+    bump(id, foil ? 'foil' : 'qty', 1)
+    setCardLots(id, lots)
+  }
+
   function closeCardLightbox() {
     setCardLightbox(null)
   }
@@ -4346,7 +4374,7 @@ export default function App() {
               }
             })}
             games={games}
-            official={officialFile?.matches ?? null}
+            official={officialMatches}
             review={reviewStack.length}
             onOpenCard={openCardLightbox}
             onOpenDeck={openDeck}
@@ -4366,7 +4394,7 @@ export default function App() {
         )}
 
         {tab === 'games' && gamesView === 'official' && (
-          <OfficialView lang={lang} player={player} file={officialFile} state={officialState} onPlayer={pickPlayer} onRefresh={() => { if (player) void refreshOfficial(player.id) }} openLink={openLink} />
+          <OfficialView lang={lang} player={player} file={official} state={officialState} progress={officialProgress} defaults={{ name: oldPlayerName(), place: storeHome }} onLink={(id, place, km) => void linkPlayer(id, place, km)} onRefresh={() => { if (player) void refreshOfficial(player, official) }} openLink={openLink} />
         )}
 
         {tab === 'games' && gamesView === 'own' && catalog && (
@@ -4979,7 +5007,7 @@ export default function App() {
                     const line = saleLineEur(id, qty)
                     const selected = saleSel.includes(id)
                     // Copies without a lot, or bought without a price: the sale would book them without cost.
-                    const noDetails = copyGroups(copies[id], collection[id], isFoilOnly(c)).some((g) => !g.lot || (!g.lot.pulled && g.buy == null))
+                    const noDetails = copyGroups(copies[id], collection[id], isFoilOnly(c)).some((g) => !g.lot || (lotSource(g.lot) === 'bought' && g.buy == null))
                     return (
                       <CardTile
                         key={id}
@@ -5095,7 +5123,7 @@ export default function App() {
                               <span className="sold-name">
                                 <b title={`${e.n}× ${e.name}`}>{e.n}× {e.name}</b>
                                 <small>
-                                  {[e.foil ? t(lang, 'qty.foil') : t(lang, 'qty.normal'), e.pulled ? t(lang, 'sold.pulled') : '', e.ref?.startsWith('cm:') ? 'Cardmarket' : '', e.note ?? ''].filter(Boolean).join(' · ')}
+                                  {[e.foil ? t(lang, 'qty.foil') : t(lang, 'qty.normal'), e.pulled ? t(lang, 'sold.pulled') : e.gifted ? t(lang, 'sold.gifted') : '', e.ref?.startsWith('cm:') ? 'Cardmarket' : '', e.note ?? ''].filter(Boolean).join(' · ')}
                                 </small>
                               </span>
                               <span className="sold-num">{fmtEur(lang, e.eur) ?? '—'}</span>
@@ -6301,7 +6329,7 @@ export default function App() {
                         return (
                           <div key={key} className="sold-group">
                             <span>
-                              {g.n}× {t(lang, g.foil ? 'qty.foil' : 'qty.normal')} · {g.lot?.pulled
+                              {g.n}× {t(lang, g.foil ? 'qty.foil' : 'qty.normal')} · {g.lot?.gifted ? t(lang, 'sold.gifted') : g.lot?.pulled
                                 ? (g.buy != null ? t(lang, 'sold.pulledCost', { eur: fmtEur(lang, g.buy) ?? '' }) : t(lang, 'sold.pulled'))
                                 : g.buy != null ? t(lang, 'sold.bought', { eur: fmtEur(lang, g.buy) ?? '' }) : t(lang, 'sold.noSource')}
                             </span>
@@ -6608,17 +6636,14 @@ export default function App() {
                     const canTest = poolN >= OPENING_HAND_SIZE
                     const champ = handDeck.cards.find((dc) => sectionOf(dc) === 'champion')
                     const champCard = champ ? byId.get(champ.id) : undefined
-                    // A rune gives 1 Energy by exhausting and can still be recycled for Power, so Energy = runes on the board.
                     const energy = hand?.runes.length ?? 0
+                    const runeList = (hand?.runes || []).map((id) => byId.get(id)?.domains[0] || '')
                     const runeDomains = new Map<string, number>()
-                    for (const id of hand?.runes || []) {
-                      const d = byId.get(id)?.domains[0]
-                      if (d) runeDomains.set(d, (runeDomains.get(d) || 0) + 1)
-                    }
+                    for (const d of runeList) if (d) runeDomains.set(d, (runeDomains.get(d) || 0) + 1)
                     const renderHandCard = (c: Card | undefined, id: string, idx: number | null) => {
                       const selected = idx != null && handSelected.includes(idx)
                       const name = c ? displayName(c) : id
-                      const affordable = !!hand && hand.turn > 0 && c?.energy != null && c.energy <= energy
+                      const affordable = !!hand && hand.turn > 0 && !!c && canPay(c, runeList)
                       return (
                         <button
                           key={idx == null ? `champ-${id}` : `${id}-${idx}`}
@@ -6636,7 +6661,7 @@ export default function App() {
                             <div className="name">{name}</div>
                             <div className="sub">
                               {/* Cost first: a narrow card cuts the end of this line. */}
-                              {c?.energy != null && <><RulesText text={`[${c.energy}]`} /> · </>}
+                              {c?.energy != null && <><RulesText text={`[${c.energy}]${powerText(c)}`} /> · </>}
                               {c?.code}
                             </div>
                           </div>
@@ -6876,6 +6901,9 @@ export default function App() {
                 {cardLightbox.energy != null && (
                   <span className="card-fact" title={t(lang, 'card.energy')}><RulesText text={`[${cardLightbox.energy}]`} /></span>
                 )}
+                {!!cardLightbox.power && (
+                  <span className="card-fact" title={t(lang, 'card.power')}><RulesText text={powerText(cardLightbox)} /></span>
+                )}
                 {cardLightbox.might != null && (
                   <span className="card-fact" title={t(lang, 'card.might')}><RulesText text={`[S] ${cardLightbox.might}`} /></span>
                 )}
@@ -6922,6 +6950,7 @@ export default function App() {
                 foilOnly={isFoilOnly(cardLightbox)}
                 price={priceBook?.cards[cardLightbox.id]}
                 onChange={(lots) => setCardLots(cardLightbox.id, lots)}
+                onAdd={isPlainRune(cardLightbox) ? undefined : (foil, lots) => addSourcedCopy(cardLightbox.id, foil, lots)}
               />
               <button type="button" className="btn small buy-open" title={t(lang, 'buy.hint')} onClick={() => { const id = cardLightbox.id; setCardLightbox(null); openBuyAsk([id]) }}>
                 <Icon name="shopping-cart" />{t(lang, 'buy.openCard')}
