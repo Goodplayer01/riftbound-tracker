@@ -25,7 +25,7 @@ export function recordText(r: GameRecord) {
  * The player's own matches: a short form to log one, then win rates per opponent and deck and the
  * history. Community win rates (RiftLite) stand next to the own ones.
  */
-export function GamesView({ lang, log, onChange, decks, legendOf, legends, startDeck, onOpenDeck }: {
+export function GamesView({ lang, log, onChange, decks, legendOf, legends, onOpenDeck }: {
   lang: Lang
   log: GameEntry[]
   onChange: (next: GameEntry[]) => void
@@ -33,14 +33,12 @@ export function GamesView({ lang, log, onChange, decks, legendOf, legends, start
   legendOf: (d: Deck) => Card | undefined
   /** every Legend once (its ordinary print) */
   legends: Card[]
-  /** deck preselected in the form ("Log a match" in a deck's header) */
-  startDeck: string | null
   onOpenDeck: (id: string) => void
 }) {
   // A new match usually continues with the deck of the last one.
   const empty = (deckId?: string, event = ''): Draft => ({ at: localDay(), deckId: deckId ?? '', opp: '', result: '', first: null, event, note: '' })
   const lastDeck = newestFirst(log).find((g) => decks.some((d) => d.id === g.deckId))?.deckId
-  const [draft, setDraft] = useState<Draft>(() => empty(startDeck ?? lastDeck ?? decks[0]?.id))
+  const [draft, setDraft] = useState<Draft>(() => empty(lastDeck ?? decks[0]?.id))
   const [oppQ, setOppQ] = useState('')
   const [deckFilter, setDeckFilter] = useState('')
   const [range, setRange] = useState<(typeof RANGES)[number]>('all')

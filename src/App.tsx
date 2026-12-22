@@ -9,7 +9,7 @@ import { RulesView } from './RulesView'
 import { MatchupView } from './MatchupView'
 import { isEmptyPlan, swapLines } from './sideboard'
 import { HomeView, type HomeTarget } from './HomeView'
-import { GamesView, recordText } from './GamesView'
+import { GamesView } from './GamesView'
 import { OfficialView, type OfficialState } from './OfficialView'
 import { RIOT_START, allMatches, loadOfficial, type OfficialFile, type OfficialPlayer } from './official'
 import { ReleaseNotes } from './ReleaseNotesDialog'
@@ -1067,7 +1067,6 @@ export default function App() {
   const [tradeDone, setTradeDone] = useState<string | null>(null)
   const [games, setGames] = useState<GameEntry[]>(loadGames)
   /** Deck preselected in the Matches form ("Log a match" in the deck header). */
-  const [gamesDeckId, setGamesDeckId] = useState<string | null>(null)
   const [gamesView, setGamesView] = useState<'official' | 'own'>('official')
   /** The user's Riot ID and the official matches found so far. */
   const [player, setPlayer] = useState<OfficialPlayer | null>(loadPlayer)
@@ -1914,7 +1913,6 @@ export default function App() {
       setSaleQ('')
       setSaleOwnedOnly(false)
       setDeckOwnedOnly(false)
-      setGamesDeckId(null)
     }
     setTab(next)
   }
@@ -3955,7 +3953,7 @@ export default function App() {
       const card = byId.get(dc.id)
       return card && sectionOf(dc) === section ? [{ card, qty: dc.qty }] : []
     })
-    return { main: swapLines(part('main')), side: swapLines(part('sideboard')), battlefields: swapLines(part('battlefield')).map((l) => l.name) }
+    return { main: swapLines(part('main')), side: swapLines(part('sideboard')), battlefields: swapLines(part('battlefield')).map((l) => l.name), champion: swapLines(part('champion'))[0]?.name }
   }, [matchupDeck, byId])
   /** Saves the plan against a Legend with the deck; an empty one is removed. */
   function savePlan(deckId: string, opp: string, plan: SidePlan) {
@@ -4390,7 +4388,7 @@ export default function App() {
         )}
 
         {tab === 'games' && gamesView === 'own' && catalog && (
-          <GamesView lang={lang} log={games} onChange={setGames} decks={decks} legendOf={deckLegend} legends={legends} startDeck={gamesDeckId} onOpenDeck={openDeck} />
+          <GamesView lang={lang} log={games} onChange={setGames} decks={decks} legendOf={deckLegend} legends={legends} onOpenDeck={openDeck} />
         )}
 
         {tab === 'collection' && binderView == null && !wishOpen && !valueOpen && (
@@ -5384,11 +5382,6 @@ export default function App() {
                               {d.cards.some((c) => sectionOf(c) === 'main') && (
                                 <button type="button" className="btn small" title={t(lang, 'ds.openTitle')} onClick={() => setStatsDeckId(d.id)}>
                                   <Icon name="chart-column" />{t(lang, 'ds.open')}
-                                </button>
-                              )}
-                              {deckCount(d) > 0 && (
-                                <button type="button" className="btn small" title={t(lang, 'games.log')} onClick={() => { switchTab('games'); setGamesView('own'); setGamesDeckId(d.id) }}>
-                                  <Icon name="trophy" />{t(lang, 'games.log')}{games.some((g) => g.deckId === d.id) && <> · {recordText(gameRecord(games.filter((g) => g.deckId === d.id)))}</>}
                                 </button>
                               )}
                             </div>
@@ -6617,6 +6610,7 @@ export default function App() {
           textOf={(c) => errataFor(c)?.newText || c.rulesText || ''}
           renderRules={(text) => <RulesText text={text} />}
           ownRecord={(opp) => gameRecord(games.filter((g) => g.opp === opp && g.legend === displayCardName(matchupLegend)))}
+          owns={(c) => poolAvailable(c.id)}
           onOpenCard={openCardLightbox}
           openLink={openLink}
           onClose={() => setMatchupDeckId(null)}

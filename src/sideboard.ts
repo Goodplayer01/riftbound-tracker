@@ -2,7 +2,8 @@
  *  (public/toplists.json, baked by scripts/bake_toplists.mjs from Riot's tournament articles, loaded live
  *  from main), which of the deck's cards that makes better or worse, and the player's own swap plan. */
 
-import { displayCardName } from './deckHelpers.ts'
+import { banStatus } from './banlist.ts'
+import { SECTION_CAPS, cardFitsSection, cardMatchesLegendDomains, displayCardName } from './deckHelpers.ts'
 import { loadLiveJson } from './liveJson.ts'
 import type { Card, SidePlan } from './types'
 
@@ -141,6 +142,123 @@ export function swapLines(cards: { card: Card; qty: number }[]): SwapLine[] {
     else m.set(name, { name, card, qty })
   }
   return [...m.values()]
+}
+
+/** Whether tournament lists up to a day could already run a card: its set shows up in lists that old. Cards of a
+ *  newer set are in no list because they were not out yet, which says nothing about them. */
+export function knownCards(file: ToplistsFile, cardOf: (name: string) => Card | undefined): (c: Card, until: string) => boolean {
+  const first = new Map<string, string>()
+  for (const { to, main, side } of Object.values(file.legends)) {
+    for (const name of [...Object.keys(main), ...Object.keys(side)]) {
+      const set = cardOf(name)?.set
+      if (set && !(first.get(set)! <= to)) first.set(set, to)
+    }
+  }
+  return (c, until) => first.get(c.set)! <= until
+}
+
+/** A card the deck lacks, for the Main Deck or the sideboard, and the copies it would replace (fewer than
+ *  `qty` when there is room). `runs` of `of` lists play it `where`: in the own Legend's Main Deck or sideboard, or
+ *  in the sideboards of all other Legends. */
+export type Suggestion = {
+  name: string
+  card: Card
+  to: 'main' | 'side'
+  qty: number
+  advice: Advice | null
+  runs: number
+  of: number
+  where: 'main' | 'side' | 'others'
+  instead: { name: string; qty: number }[]
+}
+
+/** An answer the own Legend's lists do not play must be in at least this many sideboards of other Legends. */
+const MIN_OTHERS = 5
+const COPIES = 3
+/** A card only makes room for one that clearly more of the own lists run (share of the lists). */
+const CLEARLY = 0.25
+
+/**
+ * Cards worth adding to the deck against one Legend, best first. Only cards from tournament lists that the deck
+ * may play: what most lists of the own Legend run, and answers to what the opponent plays. Every one takes the
+ * place of the deck's cards that fewer of these lists run, never of a good answer or of a card newer than the lists.
+ */
+export function suggestCards({ legend, champion, main, side, file, cardOf, known, advise, limit = 5 }: {
+  legend: Card
+  /** full name of the chosen champion, which counts toward the copy limit */
+  champion?: string
+  main: SwapLine[]
+  side: SwapLine[]
+  file: ToplistsFile
+  cardOf: (name: string) => Card | undefined
+  known: ReturnType<typeof knownCards>
+  advise: (c: Card) => Advice | null
+  limit?: number
+}): Suggestion[] {
+  const own = file.legends[displayCardName(legend)]
+  const held = new Map<string, number>(champion ? [[champion, 1]] : [])
+  for (const l of [...main, ...side]) held.set(l.name, (held.get(l.name) || 0) + l.qty)
+
+  const others = new Map<string, ListCount>()
+  let otherLists = 0
+  for (const top of Object.values(file.legends)) {
+    if (top === own) continue
+    otherLists += top.n
+    for (const [name, [n, copies]] of Object.entries(top.side)) {
+      const [a, b] = others.get(name) || [0, 0]
+      others.set(name, [a + n, b + copies])
+    }
+  }
+
+  const found: (Suggestion & { share: number })[] = []
+  for (const name of new Set([...Object.keys(own?.main || {}), ...Object.keys(own?.side || {}), ...others.keys()])) {
+    const inMain = own?.main[name]
+    const inSide = own?.side[name]
+    const other = others.get(name)
+    if (!inMain && !inSide && (other?.[0] ?? 0) < MIN_OTHERS) continue
+    const card = cardOf(name)
+    if (!card || !cardFitsSection(card, 'main') || !cardMatchesLegendDomains(card, legend.domains) || banStatus(card) === 'banned') continue
+    // Signature cards belong to one champion, which the data does not name: only the own lists prove them legal.
+    if (!inMain && !inSide && card.superTypes?.includes('Signature')) continue
+    const advice = advise(card)
+    if (advice?.verdict === 'bad') continue
+    const mainShare = inMain ? inMain[0] / own.n : 0
+    const sideShare = inSide ? inSide[0] / own.n : 0
+    const to = mainShare >= 0.5 && mainShare >= sideShare ? 'main' : advice || sideShare >= 0.5 ? 'side' : null
+    if (!to) continue
+    const where = to === 'main' ? 'main' : inSide ? 'side' : other ? 'others' : 'main'
+    const [runs, copies] = { main: inMain, side: inSide, others: other }[where]!
+    const qty = Math.min(COPIES, Math.max(1, Math.round(copies / runs))) - (held.get(name) || 0)
+    if (qty <= 0) continue
+    found.push({ name, card, to, qty, advice, runs, of: where === 'others' ? otherLists : own.n, where, instead: [], share: where === 'others' ? 0 : runs / own.n })
+  }
+  found.sort((a, b) => Number(!!b.advice) - Number(!!a.advice) || b.share - a.share || b.runs - a.runs || a.name.localeCompare(b.name))
+
+  return (['main', 'side'] as const).flatMap((to) => {
+    const lines = to === 'main' ? main : side
+    let room = SECTION_CAPS[to === 'main' ? 'main' : 'sideboard'] - lines.reduce((s, l) => s + l.qty, 0)
+    const weakest = lines
+      .filter((l) => own && known(l.card, own.to) && advise(l.card)?.verdict !== 'good')
+      .map((l) => ({ name: l.name, left: l.qty, share: (own[to][l.name]?.[0] ?? 0) / own.n }))
+      .sort((a, b) => a.share - b.share)
+    const out: Suggestion[] = []
+    for (const { share, ...s } of found) {
+      if (s.to !== to || out.length >= limit) continue
+      let need = s.qty - Math.max(0, Math.min(room, s.qty))
+      room -= s.qty - need
+      for (const w of weakest) {
+        const n = Math.min(need, w.left)
+        if (n <= 0 || !(w.share + CLEARLY <= share || (s.advice && w.share < 0.5))) continue
+        w.left -= n
+        need -= n
+        s.instead.push({ name: w.name, qty: n })
+      }
+      // Without lists of the own Legend nobody can say what is weakest: then only the card is named.
+      if (own) s.qty -= need
+      if (s.qty > 0) out.push(s)
+    }
+    return out
+  })
 }
 
 const fitCounts = (raw: unknown, lines: SwapLine[]) => {

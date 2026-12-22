@@ -2563,6 +2563,8 @@ input[type="checkbox"] { accent-color: var(--primary); }
 .mu-row-name .mu-why { white-space: normal; }
 .mu-row-name .mu-why.good { color: var(--positive); }
 .mu-row-name .mu-why.bad { color: #ffb86b; }
+.mu-row-name .mu-instead { white-space: normal; color: var(--text); }
+.mu-parts { justify-self: start; }
 .mu-balance { margin: 0; font-size: 13px; color: var(--muted); }
 .mu-balance.off { color: #ffb86b; font-weight: 600; }
 .mu-bfs { display: flex; flex-wrap: wrap; gap: 12px; }

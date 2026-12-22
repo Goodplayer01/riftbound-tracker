@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { buildToplists, parseTopDecks, LISTS_PER_LEGEND } from './toplists_parse.mjs'
-import { adviceFor, fitPlan, isEmptyPlan, mostPlayed, opponentProfile, swapCount, swapLines, trickKind, typicalTricks } from '../src/sideboard.ts'
+import { adviceFor, fitPlan, isEmptyPlan, knownCards, mostPlayed, opponentProfile, suggestCards, swapCount, swapLines, trickKind, typicalTricks } from '../src/sideboard.ts'
 
 function assert(cond, msg) {
   if (!cond) throw new Error(msg)
@@ -70,6 +70,35 @@ const plan = fitPlan({ out: { Salvage: 9, Gone: 2, "Doran's Shield": -1 }, in: {
 same(plan, { out: { Salvage: 3 }, in: {}, first: 'Navori', note: 'x' }, 'clamped to the deck, unknown cards and Battlefields dropped')
 assert(swapCount(plan.out) === 3 && !isEmptyPlan(plan), 'swap count')
 for (const broken of [undefined, null, 5, { out: 3, in: null, note: 7 }]) assert(isEmptyPlan(fitPlan(broken, main, main, [])), 'broken plans read as empty')
+
+// Suggestions: what the lists run and the deck lacks, and what it replaces.
+const spell = (name, extra = {}) => card(name, null, ['Spell'], { domains: ['Fury'], set: 'OLD', superTypes: [], ...extra })
+const pool = [
+  card('Hero', 'Me', ['Legend'], { domains: ['Fury'], set: 'OLD' }),
+  spell('Staple'), spell('Weak'), spell('Weaker'), spell('Fine'), spell('Fresh', { set: 'NEW' }), spell('Later', { set: 'LATE' }), spell('Tech'), spell('Rare Tech'),
+  spell('Scrapheap'), spell('Blue', { domains: ['Mind'] }), spell('Foreign Sig', { superTypes: ['Signature'] }), spell('Own Sig', { superTypes: ['Signature'] }), spell('Dead'),
+]
+const inPool = (n) => pool.find((c) => (c.subtitle ? `${c.name}, ${c.subtitle}` : c.name) === n)
+const world = { legends: {
+  'Hero, Me': { n: 10, from: '2026-01-01', to: '2026-06-01', bf: {}, side: { Tech: [2, 4] }, main: { Staple: [9, 27], Fine: [8, 24], Weak: [1, 3], Scrapheap: [10, 30], Blue: [10, 30], 'Own Sig': [6, 6], Dead: [9, 27] } },
+  'Other, Me': { n: 20, from: '2026-01-01', to: '2026-09-01', bf: {}, side: { 'Rare Tech': [4, 8], 'Foreign Sig': [20, 40], Tech: [9, 9] }, main: { Later: [1, 1] } },
+} }
+const known = knownCards(world, inPool)
+same([known(inPool('Weak'), '2026-06-01'), known(inPool('Later'), '2026-06-01'), known(inPool('Later'), '2026-09-01'), known(inPool('Fresh'), '2026-09-01')], [true, false, true, false], 'a set counts once lists of that day could run it')
+const lines = (...l) => l.map(([name, qty]) => ({ name, qty, card: inPool(name) }))
+const answers = { Tech: 'good', 'Rare Tech': 'good', 'Foreign Sig': 'good', Dead: 'bad' }
+const suggest = (extra) => suggestCards({
+  legend: pool[0], main: lines(['Fine', 30], ['Weak', 2], ['Weaker', 1], ['Fresh', 6]), side: lines(['Staple', 1], ['Weak', 9]),
+  file: world, cardOf: inPool, known, advise: (c) => (answers[c.name] ? { verdict: answers[c.name], target: 'gear', count: 9 } : null), ...extra,
+}).map((s) => [s.to, s.qty, s.name, s.where, `${s.runs}/${s.of}`, s.instead.map((i) => `${i.qty} ${i.name}`).join('+')])
+same(suggest(), [
+  ['main', 2, 'Staple', 'main', '9/10', '1 Weaker+1 Weak'],
+  ['main', 1, 'Own Sig', 'main', '6/10', '1 Weak'],
+  ['side', 2, 'Tech', 'side', '2/10', '1 Staple+1 Weak'],
+], 'the copy limit counts, weakest out first; no banned, off-domain, foreign Signature, dead or rare cards, newer cards stay in')
+same(suggest({ side: [] }).at(-1), ['side', 2, 'Tech', 'side', '2/10', ''], 'free room replaces nothing')
+same(suggest({ main: lines(['Fine', 33], ['Fresh', 6]), side: lines(['Tech', 2], ['Fresh', 8]) }), [], 'nothing weaker, nothing suggested')
+same(suggest({ legend: { ...pool[0], subtitle: 'New' } }).map((s) => s.slice(0, 5)), [['side', 1, 'Tech', 'others', '11/30']], 'a Legend without lists gets answers from other sideboards')
 
 // The baked file: names must be the catalogue's, or cards would show without art.
 const file = JSON.parse(readFileSync(new URL('../public/toplists.json', import.meta.url), 'utf8'))
