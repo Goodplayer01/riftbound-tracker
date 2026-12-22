@@ -27,6 +27,16 @@ export type DeckSection = 'legend' | 'champion' | 'main' | 'battlefield' | 'rune
 
 export type DeckCard = { id: string; qty: number; section?: DeckSection }
 
+/** The player's sideboard plan against one Legend: copies per card name, equal numbers out and in. */
+export type SidePlan = {
+  out: Record<string, number>
+  in: Record<string, number>
+  /** Battlefield to pick when going first / second. */
+  first?: string
+  second?: string
+  note: string
+}
+
 export type Deck = {
   id: string
   name: string
@@ -34,6 +44,8 @@ export type Deck = {
   updatedAt: string
   /** When the deck was made; decks from before v1.0.8 lack it. */
   createdAt?: string
+  /** Sideboard plans by the opposing Legend's full name (Matchup view). */
+  plans?: Record<string, SidePlan>
 }
 
 export type Catalog = { sets: Record<string, string>; cards: Card[] }
