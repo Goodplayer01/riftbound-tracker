@@ -97,7 +97,7 @@ export async function geocodeQuery(query: string, countryBias = 'de'): Promise<G
   }
 }
 
-function haversineKm(aLat: number, aLng: number, bLat: number, bLng: number) {
+export function distanceKm(aLat: number, aLng: number, bLat: number, bLng: number) {
   const R = 6371
   const toRad = (d: number) => (d * Math.PI) / 180
   const dLat = toRad(bLat - aLat)
@@ -165,7 +165,7 @@ export function eventsToStores(edges: EventEdge[], originLat: number, originLng:
         email: null,
         lat,
         lng,
-        distanceKm: lat != null && lng != null ? haversineKm(originLat, originLng, lat, lng) : null,
+        distanceKm: lat != null && lng != null ? distanceKm(originLat, originLng, lat, lng) : null,
         events: [],
       }
       byOrg.set(org.id, hit)
@@ -274,7 +274,7 @@ async function withContacts(hits: StoreHit[], origin: { lat: number; lng: number
           address: c.address || hits[i].address,
           lat,
           lng,
-          distanceKm: lat != null && lng != null ? haversineKm(origin.lat, origin.lng, lat, lng) : hits[i].distanceKm,
+          distanceKm: lat != null && lng != null ? distanceKm(origin.lat, origin.lng, lat, lng) : hits[i].distanceKm,
         }
       } catch {
         // One missing profile: the store still shows with its events.
@@ -356,7 +356,7 @@ export async function searchStoresNear(
   // Circles beyond the radius bring extra events; keep the ones inside it.
   const inside = edges.filter((e) => {
     const l = e.node?.tournament?.tournamentLocation
-    return typeof l?.latitude !== 'number' || typeof l?.longitude !== 'number' || haversineKm(lat, lng, l.latitude, l.longitude) <= radiusKm + 0.05
+    return typeof l?.latitude !== 'number' || typeof l?.longitude !== 'number' || distanceKm(lat, lng, l.latitude, l.longitude) <= radiusKm + 0.05
   })
   return { hits: await withContacts(eventsToStores(inside, lat, lng), { lat, lng }), truncated }
 }

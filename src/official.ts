@@ -1,15 +1,11 @@
 /** The player's official matches, straight from Riot's event platform (events.playriftbound.com). Riot shows
  *  a player's own history only after a login, but the public query of a single event returns every pairing
- *  with its games and the standings. So the app goes through the past events around a place, keeps those the
+ *  with its games and the standings. So the app goes through all past events in Germany once, keeps those the
  *  player took part in, and later only looks at new ones. No Legends: Riot leaves them empty. */
-import { rbEvents, type EventEdge } from './stores.ts'
+import { EVENT_SEARCH_MAX_KM, GERMANY_CIRCLES, distanceKm, isGermanEvent, rbEvents, type EventEdge } from './stores.ts'
 
-/** Where to look for events. The search answers at most 160 km around a point. */
-export type OfficialArea = { label: string; lat: number; lng: number; km: number }
-export const AREA_KM = [25, 50, 100, 160] as const
-
-/** Riot ID ("Name#TAG") and the area whose events are searched (`rb.player.v2`). */
-export type OfficialPlayer = { name: string; tag: string; area: OfficialArea }
+/** Riot ID, "Name#TAG" (`rb.player.v2`; version 2.3.0 also stored an area there, which is ignored). */
+export type OfficialPlayer = { name: string; tag: string }
 
 /** One match with its games won : lost. A match without a clear game score counts 1:0, 0:1 or 0:0. */
 export type OfficialMatch = { id: string; at: string; opp: string; won: number; lost: number; round: number; cut?: boolean }
@@ -17,10 +13,10 @@ export type OfficialMatch = { id: string; at: string; opp: string; won: number; 
 /** One event with the player's matches in the order they were played; `rank` of `of` is the final place. */
 export type OfficialEvent = { id: string; at: string; name: string; store: string; rank: number | null; of: number; matches: OfficialMatch[] }
 
-/** What was found so far (`rb.official.v2`): it only grows, so a second area adds its events.
- *  `player` is the Riot player id once an event had them (a changed name still matches), `done` the events
- *  that need no second look, `area` the last area that was searched completely. */
-export type OfficialFile = { player: string | null; at: number; area: string; done: string[]; events: OfficialEvent[] }
+/** What was found so far (`rb.official.v2`). `player` is the Riot player id once an event had them (a changed
+ *  name still matches) and `riotId` the ID as Riot spells it. `from` is where the next search starts, `done`
+ *  the events after it that need no second look. `similar`: the same name with another tag, for a typo. */
+export type OfficialFile = { player: string | null; riotId?: string; similar?: string; at: number; from: string; done: string[]; events: OfficialEvent[] }
 
 /** Riot's platform has no results before this day (the first pre-release events ran on it that weekend). */
 export const RIOT_START = '2026-09-26T00:00:00.000Z'
@@ -38,12 +34,11 @@ export function parseRiotId(raw: string): { name: string; tag: string } | null {
   return name && tag && more === undefined ? { name: name.slice(0, 40), tag: tag.slice(0, 10) } : null
 }
 
-const areaKey = (a: OfficialArea) => `${a.lat.toFixed(3)},${a.lng.toFixed(3)},${a.km}`
-
 type Outcome = { esportsTeamId?: string; outcome?: string }
+type RawPlayer = { id?: string; displayName?: string; tagLine?: string }
 type RawMatch = {
   esportsMatchId?: string
-  teams?: { esportsTeamId?: string; players?: { id?: string; displayName?: string; tagLine?: string }[] | null }[] | null
+  teams?: { esportsTeamId?: string; players?: RawPlayer[] | null }[] | null
   teamOutcomes?: Outcome[] | null
   games?: { teamOutcomes?: Outcome[] | null }[] | null
 }
@@ -56,16 +51,17 @@ type RawEvent = {
   stages?: { sections?: { type?: string; rounds?: RawRound[] | null }[] | null }[] | null
 }
 
+const riotIdOf = (p: RawPlayer | undefined) => (p?.displayName && p.tagLine ? `${p.displayName}#${p.tagLine}` : undefined)
 const rawEvent = (data: unknown) => (data as { competeTournaments?: RawEvent[] | null } | null)?.competeTournaments?.[0]
 
 /** The player's part of one event, null when they did not play in it. Byes have no opponent and stay out. */
-export function eventFrom(data: unknown, who: { id: string | null; name: string; tag: string }, store = ''): { player: string | null; event: OfficialEvent } | null {
+export function eventFrom(data: unknown, who: { id: string | null; name: string; tag: string }, store = ''): { player: string | null; riotId?: string; event: OfficialEvent } | null {
   const ev = rawEvent(data)
   if (!ev?.id || !ev.startsAt || Number.isNaN(Date.parse(ev.startsAt))) return null
   const at = ev.startsAt
   const rounds = list(ev.stages).flatMap((s) => list(s.sections)).flatMap((s) => list(s.rounds).map((r) => ({ r, cut: s.type !== 'SWISS' })))
-  const isMe = (p: { id?: string; displayName?: string; tagLine?: string }) => (who.id ? p.id === who.id : same(p.displayName, who.name) && same(p.tagLine, who.tag))
-  let player: string | null = null
+  const isMe = (p: RawPlayer) => (who.id ? p.id === who.id : same(p.displayName, who.name) && same(p.tagLine, who.tag))
+  let me: RawPlayer | undefined
   let team: string | undefined
   const matches: OfficialMatch[] = []
   rounds.forEach(({ r, cut }, i) => {
@@ -75,7 +71,7 @@ export function eventFrom(data: unknown, who: { id: string | null; name: string;
       const outcomeOf = (o: Outcome[] | null | undefined) => list(o).find((x) => x.esportsTeamId === mine.esportsTeamId)?.outcome
       const result = outcomeOf(m.teamOutcomes)
       if (result !== 'WIN' && result !== 'LOSS' && result !== 'TIE') continue // not played yet
-      player = list(mine.players).find(isMe)?.id ?? player
+      me = list(mine.players).find(isMe)
       team = mine.esportsTeamId
       const games = list(m.games).map((g) => outcomeOf(g.teamOutcomes))
       const score = [games.filter((x) => x === 'WIN').length, games.filter((x) => x === 'LOSS').length]
@@ -89,7 +85,15 @@ export function eventFrom(data: unknown, who: { id: string | null; name: string;
   // The last round with standings covers everybody, the Top Cut included.
   const table = list([...rounds].reverse().find(({ r }) => list(r.endOfRoundStandings).length)?.r.endOfRoundStandings)
   const rank = table.find((x) => x.esportsTeamId === team)?.rank
-  return { player, event: { id: ev.id, at, name: str(ev.name) ?? '', store, rank: typeof rank === 'number' ? rank : null, of: table.length, matches } }
+  const riotId = riotIdOf(me)
+  return { player: me?.id ?? null, ...(riotId ? { riotId } : {}), event: { id: ev.id, at, name: str(ev.name) ?? '', store, rank: typeof rank === 'number' ? rank : null, of: table.length, matches } }
+}
+
+/** A player of the event with this name but another tag: most likely a typo in the tag. */
+export function similarId(data: unknown, name: string): string | undefined {
+  const players = list(rawEvent(data)?.stages).flatMap((s) => list(s.sections)).flatMap((s) => list(s.rounds)).flatMap((r) => list(r.matches))
+    .flatMap((m) => list(m.teams)).flatMap((x) => list(x.players))
+  return riotIdOf(players.find((p) => same(p.displayName, name)))
 }
 
 /** All matches, newest first (within an event the last round first), with the name of their event. */
@@ -115,71 +119,122 @@ export function oldEvents(player: unknown, file: unknown, name: string): Officia
 
 const newestEvents = (events: OfficialEvent[]) => events.sort((a, b) => Date.parse(b.at) - Date.parse(a.at))
 
-type Found = { id: string; at: string; store: string }
+type Found = { id: string; at: string; store: string; lat: number | null; lng: number | null; again?: boolean }
 
-/** Events in the area that started between `from` and now (the search lists them by start time). */
-async function pastEvents(area: OfficialArea, from: string, ask: typeof rbEvents): Promise<Found[]> {
-  const out: Found[] = []
+/** Past German events since `from` that had at least two players, newest first. `gap`: a part of the country
+ *  did not answer. Throws when no part did. */
+async function pastEvents(from: string, ask: typeof rbEvents): Promise<{ found: Found[]; gap: boolean }> {
+  const found = new Map<string, Found>()
   const now = Date.now()
-  let after: string | undefined
-  for (;;) {
-    const data = (await ask({ op: 'search', lat: area.lat, lng: area.lng, distanceMeters: area.km * 1000, from, after })) as {
-      competeTournamentSearch?: { edges?: EventEdge[]; pageInfo?: { endCursor?: string | null; hasNextPage?: boolean } }
+  let next = 0
+  let failed = 0
+  let lastError: unknown
+  await Promise.all(Array.from({ length: 5 }, async () => {
+    while (next < GERMANY_CIRCLES.length) {
+      const c = GERMANY_CIRCLES[next++]
+      let after: string | undefined
+      try {
+        for (let more = true; more;) {
+          const data = (await ask({ op: 'search', ...c, distanceMeters: EVENT_SEARCH_MAX_KM * 1000, from, after })) as {
+            competeTournamentSearch?: { edges?: EventEdge[]; pageInfo?: { endCursor?: string | null; hasNextPage?: boolean } }
+          }
+          const page = data?.competeTournamentSearch
+          const end = page?.pageInfo?.hasNextPage ? page.pageInfo.endCursor : null
+          more = !!end && end !== after
+          after = end ?? undefined
+          for (const e of page?.edges ?? []) {
+            const tr = e.node?.tournament
+            if (!tr?.id || !tr.startsAt) continue
+            // Sorted by start time: from here on everything is still to come.
+            if (Date.parse(tr.startsAt) > now) { more = false; break }
+            const players = list(tr.registrantCounts).reduce((s, r) => s + (r.status === 'REGISTERED' ? r.count || 0 : 0), 0)
+            if (players < 2 || !isGermanEvent(tr.tournamentLocation)) continue
+            found.set(tr.id, { id: tr.id, at: tr.startsAt, store: e.node?.organizer?.name ?? '', lat: tr.tournamentLocation?.latitude ?? null, lng: tr.tournamentLocation?.longitude ?? null })
+          }
+        }
+      } catch (e) {
+        failed++
+        lastError = e
+      }
     }
-    const page = data?.competeTournamentSearch
-    for (const e of page?.edges ?? []) {
-      const tr = e.node?.tournament
-      if (!tr?.id || !tr.startsAt) continue
-      if (Date.parse(tr.startsAt) > now) return out
-      out.push({ id: tr.id, at: tr.startsAt, store: e.node?.organizer?.name ?? '' })
-    }
-    const next = page?.pageInfo?.hasNextPage ? page.pageInfo.endCursor : null
-    if (!next || next === after) return out
-    after = next
-  }
+  }))
+  if (failed === GERMANY_CIRCLES.length) throw lastError
+  return { found: [...found.values()].sort((a, b) => Date.parse(b.at) - Date.parse(a.at)), gap: failed > 0 }
 }
 
-/** Adds the player's new events to `prev`. The first run in an area reads every past event there (about 25 a
- *  second), later runs only what is new. Throws when Riot's event platform is not reachable. */
+/** This many events in a row without an answer: the platform is gone, stop asking. */
+const MAX_FAILS = 12
+
+/** Riot still lists some events it has deleted: reading them always ends in this error, so they count as read. */
+const isGone = (e: unknown) => /404 Not Found/.test(String(e))
+
+/** Adds the player's new events to `prev`. The first run reads every past event in Germany (about 20 a second),
+ *  later runs only what is new. `onProgress` also gets the file so far whenever an event was found and now and
+ *  then in between, so a run that is cut off goes on where it stopped; returning false stops the run.
+ *  Throws when Riot's event platform is not reachable. */
 export async function loadOfficial(
   player: OfficialPlayer,
   prev: OfficialFile | null,
-  onProgress: (done: number, total: number) => void = () => {},
+  onProgress: (done: number, total: number, soFar: OfficialFile | null) => boolean | void = () => {},
   ask: typeof rbEvents = rbEvents,
 ): Promise<OfficialFile> {
   const now = Date.now()
-  const key = areaKey(player.area)
-  const from = prev?.area === key ? new Date(prev.at - GIVE_UP_DAYS * DAY).toISOString() : RIOT_START
+  const giveUp = now - GIVE_UP_DAYS * DAY
+  const from = prev?.from ?? RIOT_START
+  const { found, gap } = await pastEvents(from, ask)
   const done = new Set(prev?.done)
   const events = new Map((prev?.events ?? []).map((e) => [e.id, e]))
   let id = prev?.player ?? null
-  const todo = (await pastEvents(player.area, from, ask)).filter((e) => !done.has(e.id))
+  let riotId = prev?.riotId
+  let similar = prev?.similar
+  const file = (at: number, start: string, ids: string[]): OfficialFile => ({
+    player: id, ...(riotId ? { riotId } : {}), ...(similar && !id ? { similar } : {}), at, from: start, done: ids, events: newestEvents([...events.values()]),
+  })
+  const todo = found.filter((e) => !done.has(e.id))
+  const total = todo.length
+  const failed: Found[] = []
   let next = 0
   let read = 0
-  let failed = 0
-  let lastError: unknown
-  onProgress(0, todo.length)
+  let inARow = 0
+  let near = events.size > 0
+  onProgress(0, total, null)
   await Promise.all(Array.from({ length: 6 }, async () => {
     while (next < todo.length) {
       const e = todo[next++]
+      let hit = false
       try {
-        const data = await ask({ op: 'event', id: e.id })
+        const data = await ask({ op: 'event', id: e.id }).catch((err) => { if (isGone(err)) return null; throw err })
+        inARow = 0
         const mine = eventFrom(data, { id, name: player.name, tag: player.tag }, e.store)
         if (mine) {
+          hit = true
           id = mine.player ?? id
+          riotId = mine.riotId ?? riotId
           events.set(e.id, mine.event)
+          // Most people play close to home: go on around the first hit, so the history fills up fast.
+          if (!near && e.lat != null && e.lng != null) {
+            near = true
+            const far = (x: Found) => (x.lat == null || x.lng == null ? Infinity : distanceKm(e.lat!, e.lng!, x.lat, x.lng))
+            todo.push(...todo.splice(next).map((x) => ({ x, km: far(x) })).sort((a, b) => a.km - b.km).map(({ x }) => x))
+          }
+        } else if (!id && !similar) {
+          similar = similarId(data, player.name)
+          hit = !!similar
         }
-        if (rawEvent(data)?.status === 'COMPLETED' || Date.parse(e.at) < now - GIVE_UP_DAYS * DAY) done.add(e.id)
+        if (rawEvent(data)?.status === 'COMPLETED' || Date.parse(e.at) < giveUp) done.add(e.id)
       } catch (err) {
-        failed++
-        lastError = err
+        if (++inARow >= MAX_FAILS) { next = todo.length; throw err }
+        if (!e.again) { todo.push({ ...e, again: true }); continue }
+        failed.push(e)
       }
-      onProgress(++read, todo.length)
+      read++
+      if (onProgress(read, total, hit || read % 200 === 0 ? file(0, from, [...done]) : null) === false) next = todo.length
     }
   }))
-  if (failed && failed === todo.length) throw lastError
-  // After a gap the next run goes through the whole area again (skipping what is done).
-  return { player: id, at: now, area: failed ? '' : key, done: [...done], events: newestEvents([...events.values()]) }
+  // What the next search has to cover: the last days, and further back only for events that did not answer.
+  const start = gap ? from : new Date(Math.min(giveUp, ...failed.map((e) => Date.parse(e.at)))).toISOString()
+  const old = new Set(found.filter((e) => e.at < start).map((e) => e.id))
+  return file(now, start, gap ? [...done] : found.filter((e) => done.has(e.id) && !old.has(e.id)).map((e) => e.id))
 }
 
 /** Drops anything malformed from the stored file. */
@@ -188,8 +243,11 @@ export function cleanOfficial(raw: unknown): OfficialFile | null {
   if (!f || typeof f.at !== 'number' || !Array.isArray(f.events)) return null
   return {
     player: str(f.player),
-    at: f.at,
-    area: str(f.area) ?? '',
+    ...(str(f.riotId) ? { riotId: str(f.riotId)! } : {}),
+    ...(str(f.similar) ? { similar: str(f.similar)! } : {}),
+    // Files of 2.3.0 covered one area: go through the country once, right away. Their `done` events are skipped.
+    at: typeof f.from === 'string' ? f.at : 0,
+    from: typeof f.from === 'string' && !Number.isNaN(Date.parse(f.from)) ? f.from : RIOT_START,
     done: list(f.done).filter((x) => typeof x === 'string'),
     events: f.events.filter((e) => e && typeof e.id === 'string' && typeof e.at === 'string' && Array.isArray(e.matches)),
   }
