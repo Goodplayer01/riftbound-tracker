@@ -112,6 +112,11 @@ const gap = await loadOfficial(player, null, undefined, ask)
 eq([asked.filter((id) => id === '1').length, gap.from, gap.events.length], [2, world[1][1], 2], 'a failed event is asked again next time')
 broken = () => false
 eq((await loadOfficial(player, gap, undefined, ask)).events.length, 3, 'and found then')
+asked = []
+broken = (id) => { if (id === '1') throw new Error('feign.FeignException$NotFound: [404 Not Found] during [GET]') }
+const gone = await loadOfficial(player, null, undefined, ask)
+eq([asked.filter((id) => id === '1').length, gone.from > world[1][1], gone.events.length], [1, true, 2], 'an event Riot deleted is not asked again')
+broken = () => false
 searches = 0
 badSearch = (n) => n === 1
 eq((await loadOfficial(player, null, undefined, ask)).from, RIOT_START, 'a missing part of the country is searched again')

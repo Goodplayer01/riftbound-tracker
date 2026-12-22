@@ -165,6 +165,9 @@ async function pastEvents(from: string, ask: typeof rbEvents): Promise<{ found: 
 /** This many events in a row without an answer: the platform is gone, stop asking. */
 const MAX_FAILS = 12
 
+/** Riot still lists some events it has deleted: reading them always ends in this error, so they count as read. */
+const isGone = (e: unknown) => /404 Not Found/.test(String(e))
+
 /** Adds the player's new events to `prev`. The first run reads every past event in Germany (about 20 a second),
  *  later runs only what is new. `onProgress` also gets the file so far whenever an event was found and now and
  *  then in between, so a run that is cut off goes on where it stopped; returning false stops the run.
@@ -200,7 +203,7 @@ export async function loadOfficial(
       const e = todo[next++]
       let hit = false
       try {
-        const data = await ask({ op: 'event', id: e.id })
+        const data = await ask({ op: 'event', id: e.id }).catch((err) => { if (isGone(err)) return null; throw err })
         inARow = 0
         const mine = eventFrom(data, { id, name: player.name, tag: player.tag }, e.store)
         if (mine) {
