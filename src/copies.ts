@@ -54,16 +54,26 @@ export type PackSource = { kind: PackKind; eur: number | null }
  *  `pulled`: opened from a pack, so there is no purchase price (buy stays null). With `pack` the copies
  *  cost their share of that pack (`lotCost`) and count in paid / profit, without it they stay out.
  *  Copies of a card without a lot are EN / NM with no purchase price. */
+/** `gifted`: got for free (promo, present), so it costs 0 and its whole value is profit. */
 /** `from` / `at`: seller and day of a purchase entered with "Add a purchase" (buy then includes the shipping share). */
-export type CopyLot = { id: string; foil: boolean; n: number; lang: CardLang; cond: Condition; buy: number | null; pulled?: boolean; pack?: PackSource; from?: string; at?: string }
+export type CopyLot = { id: string; foil: boolean; n: number; lang: CardLang; cond: Condition; buy: number | null; pulled?: boolean; gifted?: boolean; pack?: PackSource; from?: string; at?: string }
 
 /** One card's share of a pack: every card in it carries the same part of the price. */
 export function packShare(pack: PackSource): number | null {
   return pack.eur == null ? null : pack.eur / PACK_CARDS[pack.kind]
 }
 
-/** What one copy of a lot cost: the purchase price, or for pulled copies their share of the pack. */
+/** Where the copies of a lot came from. */
+export const COPY_SOURCES = ['bought', 'pulled', 'gifted'] as const
+export type CopySource = (typeof COPY_SOURCES)[number]
+
+export function lotSource(l: CopyLot): CopySource {
+  return l.gifted ? 'gifted' : l.pulled ? 'pulled' : 'bought'
+}
+
+/** What one copy of a lot cost: the purchase price, for pulled copies their share of the pack, for gifted ones 0. */
 export function lotCost(l: CopyLot): number | null {
+  if (l.gifted) return 0
   return l.pulled ? (l.pack ? packShare(l.pack) : null) : l.buy
 }
 
@@ -92,7 +102,8 @@ export function cleanCopyBook(raw: unknown): CopyBook {
       const n = Math.floor(Number(l?.n))
       if (!l || !(n > 0)) continue
       const buy = l.buy == null ? null : Number(l.buy)
-      const pulled = l.pulled === true
+      const gifted = l.gifted === true
+      const pulled = !gifted && l.pulled === true
       const kind = l.pack?.kind
       const packEur = l.pack?.eur == null ? null : Number(l.pack.eur)
       const pack: PackSource | null = pulled && PACK_KINDS.includes(kind as PackKind)
@@ -104,8 +115,9 @@ export function cleanCopyBook(raw: unknown): CopyBook {
         n,
         lang: isLang(l.lang) ? l.lang : DEFAULT_LANG,
         cond: isCond(l.cond) ? l.cond : DEFAULT_COND,
-        buy: !pulled && buy != null && Number.isFinite(buy) && buy >= 0 ? buy : null,
+        buy: !pulled && !gifted && buy != null && Number.isFinite(buy) && buy >= 0 ? buy : null,
         ...(pulled ? { pulled } : {}),
+        ...(gifted ? { gifted } : {}),
         ...(pack ? { pack } : {}),
         ...(typeof l.from === 'string' && l.from.trim() ? { from: l.from.trim().slice(0, 60) } : {}),
         ...(typeof l.at === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(l.at) ? { at: l.at } : {}),
@@ -186,11 +198,11 @@ export function groupEur(g: { foil: boolean; n: number; cond: Condition }, p: Pr
 }
 
 /** Copies whose source is still open, worth at least `minEur` each: no lot at all, or bought without a price.
- *  Pulled lots count as done, with or without a pack price. Cheaper copies are bulk nobody wants to sort. */
+ *  Pulled (with or without a pack price) and gifted lots count as done. Cheaper copies are bulk nobody wants to sort. */
 export function unsourcedCopies(lots: CopyLot[] | undefined, o: Owned | undefined, foilOnly: boolean, p: PriceEntry | null | undefined, minEur: number) {
   let n = 0
   for (const g of copyGroups(lots, o, foilOnly)) {
-    const open = !g.lot || (!g.lot.pulled && g.lot.buy == null)
+    const open = !g.lot || (lotSource(g.lot) === 'bought' && g.lot.buy == null)
     if (open && (unitEur(p, g.foil) ?? 0) * CONDITION_FACTOR[g.cond] >= minEur) n += g.n
   }
   return n
@@ -240,8 +252,25 @@ export function splitLot(lots: CopyLot[], id: string, newId: string): CopyLot[] 
   const i = lots.findIndex((l) => l.id === id)
   const l = lots[i]
   if (!l || l.n < 2) return lots
-  const one: CopyLot = { id: newId, foil: l.foil, n: 1, lang: l.lang, cond: l.cond, buy: null, ...(l.pulled ? { pulled: true } : {}) }
+  const one: CopyLot = { id: newId, foil: l.foil, n: 1, lang: l.lang, cond: l.cond, buy: null, ...(l.pulled ? { pulled: true } : {}), ...(l.gifted ? { gifted: true } : {}) }
   return [...lots.slice(0, i), { ...l, n: l.n - 1 }, one, ...lots.slice(i + 1)]
+}
+
+/** The lot with another source; what only fits the old one (price, pack) goes. */
+export function withSource(l: CopyLot, source: CopySource): CopyLot {
+  if (source === lotSource(l)) return l
+  const { pulled: _p, gifted: _g, pack: _k, ...rest } = l
+  return { ...rest, buy: null, ...(source === 'bought' ? {} : { [source]: true }) }
+}
+
+/** Gives `n` copies without details a source. Pulled and gifted copies join a lot that is just like them;
+ *  bought ones always get their own, because each purchase has its own price. */
+export function addSourced(lots: CopyLot[], c: { id: string; foil: boolean; n: number; source: CopySource; pack?: PackSource }): CopyLot[] {
+  const lot = withSource({ id: c.id, foil: c.foil, n: c.n, lang: DEFAULT_LANG, cond: DEFAULT_COND, buy: null }, c.source)
+  if (c.source === 'pulled' && c.pack) lot.pack = c.pack
+  const like = c.source === 'bought' ? undefined : lots.find((l) => lotSource(l) === c.source && l.foil === lot.foil && l.lang === lot.lang && l.cond === lot.cond
+    && l.pack?.kind === lot.pack?.kind && l.pack?.eur === lot.pack?.eur)
+  return like ? lots.map((l) => (l === like ? { ...l, n: l.n + c.n } : l)) : [...lots, lot]
 }
 
 /** "3,50" or "3.50" -> 3.5; empty -> null; garbage -> undefined. */

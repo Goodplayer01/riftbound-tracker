@@ -6,7 +6,7 @@ import { recordText } from './GamesView'
 import { Icon } from './Icon'
 import { fmtEur, t, type Lang } from './i18n'
 import { Thumb, pct } from './MatchupView'
-import type { OfficialMatch } from './official'
+import type { allMatches } from './official'
 import { priceMovers, valueAt, type Mover, type PricePoint } from './priceHistory'
 import { daysUntil, loadRoadmap, upcoming, type RoadmapFile } from './roadmap'
 import { localDay } from './soldLog'
@@ -39,7 +39,7 @@ export function HomeView({ lang, value, points, weighted, collection, byId, aler
   decks: HomeDeck[]
   games: GameEntry[]
   /** the official history, null while no player is picked: then the own log stands in */
-  official: OfficialMatch[] | null
+  official: ReturnType<typeof allMatches> | null
   /** owned cards whose source is still open */
   review: number
   onOpenCard: (c: Card) => void
@@ -183,8 +183,8 @@ export function HomeView({ lang, value, points, weighted, collection, byId, aler
           }))}
           {block(t(lang, 'home.lastGames'), toGames, official ? (official.length === 0 ? <p className="sub">{t(lang, 'official.empty')}</p> : official.slice(0, 5).map((m) => (
             <div key={m.id} className="home-game">
-              <span className={`games-score ${gameResult(m)}`} title={t(lang, `games.${gameResult(m)}`)}>{t(lang, `official.${gameResult(m)}`)}</span>
-              <span className="mover-name"><b>{t(lang, 'games.vs', { opp: m.opp || t(lang, 'games.unknown') })}</b><span className="sub">{t(lang, 'official.elo')} {m.elo}</span></span>
+              <span className={`games-score ${gameResult(m)}`} title={t(lang, `games.${gameResult(m)}`)}>{m.won}:{m.lost}</span>
+              <span className="mover-name"><b>{t(lang, 'games.vs', { opp: m.opp || t(lang, 'games.unknown') })}</b><span className="sub">{m.event}</span></span>
               <span className="sub">{day(m.at)}</span>
             </div>
           ))) : games.length === 0 ? <p className="sub">{t(lang, 'home.noGames')}</p> : newestFirst(games).slice(0, 5).map((g) => (

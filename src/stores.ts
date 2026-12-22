@@ -191,7 +191,8 @@ export function eventsToStores(edges: EventEdge[], originLat: number, originLng:
 /** Riot's event search could not be reached at all (offline, blocked by a DNS filter, query ids changed). */
 export class EventSearchError extends Error {}
 
-async function rbEvents(req: Parameters<NonNullable<Window['riftbound']>['rbEvents']>[0]): Promise<unknown> {
+/** One request to Riot's event platform through the main process. */
+export async function rbEvents(req: Parameters<NonNullable<Window['riftbound']>['rbEvents']>[0]): Promise<unknown> {
   const api = typeof window !== 'undefined' ? window.riftbound?.rbEvents : undefined
   if (!api) throw new EventSearchError('event search needs the desktop app')
   const res = await api(req)

@@ -1,4 +1,4 @@
-import { cardEur, cardInvest, cleanCopyBook, fitLots, lotCost, packShare, parseEur, soldGroups, splitLot, unsourcedCopies } from '../src/copies.ts'
+import { addSourced, cardEur, cardInvest, cleanCopyBook, fitLots, lotCost, packShare, parseEur, soldGroups, splitLot, unsourcedCopies, withSource } from '../src/copies.ts'
 
 function assert(cond, msg) {
   if (!cond) throw new Error(msg)
@@ -69,6 +69,27 @@ assert(unsourcedCopies([], { qty: 1, foil: 1 }, false, { low: 0.2, foilLow: 4 },
 const split = splitLot([a, b], 'a', 'a2')
 assert(split.length === 3 && split[0].n === 1 && split[1].id === 'a2' && split[1].n === 1 && split[1].buy === null && split[2] === b, 'split lot')
 assert(splitLot([lot('s', false, 1, 1)], 's', 'x').length === 1, 'single copy lot does not split')
+
+// Gifted copies cost nothing: done for the source review, their whole value is profit.
+const gift = cleanCopyBook({ g: [{ id: 'g', n: 1, gifted: true, buy: 5, pulled: true, pack: { kind: 'booster', eur: 7 } }] }).g[0]
+assert(gift.gifted === true && gift.buy === null && !('pulled' in gift) && !('pack' in gift) && lotCost(gift) === 0, 'gifted lot kept, costs 0')
+const invG = cardInvest([gift], { qty: 1, foil: 0 }, false, price)
+assert(invG.copies === 1 && invG.paid === 0 && invG.worth === 10, 'gifted copies count with 0 paid')
+assert(unsourcedCopies([gift], { qty: 1, foil: 0 }, false, { low: 3 }, 1) === 0, 'gifted is a source')
+assert(splitLot([{ ...gift, n: 2 }], 'g', 'g2')[1].gifted === true, 'a copy split off a gifted lot stays gifted')
+
+// Changing the source drops what only fits the old one.
+const asGift = withSource({ ...a, from: 'Shop' }, 'gifted')
+assert(asGift.gifted && asGift.buy === null && asGift.from === 'Shop' && withSource(asGift, 'bought').gifted === undefined, 'bought to gifted and back')
+assert(withSource(a, 'bought') === a && !('pack' in withSource(packBook.p[0], 'gifted')), 'same source changes nothing, a pack goes')
+
+// One copy at a time: pulled and gifted ones stack up, every purchase keeps its own lot.
+let lots = []
+for (const [i, source] of ['pulled', 'pulled', 'gifted', 'bought', 'bought', 'gifted'].entries()) lots = addSourced(lots, { id: String(i), foil: false, n: 1, source })
+assert(JSON.stringify(lots.map((l) => [l.id, l.n])) === '[["0",2],["2",2],["3",1],["4",1]]', 'stacked by source, purchases apart')
+lots = addSourced(lots, { id: 'f', foil: true, n: 1, source: 'gifted' })
+lots = addSourced(lots, { id: 'k', foil: false, n: 3, source: 'pulled', pack: { kind: 'booster', eur: 5 } })
+assert(lots.length === 6 && lots[5].n === 3 && lots[5].pack.eur === 5, 'foil and another pack get their own lot')
 
 assert(parseEur('3,50 €') === 3.5 && parseEur('') === null && parseEur('abc') === undefined, 'parseEur')
 
