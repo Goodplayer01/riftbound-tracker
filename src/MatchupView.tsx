@@ -344,7 +344,7 @@ export function MatchupView({
                     {row?.wr != null && <p className="sub">{t(lang, row.games < FEW_GAMES ? 'mu.communityFew' : 'mu.community', { wr: pct(row.wr), n: row.games })}</p>}
                   </div>
                   {!isEmptyPlan(plan) && (
-                    <button type="button" className="btn small ghost" onClick={() => onPlan(opp, fitPlan(undefined, [], [], []))}><Icon name="trash-2" />{t(lang, 'mu.clear')}</button>
+                    <button type="button" className="btn small ghost" onClick={() => onPlan(opp, fitPlan(undefined, [], [], []))}><Icon name="trash" />{t(lang, 'mu.clear')}</button>
                   )}
                 </div>
 

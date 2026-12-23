@@ -173,7 +173,7 @@ export function CopyEditor({ lang, owned, lots, foilOnly, price, onChange, onAdd
                         title={t(lang, 'copies.remove')}
                         aria-label={t(lang, 'copies.remove')}
                         onClick={() => onChange(fitted.filter((x) => x.id !== l.id))}
-                      ><Icon name="trash-2" size={14} /></button>
+                      ><Icon name="trash" size={14} /></button>
                       </div>
                       {/* Line 2: where they came from, what they cost, what they are worth. */}
                       <div className="copy-line">

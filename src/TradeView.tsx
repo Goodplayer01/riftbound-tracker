@@ -168,7 +168,7 @@ export function TradeView({ lang, trade, onChange, cards, byId, collection, want
         <label>{t(lang, 'trade.with')}<input className="field" value={trade.with} maxLength={60} placeholder={t(lang, 'trade.withPh')} onChange={(e) => onChange({ ...trade, with: e.target.value })} /></label>
         <label>{t(lang, 'games.date')}<input type="date" className="field" value={trade.at} onChange={(e) => e.target.value && onChange({ ...trade, at: e.target.value })} /></label>
         <p className="help">{t(lang, 'trade.bookHelp')}</p>
-        <button type="button" className="btn primary" disabled={!ready} title={ready ? undefined : t(lang, 'trade.notReady')} onClick={() => onBook(trade)}><Icon name="handshake" />{t(lang, 'trade.book')}</button>
+        <button type="button" className="btn primary" disabled={!ready} title={ready ? undefined : t(lang, 'trade.notReady')} onClick={() => onBook(trade)}><Icon name="lend" />{t(lang, 'trade.book')}</button>
       </div>
     </div>
   )
