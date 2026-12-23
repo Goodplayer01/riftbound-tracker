@@ -6,6 +6,18 @@ export const RELEASES_URL = 'https://github.com/Goodplayer01/riftbound-tracker/r
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '2.3.3',
+    date: '2026-12-23',
+    de: [
+      'Alle Icons sind neu und extra für die App gezeichnet. Decks, Sets, Verkauf, Ausgeliehen und Testhand bauen jetzt auf einer Karte auf',
+      '„Einkauf erfassen“ und fehlende Karten haben eigene Icons, die Domain-Icons mehr Details in den gewohnten Farben',
+    ],
+    en: [
+      'All icons are new and drawn for the app. Decks, sets, sales, borrowed cards and the test hand are now built from a card',
+      '"Add a purchase" and missing cards have icons of their own, the domain icons more detail in their usual colours',
+    ],
+  },
+  {
     version: '2.3.2',
     date: '2026-12-22',
     de: [
