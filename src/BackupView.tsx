@@ -186,7 +186,7 @@ export function BackupView({ lang, skip }: { lang: Lang; skip: (id: string) => b
   })
 
   const kindLabel = (k: BackupKind) => t(lang, `backup.kind.${k}`)
-  const kindIcon = { auto: 'refresh-cw', manual: 'check', 'before-import': 'rotate-ccw' } as const
+  const kindIcon = { auto: 'refresh', manual: 'check', 'before-import': 'undo' } as const
 
   return (
     <>
@@ -214,7 +214,7 @@ export function BackupView({ lang, skip }: { lang: Lang; skip: (id: string) => b
               <button type="button" className="btn danger" disabled={busy} onClick={importFile}><Icon name="file-up" />{t(lang, 'backup.import')}</button>
             </div>
             <div className="panel backup-action">
-              <Icon name="database-backup" size={22} />
+              <Icon name="database" size={22} />
               <h3>{t(lang, 'backup.nowTitle')}</h3>
               <p className="help">{t(lang, 'backup.nowHelp')}</p>
               <button type="button" className="btn" disabled={busy} onClick={backupNow}><Icon name="check" />{t(lang, 'backup.now')}</button>
@@ -247,7 +247,7 @@ export function BackupView({ lang, skip }: { lang: Lang; skip: (id: string) => b
                 <span className="backup-sum">{f.summary ? summaryLine(f.summary) : t(lang, 'backup.unreadable')}</span>
                 <span className="muted backup-size">{(f.size / 1024).toLocaleString(lang, { maximumFractionDigits: 0 })} KB</span>
                 <button type="button" className="btn small" disabled={busy || !f.summary} onClick={() => restoreListed(f)}>
-                  <Icon name="rotate-ccw" />{t(lang, 'backup.restore')}
+                  <Icon name="undo" />{t(lang, 'backup.restore')}
                 </button>
               </div>
             ))}

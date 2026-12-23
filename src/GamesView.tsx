@@ -236,7 +236,7 @@ export function GamesView({ lang, log, onChange, decks, legendOf, legends, onOpe
       {undo && (
         <div className="deck-notice" role="status">
           <span>{t(lang, 'games.deleted')}</span>
-          <button type="button" className="btn small" onClick={() => { onChange(undo); setUndo(null) }}><Icon name="rotate-ccw" />{t(lang, 'games.undo')}</button>
+          <button type="button" className="btn small" onClick={() => { onChange(undo); setUndo(null) }}><Icon name="undo" />{t(lang, 'games.undo')}</button>
         </div>
       )}
 
@@ -328,7 +328,7 @@ export function GamesView({ lang, log, onChange, decks, legendOf, legends, onOpe
                     </span>
                     <button type="button" className="btn small ghost" onClick={() => edit(g)}>{t(lang, 'games.change')}</button>
                     <button type="button" className="sold-del" aria-label={t(lang, 'games.delete')} title={t(lang, 'games.delete')} onClick={() => { setUndo(log); onChange(log.filter((x) => x.id !== g.id)); if (draft.id === g.id) setDraft(empty(lastDeck)) }}>
-                      <Icon name="trash-2" size={15} />
+                      <Icon name="trash" size={15} />
                     </button>
                   </div>
                 ))}

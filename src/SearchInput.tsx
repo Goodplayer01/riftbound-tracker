@@ -1,4 +1,5 @@
 import { useRef, type InputHTMLAttributes } from 'react'
+import { Icon } from './Icon'
 import { t, type Lang } from './i18n'
 
 type Props = Omit<InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange'> & {
@@ -44,7 +45,7 @@ export function SearchInput({
             inputRef.current?.focus()
           }}
         >
-          ×
+          <Icon name="x" size={12} />
         </button>
       ) : null}
     </div>

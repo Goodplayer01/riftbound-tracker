@@ -335,11 +335,7 @@ function ZoomMark({ title, onOpen, tiny }: { title: string; onOpen: () => void; 
       aria-label={title}
       onClick={(e) => { e.stopPropagation(); onOpen() }}
     >
-      <svg width={tiny ? 10 : 14} height={tiny ? 10 : 14} viewBox="0 0 24 24" aria-hidden="true">
-        <circle cx="10" cy="10" r="6.5" fill="none" stroke="currentColor" strokeWidth="2" />
-        <path d="M15 15l6 6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-        <path d="M8 10h4M10 8v4" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-      </svg>
+      <Icon name={tiny ? 'search' : 'zoom-in'} size={tiny ? 11 : 15} />
     </button>
   )
 }
@@ -554,9 +550,7 @@ function AbilityMenu({ lang, open, setOpen, value, onChange, menuRef }: {
         onClick={() => setOpen((o) => !o)}
       >
         {t(lang, 'filter.ability')}
-        <svg className="lang-caret" width="10" height="6" viewBox="0 0 10 6" aria-hidden="true">
-          <path d="M1 1l4 4 4-4" stroke="currentColor" strokeWidth="1.4" fill="none" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
+        <Icon name="chevron-down" size={12} className="lang-caret" />
       </button>
       {open && (
         <div className="lang-dropdown" role="menu" aria-label={t(lang, 'filter.ability')} style={{ left: 0, right: 'auto' }}>
@@ -625,9 +619,7 @@ function RarityMenu({
         onClick={() => setOpen((o) => !o)}
       >
         {t(lang, 'filter.rarity')}
-        <svg className="lang-caret" width="10" height="6" viewBox="0 0 10 6" aria-hidden="true">
-          <path d="M1 1l4 4 4-4" stroke="currentColor" strokeWidth="1.4" fill="none" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
+        <Icon name="chevron-down" size={12} className="lang-caret" />
       </button>
       {open && (
         <div className="lang-dropdown" role="menu" aria-label={t(lang, 'filter.rarity')} style={{ left: 0, right: 'auto' }}>
@@ -756,7 +748,7 @@ function DeckUses({ uses, lang, onOpenDeck }: { uses?: DeckUse[]; lang: Lang; on
   if (!uses?.length) return null
   return (
     <div className="in-decks" aria-label={t(lang, 'collection.inDecks')}>
-      <Icon name="layers" size={13} />
+      <Icon name="deck" size={13} />
       {uses.map((u) => (
         <button
           key={u.id}
@@ -857,7 +849,7 @@ function CardTile({
               aria-label={t(lang, 'collection.openDeck', { deck: u.name })}
               onClick={(e) => { e.stopPropagation(); onOpenDeck?.(u.id) }}
             >
-              <Icon name="layers" size={12} /><span className="in-deck-name">{u.name}</span><b>×{u.qty}</b>
+              <Icon name="deck" size={12} /><span className="in-deck-name">{u.name}</span><b>×{u.qty}</b>
             </button>
           ))}
           {inDecks && inDecks.length > 3 && (
@@ -867,7 +859,7 @@ function CardTile({
               title={inDecks.slice(2).map((u) => `${u.name} ×${u.qty}`).join('\n')}
               onClick={(e) => { e.stopPropagation(); onOpen(c) }}
             >
-              <Icon name="layers" size={12} /><span className="in-deck-name">{t(lang, 'stores.moreDecks', { n: inDecks.length - 2 })}</span>
+              <Icon name="deck" size={12} /><span className="in-deck-name">{t(lang, 'stores.moreDecks', { n: inDecks.length - 2 })}</span>
             </button>
           )}
           {c.signed ? <span className="flag signed">Signed</span> : null}
@@ -900,7 +892,7 @@ function CardTile({
         {qtyRow ?? (foilOnly ? (
           <div className="qty-group qty-group-single">
             <div className="qty-col">
-              <span className="qty-label">{t(lang, 'qty.foil')}<span className="foil-star" aria-hidden="true">★</span></span>
+              <span className="qty-label">{t(lang, 'qty.foil')}<Icon name="sparkle" size={10} className="foil-star" /></span>
               <div className="qty">
                 <button aria-label={`${t(lang, 'qty.foil')} −1`} onClick={() => onBump(c.id, 'foil', -1)}>−</button>
                 <b className={o.foil + o.qty > 0 ? 'have' : undefined}>{o.foil + o.qty}</b>
@@ -3292,7 +3284,7 @@ export default function App() {
                                     className="btn ghost small"
                                     onClick={(e) => { e.stopPropagation(); updateDeck((d) => ({ ...d, cards: swapPrint(d.cards, sec, c.id, pid, swapN) })) }}
                                   >
-                                    <Icon name="repeat" size={14} />{t(lang, 'decks.swapPrint', { n: swapN })}
+                                    <Icon name="swap" size={14} />{t(lang, 'decks.swapPrint', { n: swapN })}
                                   </button>
                                 ) : null}
                               </span>
@@ -3314,7 +3306,7 @@ export default function App() {
                       removeDeckCard(dc.id, sec)
                     }}
                   >
-                    <Icon name="trash-2" size={16} />
+                    <Icon name="trash" size={16} />
                   </button>
                 ) : (
                   <div className="row-stat">
@@ -3458,7 +3450,7 @@ export default function App() {
             <div key={f} className="row-coll-line">
               <span className="row-coll-kind">
                 {t(lang, f === 'foil' ? 'qty.foil' : 'qty.normal')}
-                {f === 'foil' && <span className="foil-star" aria-hidden="true">★</span>}
+                {f === 'foil' && <Icon name="sparkle" size={10} className="foil-star" />}
               </span>
               <div className="qty">
                 <button
@@ -4105,7 +4097,7 @@ export default function App() {
                     return (
                       <div className="deck-warn">
                         <div className="toolbar deck-warn-tools">
-                          <h3 className="deck-warn-title"><Icon name="list-x" />{t(lang, 'decks.missingTitle')}</h3>
+                          <h3 className="deck-warn-title"><Icon name="card-missing" />{t(lang, 'decks.missingTitle')}</h3>
                           <button type="button" className="btn small" disabled={!under.length} onClick={() => openDeckMissingExport(activeDeck)}>
                             <Icon name="download" />{t(lang, 'cm.wantsBtn')}
                           </button>
@@ -4223,17 +4215,17 @@ export default function App() {
           {([
             ['home', 'tab.home', 'house'],
             ['nav.collection'],
-            ['collection', 'tab.collection', 'album'],
-            ['catalog', 'tab.catalog', 'layout-grid'],
-            ['sales', 'tab.sales', 'coins'],
+            ['collection', 'tab.collection', 'binder'],
+            ['catalog', 'tab.catalog', 'cards-grid'],
+            ['sales', 'tab.sales', 'card-coin'],
             ['nav.play'],
-            ['decks', 'tab.decks', 'layers'],
+            ['decks', 'tab.decks', 'deck'],
             ['games', 'tab.games', 'trophy'],
-            ['borrowed', 'tab.borrowed', 'handshake'],
+            ['borrowed', 'tab.borrowed', 'lend'],
             ['stores', 'tab.stores', 'calendar'],
             ['nav.more'],
             ['rules', 'tab.rules', 'book-open'],
-            ['backup', 'tab.backup', 'database-backup'],
+            ['backup', 'tab.backup', 'database'],
           ] as const).map(([id, key, icon]) => key === undefined ? <div key={id} className="side-heading">{t(lang, id)}</div> : (
             <button key={id} type="button" className={`side-item ${tab === id ? 'active' : ''}`} aria-current={tab === id ? 'page' : undefined} onClick={() => switchTab(id)}>
               <Icon name={icon} />
@@ -4269,9 +4261,7 @@ export default function App() {
                 onClick={() => setLangMenuOpen((o) => !o)}
               >
                 <img className="lang-flag" src={lang === 'de' ? 'flags/de.svg' : 'flags/gb.svg'} alt="" width={18} height={12} />
-                <svg className="lang-caret" width="10" height="6" viewBox="0 0 10 6" aria-hidden="true">
-                  <path d="M1 1l4 4 4-4" stroke="currentColor" strokeWidth="1.4" fill="none" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
+                <Icon name="chevron-down" size={12} className="lang-caret" />
               </button>
               {langMenuOpen && (
                 <div className="lang-dropdown" role="menu" aria-label={t(lang, 'lang.label')}>
@@ -4377,7 +4367,7 @@ export default function App() {
           <div className="stores-view-switch" role="tablist">
             {(['official', 'own'] as const).map((v) => (
               <button key={v} type="button" role="tab" aria-selected={gamesView === v} className={`chip${gamesView === v ? ' active' : ''}`} onClick={() => setGamesView(v)}>
-                <Icon name={v === 'official' ? 'trophy' : 'layers'} />{t(lang, v === 'official' ? 'official.tab' : 'games.tab')}
+                <Icon name={v === 'official' ? 'trophy' : 'match-log'} />{t(lang, v === 'official' ? 'official.tab' : 'games.tab')}
               </button>
             ))}
           </div>
@@ -4589,7 +4579,7 @@ export default function App() {
                               title={t(lang, 'borrowed.removeCard')}
                               aria-label={t(lang, 'borrowed.removeCard')}
                               onClick={() => setDeckConfirm({ kind: 'wish', id, name: displayCardName(c) })}
-                            ><Icon name="trash-2" size={14} /></button>
+                            ><Icon name="trash" size={14} /></button>
                           </div>
                         </CardTile>
                       )
@@ -4702,14 +4692,14 @@ export default function App() {
                 className={`chip ${binderMissing ? 'active' : ''}`}
                 onClick={() => { setBinderMissing((v) => !v); if (!binderMissing) { setBinderOwnedOnly(false); setBinderMissingFoil(false) } }}
               >
-                <Icon name="list-x" />{t(lang, 'collection.missing')}
+                <Icon name="card-missing" />{t(lang, 'collection.missing')}
               </button>
               <button
                 type="button"
                 className={`chip ${binderMissingFoil ? 'active' : ''}`}
                 onClick={() => { setBinderMissingFoil((v) => !v); if (!binderMissingFoil) { setBinderOwnedOnly(false); setBinderMissing(false) } }}
               >
-                <Icon name="list-x" />{t(lang, 'collection.missingFoil')}
+                <Icon name="card-missing" />{t(lang, 'collection.missingFoil')}
               </button>
               <button type="button" className="btn" onClick={openMissingExport} title={t(lang, 'missing.btnTitle')}>
                 <Icon name="external-link" />{t(lang, binderMissingFoil ? 'missing.btnFoil' : 'missing.btn')}
@@ -4794,7 +4784,7 @@ export default function App() {
                 <option value="price-asc">{t(lang, 'owned.sortPriceAsc')}</option>
               </select>
               <button type="button" className="btn" title={t(lang, 'buy.hint')} onClick={() => openBuyAsk([])}>
-                <Icon name="shopping-cart" />{t(lang, 'buy.open')}
+                <Icon name="card-plus" />{t(lang, 'buy.open')}
               </button>
             </div>
             <div className="toolbar filter-bar">
@@ -4819,10 +4809,10 @@ export default function App() {
                 <Icon name="check" />{t(lang, 'catalog.ownedOnly')}
               </button>
               <button type="button" className={`chip ${ownedBorrowedOnly ? 'active' : ''}`} aria-pressed={ownedBorrowedOnly} onClick={() => setOwnedBorrowedOnly((v) => !v)}>
-                <Icon name="handshake" />{t(lang, 'owned.borrowedOnly')}
+                <Icon name="lend" />{t(lang, 'owned.borrowedOnly')}
               </button>
               <button type="button" className={`chip ${ownedNotInDeck ? 'active' : ''}`} aria-pressed={ownedNotInDeck} title={t(lang, 'owned.notInDeckHint')} onClick={() => setOwnedNotInDeck((v) => !v)}>
-                <Icon name="layers" />{t(lang, 'owned.notInDeck')}
+                <Icon name="deck" />{t(lang, 'owned.notInDeck')}
               </button>
               <DomainFilterRow value={domainFilter} onChange={setDomainFilter} lang={lang} />
               <CostFilterRow value={costFilter} onChange={setCostFilter} lang={lang} />
@@ -4963,7 +4953,7 @@ export default function App() {
                     className="btn primary"
                     onClick={() => openSoldAsk(saleSelected.map((id) => ({ id, n: saleList[id], price: saleAsks[id] ?? null })), 'cart')}
                   >
-                    <Icon name="badge-check" />{t(lang, 'sales.markSelectedSold', { n: saleSelected.length })}
+                    <Icon name="sold" />{t(lang, 'sales.markSelectedSold', { n: saleSelected.length })}
                   </button>
                 )}
                 <button type="button" className="btn" disabled={Object.keys(saleList).length === 0} onClick={openSellExport}><Icon name="file-down" />{t(lang, 'cm.sellBtn')}</button>
@@ -5067,7 +5057,7 @@ export default function App() {
                             <Icon name={selected ? 'check' : 'plus'} />{t(lang, selected ? 'sales.selected' : 'sales.select')}
                           </button>
                           <button type="button" className="btn small positive sale-sold" onClick={() => openSoldAsk([{ id, n: qty, price: saleAsks[id] ?? null }], 'cart')}>
-                            <Icon name="badge-check" />{t(lang, 'sales.markSold')}
+                            <Icon name="sold" />{t(lang, 'sales.markSold')}
                           </button>
                         </div>
                       </CardTile>
@@ -5081,7 +5071,7 @@ export default function App() {
                   <p className="help sold-undo">
                     {t(lang, 'sold.deleted', { name: soldUndo.name })}
                     <button type="button" className="btn small" onClick={() => { setSoldLog((prev) => [soldUndo, ...prev]); setSoldUndo(null) }}>
-                      <Icon name="rotate-ccw" />{t(lang, 'sold.undo')}
+                      <Icon name="undo" />{t(lang, 'sold.undo')}
                     </button>
                   </p>
                 )}
@@ -5128,7 +5118,7 @@ export default function App() {
                                 aria-label={t(lang, 'sold.delete')}
                                 title={t(lang, 'sold.delete')}
                                 onClick={() => { setSoldLog((prev) => prev.filter((x) => x.id !== e.id)); setSoldUndo(e) }}
-                              ><Icon name="trash-2" size={15} /></button>
+                              ><Icon name="trash" size={15} /></button>
                             </div>
                           )
                         })}
@@ -5180,7 +5170,7 @@ export default function App() {
                         title={t(lang, 'sold.logOne')}
                         aria-label={t(lang, 'sold.logOne')}
                         onClick={() => openSoldAsk([{ id: c.id, n: 1, price: saleAsks[c.id] ?? null }], 'manual')}
-                      ><Icon name="badge-check" /></button>
+                      ><Icon name="sold" /></button>
                     ),
                   })
                 })}
@@ -5219,10 +5209,10 @@ export default function App() {
                 <span className="deck-list-count">{t(lang, 'decks.count', { n: decks.length })}</span>
                 <span style={{ flex: 1 }} />
                 {deckUndoOn && (
-                  <button type="button" className="btn" onClick={restoreDecks}><Icon name="rotate-ccw" />{t(lang, 'decks.restore')}</button>
+                  <button type="button" className="btn" onClick={restoreDecks}><Icon name="undo" />{t(lang, 'decks.restore')}</button>
                 )}
                 <button type="button" className="btn deck-trash" disabled={decks.length === 0} onClick={() => setDeckConfirm({ kind: 'all' })}>
-                  <Icon name="trash-2" />{t(lang, 'decks.deleteAll')}
+                  <Icon name="trash" />{t(lang, 'decks.deleteAll')}
                 </button>
                 <button className="btn primary" onClick={newDeck}><Icon name="plus" />{t(lang, 'decks.new')}</button>
                 {poolToggle()}
@@ -5273,8 +5263,8 @@ export default function App() {
                           aria-label={t(lang, 'decks.reorder')}
                           onClick={(e) => e.stopPropagation()}
                           onPointerDown={(e) => onDeckReorderPointerDown(e, d.id)}
-                        >⠿</span>
-                        <span className="deck-acc-chevron" aria-hidden>{expanded ? '▾' : '▸'}</span>
+                        ><Icon name="grip" size={14} /></span>
+                        <span className="deck-acc-chevron" aria-hidden><Icon name={expanded ? 'chevron-down' : 'chevron-right'} size={14} /></span>
                         {legendImg && <DeckThumb src={legendImg} lg />}
                         {expanded ? (
                           <div className="grow deck-hero">
@@ -5338,7 +5328,7 @@ export default function App() {
                                   aria-label={t(lang, 'decks.delete')}
                                   onClick={() => setDeckConfirm({ kind: 'one', id: d.id, name: d.name })}
                                 >
-                                  <Icon name="trash-2" size={16} />
+                                  <Icon name="trash" size={16} />
                                 </button>
                               </div>
                             </div>
@@ -5404,7 +5394,7 @@ export default function App() {
                             }}
                             onKeyDown={(e) => e.stopPropagation()}
                           >
-                            <Icon name="trash-2" size={16} />
+                            <Icon name="trash" size={16} />
                           </button>
                         )}
                       </div>
@@ -5481,10 +5471,10 @@ export default function App() {
                 <span className="deck-list-count">{t(lang, 'borrowed.count', { n: borrowed.length })}</span>
                 <span style={{ flex: 1 }} />
                 {borrowUndoOn && (
-                  <button type="button" className="btn" onClick={restoreBorrowed}><Icon name="rotate-ccw" />{t(lang, 'decks.restore')}</button>
+                  <button type="button" className="btn" onClick={restoreBorrowed}><Icon name="undo" />{t(lang, 'decks.restore')}</button>
                 )}
                 <button type="button" className="btn deck-trash" disabled={borrowed.length === 0} onClick={() => setDeckConfirm({ kind: 'borrowAll' })}>
-                  <Icon name="trash-2" />{t(lang, 'borrowed.deleteAll')}
+                  <Icon name="trash" />{t(lang, 'borrowed.deleteAll')}
                 </button>
                 <button
                   className="btn"
@@ -5526,8 +5516,8 @@ export default function App() {
                           aria-label={t(lang, 'borrowed.reorder')}
                           onClick={(e) => e.stopPropagation()}
                           onPointerDown={(e) => onDeckReorderPointerDown(e, g.id, 'borrow')}
-                        >⠿</span>
-                        <span className="deck-acc-chevron" aria-hidden>{expanded ? '▾' : '▸'}</span>
+                        ><Icon name="grip" size={14} /></span>
+                        <span className="deck-acc-chevron" aria-hidden><Icon name={expanded ? 'chevron-down' : 'chevron-right'} size={14} /></span>
                         <div className="grow deck-acc-title">
                           {expanded ? (
                             <input
@@ -5557,7 +5547,7 @@ export default function App() {
                             }}
                             onKeyDown={(e) => e.stopPropagation()}
                           >
-                            <Icon name="trash-2" size={16} />
+                            <Icon name="trash" size={16} />
                           </button>
                         )}
                       </div>
@@ -5595,7 +5585,7 @@ export default function App() {
                               disabled={g.cards.length === 0}
                               title={t(lang, g.direction === 'from' ? 'borrowed.keepTitle' : 'borrowed.gaveTitle')}
                               onClick={() => setDeckConfirm({ kind: 'settle', id: g.id, what: t(lang, 'borrowed.allOf', { n: groupCardCount(g), name: g.name }), ids: g.cards.map((c) => c.id), from: g.direction === 'from' })}
-                            ><Icon name={g.direction === 'from' ? 'check' : 'handshake'} />{t(lang, g.direction === 'from' ? 'borrowed.keepAll' : 'borrowed.gaveAll')}</button>
+                            ><Icon name={g.direction === 'from' ? 'check' : 'lend'} />{t(lang, g.direction === 'from' ? 'borrowed.keepAll' : 'borrowed.gaveAll')}</button>
                             <button
                               type="button"
                               className="btn icon danger deck-trash"
@@ -5606,7 +5596,7 @@ export default function App() {
                                 setDeckConfirm({ kind: 'borrow', id: g.id, name: g.name })
                               }}
                             >
-                              <Icon name="trash-2" size={16} />
+                              <Icon name="trash" size={16} />
                             </button>
                           </div>
 
@@ -5695,7 +5685,7 @@ export default function App() {
                                       setDeckConfirm({ kind: 'settle', id: g.id, what: `${bc.qty}× ${c ? displayCardName(c) : bc.id}`, ids: [bc.id], from: g.direction === 'from' })
                                     }}
                                   >
-                                    <Icon name={g.direction === 'from' ? 'check' : 'handshake'} size={16} />
+                                    <Icon name={g.direction === 'from' ? 'check' : 'lend'} size={16} />
                                   </button>
                                   <button
                                     type="button"
@@ -5707,7 +5697,7 @@ export default function App() {
                                       removeBorrowedCard(bc.id)
                                     }}
                                   >
-                                    <Icon name="trash-2" size={16} />
+                                    <Icon name="trash" size={16} />
                                   </button>
                                 </div>
                               )
@@ -6384,7 +6374,7 @@ export default function App() {
                   className="btn small primary"
                   disabled={total === 0}
                   onClick={() => { setSoldAsk(null); confirmSale(ask) }}
-                ><Icon name="badge-check" />{t(lang, 'sales.soldConfirmOk', { n: total, copyWord: copyWord(lang, total) })}</button>
+                ><Icon name="sold" />{t(lang, 'sales.soldConfirmOk', { n: total, copyWord: copyWord(lang, total) })}</button>
               </div>
             </div>
           </div>
@@ -6516,9 +6506,9 @@ export default function App() {
             <div className="confirm-actions">
               <button type="button" className="btn small" onClick={() => setDeckConfirm(null)}><Icon name="x" />{t(lang, 'decks.clearCancel')}</button>
               {deckConfirm.kind === 'settle' ? (
-                <button type="button" className="btn small primary" onClick={applyDeckConfirm}><Icon name={deckConfirm.from ? 'check' : 'handshake'} />{t(lang, deckConfirm.from ? 'borrowed.keep' : 'borrowed.gave')}</button>
+                <button type="button" className="btn small primary" onClick={applyDeckConfirm}><Icon name={deckConfirm.from ? 'check' : 'lend'} />{t(lang, deckConfirm.from ? 'borrowed.keep' : 'borrowed.gave')}</button>
               ) : (
-                <button type="button" className="btn small deck-trash" onClick={applyDeckConfirm}><Icon name="trash-2" />{t(lang, 'decks.clearConfirm')}</button>
+                <button type="button" className="btn small deck-trash" onClick={applyDeckConfirm}><Icon name="trash" />{t(lang, 'decks.clearConfirm')}</button>
               )}
             </div>
           </div>
@@ -6576,7 +6566,7 @@ export default function App() {
                   setClearSec(null)
                   clearDeckSection(sec)
                 }}
-              ><Icon name="trash-2" />{t(lang, 'decks.clearConfirm')}</button>
+              ><Icon name="trash" />{t(lang, 'decks.clearConfirm')}</button>
             </div>
           </div>
         </div>
@@ -6683,7 +6673,7 @@ export default function App() {
                                   </div>
                                   {hand && <span className="hand-hint hand-left">{t(lang, 'hand.left', { n: hand.library.length, r: hand.runeLibrary.length })}</span>}
                                   <button type="button" className="btn small" onClick={() => dealNewHand()}>
-                                    <Icon name="rotate-ccw" />{t(lang, 'hand.new')}
+                                    <Icon name="undo" />{t(lang, 'hand.new')}
                                   </button>
                                 </div>
                                 {!hand ? (
@@ -6732,7 +6722,7 @@ export default function App() {
                                           </>
                                         ) : (
                                           <button type="button" className="btn primary" title={t(lang, 'hand.turnHint')} onClick={nextHandTurn}>
-                                            <Icon name="arrow-down-to-line" />{t(lang, hand.turn === 0 ? 'hand.myTurn' : 'hand.nextTurn')}
+                                            <Icon name="draw" />{t(lang, hand.turn === 0 ? 'hand.myTurn' : 'hand.nextTurn')}
                                           </button>
                                         )}
                                       </div>
@@ -6939,7 +6929,7 @@ export default function App() {
                 onAdd={isPlainRune(cardLightbox) ? undefined : (foil, lots) => addSourcedCopy(cardLightbox.id, foil, lots)}
               />
               <button type="button" className="btn small buy-open" title={t(lang, 'buy.hint')} onClick={() => { const id = cardLightbox.id; setCardLightbox(null); openBuyAsk([id]) }}>
-                <Icon name="shopping-cart" />{t(lang, 'buy.openCard')}
+                <Icon name="card-plus" />{t(lang, 'buy.openCard')}
               </button>
               {(() => {
                 // Errata text first: it is the wording the keywords are judged by.

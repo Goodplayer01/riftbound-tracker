@@ -79,7 +79,7 @@ export function OfficialView({ lang, player, file, state, progress, defaultName,
           </p>
           {state === 'busy' && progress && progress.total > 0 && <progress className="off-progress" max={progress.total} value={progress.done} aria-label={t(lang, 'official.loading')} />}
         </div>
-        <button type="button" className="btn" disabled={state === 'busy'} onClick={onRefresh}><Icon name="refresh-cw" />{t(lang, 'official.refresh')}</button>
+        <button type="button" className="btn" disabled={state === 'busy'} onClick={onRefresh}><Icon name="refresh" />{t(lang, 'official.refresh')}</button>
         <button type="button" className="btn ghost" onClick={() => setEdit(true)}>{t(lang, 'official.change')}</button>
       </section>
 

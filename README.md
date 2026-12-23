@@ -149,4 +149,4 @@ Deakrix Riftbound Tracker isn't endorsed by Riot Games and doesn't reflect the v
 
 ## Credits
 
-Icons are from [Lucide](https://lucide.dev) (ISC License, Copyright (c) Lucide Icons and Contributors). The domain icons were drawn for this app and are not Riot's artwork.
+The icons, including the domain icons, were drawn for this app and are not Riot's artwork.

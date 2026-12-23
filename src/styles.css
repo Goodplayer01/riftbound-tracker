@@ -123,7 +123,7 @@ a { color: var(--accent2); }
   transition: background-color .15s var(--ease);
 }
 /* Grey icons, amber only on the open tab: one accent shows where you are. */
-.side-item .ico { width: 17px; height: 17px; color: var(--muted); transition: color .15s var(--ease); }
+.side-item .ico { width: 18px; height: 18px; color: var(--muted); transition: color .15s var(--ease); }
 .side-item:hover { background: rgb(255 255 255 / .06); }
 .side-item:hover .ico { color: var(--text); }
 .side-item.active { background: rgb(255 255 255 / .1); font-weight: 600; box-shadow: inset 0 1px 0 rgb(255 255 255 / .06); }
@@ -2150,7 +2150,7 @@ button.card-lightbox-title-link:hover {
 .search-clear:hover { color: var(--accent); background: rgb(var(--primary-rgb) / .12); }
 .stores-query-wrap { flex: 1 1 180px; min-width: 140px; }
 .row.row-center { justify-content: center; }
-.foil-star { margin-left: 3px; font-size: 10px; color: #d7b4ff; opacity: .8; vertical-align: 1px; }
+.foil-star { display: inline-block; margin-left: 3px; color: #d7b4ff; opacity: .9; vertical-align: -1px; }
 
 /* Toolbar controls share one height (36px) so search, selects, menus and toggles line up. */
 input[type="checkbox"] { accent-color: var(--primary); }

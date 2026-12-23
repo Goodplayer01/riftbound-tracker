@@ -110,7 +110,7 @@ export function HomeView({ lang, value, points, weighted, collection, byId, aler
     <div className="home-page">
       <div className="toolbar">
         <h2 className="section-title grow">{t(lang, 'home.title')}</h2>
-        <button type="button" className="btn" onClick={() => onGo('buy')}><Icon name="plus" />{t(lang, 'buy.open')}</button>
+        <button type="button" className="btn" onClick={() => onGo('buy')}><Icon name="card-plus" />{t(lang, 'buy.open')}</button>
         <button type="button" className="btn" onClick={() => onGo('trade')}><Icon name="scale" />{t(lang, 'sales.viewTrade')}</button>
         <button type="button" className="btn primary" onClick={() => onGo('log')}><Icon name="trophy" />{t(lang, 'games.log')}</button>
       </div>
