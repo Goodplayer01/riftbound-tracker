@@ -1,11 +1,12 @@
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState, type CSSProperties, type DragEvent as ReactDragEvent, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type ReactNode, type RefObject } from 'react'
 import { fetchRemotePrices, loadBundledPrices, loadCachedPrices, newerPriceBook } from './prices'
 import type { BorrowedCard, BorrowedGroup, Card, Catalog, Deck, DeckSection, Owned, PriceBook, PriceEntry, SidePlan } from './types'
-import { backupOnce, loadAlertsSeen, loadBorrowed, loadCollection, loadCopies, loadDeckGifts, loadDecks, loadGames, loadOfficialFile, loadOldEvents, loadPlayer, oldPlayerName, loadSaleAsks, loadSales, loadSoldLog, loadWish, loadWishTargets, saveAlertsSeen, saveBorrowed, saveCollection, saveCopies, saveDeckGifts, saveDecks, saveGames, saveOfficialFile, savePlayer, saveSaleAsks, saveSales, saveSoldLog, saveWish, saveWishTargets, type Collection } from './storage'
+import { backupOnce, loadAlertsSeen, loadBorrowed, loadCollection, loadCopies, loadDeckGifts, loadDecks, loadDeckVersions, loadGames, loadMyEventsFile, loadNoted, loadOfficialFile, loadOldEvents, loadOpeningDraft, loadOpenings, loadPlayer, loadRulingsFile, oldPlayerName, loadSaleAsks, loadSales, loadSoldLog, loadWish, loadWishTargets, saveAlertsSeen, saveBorrowed, saveCollection, saveCopies, saveDeckGifts, saveDecks, saveDeckVersions, saveGames, saveMyEventsFile, saveNoted, saveOfficialFile, saveOpeningDraft, saveOpenings, savePlayer, saveRulingsFile, saveSaleAsks, saveSales, saveSoldLog, saveWish, saveWishTargets, type Collection } from './storage'
 import { ownedQty, saleSplit } from './collection'
 import { fmtEur, loadLang, saveLang, t, type Lang } from './i18n'
 import { autoBackup, BackupView, importJustDone } from './BackupView'
 import { RulesView } from './RulesView'
+import { publicAsset, powerText, RulesText, RUNE_ICON } from './RulesText'
 import { MatchupView } from './MatchupView'
 import { isEmptyPlan, swapLines } from './sideboard'
 import { HomeView, type HomeTarget } from './HomeView'
@@ -15,7 +16,7 @@ import { RIOT_START, allMatches, loadOfficial, type OfficialFile, type OfficialP
 import { ReleaseNotes } from './ReleaseNotesDialog'
 import { DeckStatsView } from './DeckStatsView'
 import { TradeView } from './TradeView'
-import { gameRecord, type GameEntry } from './games'
+import { gameRecord, recordsBy, type GameEntry } from './games'
 import { applyTrade, type Trade } from './trade'
 import { SearchInput } from './SearchInput'
 import { SetEmblem } from './SetEmblem'
@@ -105,16 +106,48 @@ import {
 import { downloadSharePng, renderDeckShareCanvas } from './deckScreenshot'
 import { deckFromImage } from './deckFromImage'
 import { Icon, type IconName } from './Icon'
+import { loadRules, type RulesFile } from './rules'
+import { loadRulings, type RulesTarget, type RulingsFile } from './rulings'
+import { CardRules } from './CardRules'
+import { CardTilt } from './CardTilt'
+import { Spotlight } from './Spotlight'
+import type { SpotAction } from './quickSearch'
+import { recordVersions, type DeckVersion, type DeckVersions } from './deckHistory'
+import { DeckHistoryView } from './DeckHistoryView'
+import type { Opening, OpeningDraft } from './packOpening'
+import { PackOpeningView } from './PackOpeningView'
+import { loadMyEvents, type MyEventsFile, type MyEventsState } from './myEvents'
+import { NextEvents } from './NextEvents'
+import { DeckSheetDialog } from './DeckSheetDialog'
+import { reviewYearOf, yearReview } from './yearReview'
+import { YearBanner, YearReviewView } from './YearReviewView'
 import { sellText, stockCsv, wantsText, type CmLine } from './cardmarket'
 import { historyPoints, loadPriceHistory, type PriceHistoryFile } from './priceHistory'
 import { ValueHistory, type InvestRow } from './ValueHistory'
-import { CONDITION_FACTOR, cardEur, cardInvest, copyGroups, fitCopyBook, lotCost, lotSource, PACK_KINDS, soldGroups, unitEur, unsourcedCopies, type CopyBook, type CopyLot, type PackSource } from './copies'
+import { CONDITION_FACTOR, addSourced, cardEur, cardInvest, copyGroups, fitCopyBook, lotCost, lotSource, PACK_KINDS, soldGroups, unitEur, unsourcedCopies, type CopyBook, type CopyLot, type PackSource } from './copies'
 import { purchaseCosts, purchaseLots, type BuyLine } from './purchase'
 import { CM_FEE_PCT, defaultPicks, entryProfit, feeFor, groupKey, localDay, postageKey, saleEntries, soldTotals, takeCopies, type Postage, type SaleItem, type SoldEntry } from './soldLog'
 import { CopyEditor, MoneyInput, fmtSignedEur } from './CopyEditor'
 import { cardArt, cardThumb, layeredArtBackground, loadThumbIndex, preloadArt, thumbForImage } from './cardImages'
 
 type Tab = 'home' | 'games' | 'collection' | 'catalog' | 'sales' | 'decks' | 'borrowed' | 'stores' | 'rules' | 'backup'
+
+/** Sidebar: tabs with their icon, a single entry is a heading. */
+const SIDEBAR = [
+  ['home', 'tab.home', 'house'],
+  ['nav.collection'],
+  ['collection', 'tab.collection', 'binder'],
+  ['catalog', 'tab.catalog', 'cards-grid'],
+  ['sales', 'tab.sales', 'card-coin'],
+  ['nav.play'],
+  ['decks', 'tab.decks', 'deck'],
+  ['games', 'tab.games', 'trophy'],
+  ['borrowed', 'tab.borrowed', 'lend'],
+  ['stores', 'tab.stores', 'calendar'],
+  ['nav.more'],
+  ['rules', 'tab.rules', 'book-open'],
+  ['backup', 'tab.backup', 'database'],
+] as const
 
 const emptyTrade = (): Trade => ({ give: [], take: [], pay: null, get: null, with: '', at: localDay() })
 
@@ -389,14 +422,6 @@ function raritySlug(rarity: string) {
 
 const DOMAINS = ['Fury', 'Calm', 'Mind', 'Body', 'Chaos', 'Order', 'Colorless'] as const
 
-/** Resolve public/ assets against the page URL (Electron loadFile + asar).
- *  Never append ?query — Chromium file:// / asar lookups treat the query as
- *  part of the path and break every domain icon. Cache-bust is unnecessary
- *  because updates replace the whole asar. Matches cards.json / prices.json. */
-function publicAsset(rel: string) {
-  return new URL(rel, window.location.href).href
-}
-
 const DOMAIN_ICON: Record<(typeof DOMAINS)[number], string> = {
   Fury: publicAsset('domains/fury.svg'),
   Calm: publicAsset('domains/calm.svg'),
@@ -469,61 +494,6 @@ function openLink(url: string) {
   else window.open(url, '_blank', 'noopener,noreferrer')
 }
 
-
-const RUNE_ICON: Record<string, string> = {
-  Fury: publicAsset('domains/fury.svg'),
-  Calm: publicAsset('domains/calm.svg'),
-  Mind: publicAsset('domains/mind.svg'),
-  Body: publicAsset('domains/body.svg'),
-  Order: publicAsset('domains/order.svg'),
-  C: publicAsset('domains/chaos.svg'),
-}
-
-/** Bracket shorthand from the rules bake → printed symbols. Unknown brackets stay text. */
-function ruleSymbol(token: string, key: number): ReactNode {
-  if (token === 'S') {
-    return <img key={key} className="rb-sym rb-might" src={publicAsset('symbols/might.svg')} alt="" title="Might" />
-  }
-  if (token === 'A') {
-    return <img key={key} className="rb-sym" src={publicAsset('symbols/wild.svg')} alt="" title="Any domain" />
-  }
-  if (token === 'T') {
-    return <img key={key} className="rb-sym" src={publicAsset('symbols/exhaust.svg')} alt="" title="Exhaust" />
-  }
-  const rune = RUNE_ICON[token]
-  if (rune) {
-    const label = token === 'C' ? 'Chaos' : token
-    return <img key={key} className="rb-sym rb-rune" src={rune} alt="" title={label} />
-  }
-  if (/^\d{1,2}$/.test(token)) {
-    return <span key={key} className="rb-energy" title="Energy">{token}</span>
-  }
-  return null
-}
-
-/** A card's Power cost as rune symbols, "2× Fury/Mind" for a card of two domains (either one pays). */
-function powerText(c: Card) {
-  const runes = c.domains.map((d) => `[${d === 'Chaos' ? 'C' : d}]`)
-  if (!c.power) return ''
-  return runes.length === 1 ? runes[0].repeat(c.power) : `${c.power}× ${runes.join('/') || '[A]'}`
-}
-
-function RulesText({ text }: { text: string }) {
-  const parts: ReactNode[] = []
-  const re = /\[([^\]]+)\]/g
-  let last = 0
-  let n = 0
-  for (const m of text.matchAll(re)) {
-    const i = m.index ?? 0
-    if (i > last) parts.push(text.slice(last, i))
-    const sym = ruleSymbol(m[1], n)
-    n += 1
-    parts.push(sym ?? m[0])
-    last = i + m[0].length
-  }
-  if (last < text.length) parts.push(text.slice(last))
-  return <>{parts}</>
-}
 
 /** Ability filter: add one line per keyword. Matches the keyword at line start, not prose mentions. */
 const ABILITIES = [
@@ -1068,6 +1038,28 @@ export default function App() {
   const officialSeq = useRef(0)
   const [notesOpen, setNotesOpen] = useState(false)
   const [statsDeckId, setStatsDeckId] = useState<string | null>(null)
+  /** Quick search (Ctrl+K). */
+  const [spotOpen, setSpotOpen] = useState(false)
+  /** The official rules and Riot's FAQ answers, shared by Da Rules, the card detail and the quick search. */
+  const [rulesFile, setRulesFile] = useState<RulesFile | null>(null)
+  const [rulesFailed, setRulesFailed] = useState(false)
+  const [rulings, setRulings] = useState<RulingsFile | null>(loadRulingsFile)
+  const [rulesTarget, setRulesTarget] = useState<RulesTarget | null>(null)
+  /** Every deck's earlier lists; the deck whose history is open. */
+  const [deckVersions, setDeckVersions] = useState<DeckVersions>(loadDeckVersions)
+  const [historyDeckId, setHistoryDeckId] = useState<string | null>(null)
+  /** "Open packs": the window, the opening being typed in and the finished ones. */
+  const [packsOpen, setPacksOpen] = useState(false)
+  const [openingDraft, setOpeningDraft] = useState<OpeningDraft | null>(loadOpeningDraft)
+  const [openings, setOpenings] = useState<Opening[]>(loadOpenings)
+  /** Events the user is signed up for. */
+  const [myEvents, setMyEvents] = useState<MyEventsFile | null>(loadMyEventsFile)
+  const [myEventsState, setMyEventsState] = useState<MyEventsState>('idle')
+  const myEventsSeq = useRef(0)
+  /** Tournament deck list: for which deck, and the event it is for. */
+  const [sheetFor, setSheetFor] = useState<{ deckId: string; event?: string; date?: string } | null>(null)
+  const [reviewYear, setReviewYear] = useState<number | null>(null)
+  const [noted, setNoted] = useState(loadNoted)
   const officialMatches = useMemo(() => (player && official ? allMatches(official.events) : null), [player, official])
   /** Review card being edited: stays on screen until "Next", even once its copies are done. */
   const [reviewId, setReviewId] = useState<string | null>(null)
@@ -1491,6 +1483,29 @@ export default function App() {
   useEffect(() => saveSaleAsks(saleAsks), [saleAsks])
   useEffect(() => saveSoldLog(soldLog), [soldLog])
   useEffect(() => saveGames(games), [games])
+  useEffect(() => saveDeckVersions(deckVersions), [deckVersions])
+  useEffect(() => saveOpenings(openings), [openings])
+  useEffect(() => saveOpeningDraft(openingDraft), [openingDraft])
+  useEffect(() => saveNoted(noted), [noted])
+  // Every change of a deck lands in its history. Only once the catalogue is in, because loading it tidies the decks.
+  useEffect(() => { if (catalog) setDeckVersions((prev) => recordVersions(prev, decks)) }, [decks, catalog])
+  // Rules and FAQ load behind the catalogue, so the first screen never waits for them.
+  useEffect(() => {
+    if (!catalog) return
+    void loadRules().then((f) => { setRulesFile(f); setRulesFailed(!f) })
+    void loadRulings(rulings).then((f) => { if (f && f !== rulings) { setRulings(f); saveRulingsFile(f) } }).catch(() => {})
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per start
+  }, [catalog])
+  // Ctrl+K opens the quick search, except over a dialog that holds unsaved input.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey || e.key.toLowerCase() !== 'k') return
+      e.preventDefault()
+      setSpotOpen((open) => !open && !soldAsk && !buyAsk && !importMove && !deckConfirm && !clearSec)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [soldAsk, buyAsk, importMove, deckConfirm, clearSec])
 
   /** Adds new official matches; only the newest request may write its result. */
   async function refreshOfficial(p: OfficialPlayer, prev: OfficialFile | null) {
@@ -1522,6 +1537,34 @@ export default function App() {
     saveOfficialFile(file)
     void refreshOfficial(next, file)
   }
+  /** The events the user is signed up for around the home location. */
+  async function refreshMyEvents() {
+    if (!player || !storeHome) return
+    const seq = ++myEventsSeq.current
+    setMyEventsState('busy')
+    try {
+      const file = await loadMyEvents({ id: official?.player ?? null, ...player }, storeHome, myEvents)
+      if (seq !== myEventsSeq.current) return
+      setMyEvents(file)
+      saveMyEventsFile(file)
+      setMyEventsState('idle')
+    } catch {
+      if (seq === myEventsSeq.current) setMyEventsState('error')
+    }
+  }
+  // On the Overview, again after two hours or for another player or place. The short delay lets the search for past
+  // matches start first: while that one runs (minutes, the first time) this one waits.
+  useEffect(() => {
+    if (tab !== 'home' || !player || !storeHome || officialState === 'busy') return
+    const same = myEvents?.who === `${player.name}#${player.tag}`.toLowerCase() && myEvents.home === storeHome
+    if (same && Date.now() - myEvents.at < 2 * 3600000) return
+    const timer = window.setTimeout(() => void refreshMyEvents(), 1500)
+    return () => window.clearTimeout(timer)
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- myEvents is the result, not a reason to search again
+  }, [tab, player, storeHome, officialState])
+  /** The user's record against everybody met at official events, by lower case player name. */
+  const rivals = useMemo(() => new Map(recordsBy(officialMatches ?? [], (m) => m.opp.toLowerCase()).map((r) => [r.key, r])), [officialMatches])
+
   // At the start, at most once an hour.
   useEffect(() => {
     if (player && !(official && Date.now() - official.at < 3600000)) void refreshOfficial(player, official)
@@ -1918,12 +1961,56 @@ export default function App() {
     setBinderView(id)
   }
 
+  /** Closes the windows over the tabs, before a jump to somewhere else. */
+  function leaveDialogs() {
+    setCardLightbox(null)
+    setMatchupDeckId(null)
+    setStatsDeckId(null)
+    setHandDeckId(null)
+    setHistoryDeckId(null)
+    setSheetFor(null)
+    setPacksOpen(false)
+    setReviewYear(null)
+    setNotesOpen(false)
+    setSharePreview(null)
+    setCmExport(null)
+    setDeckExportText(null)
+  }
+
+  /** Da Rules at one rule or FAQ question. */
+  function openRule(to: RulesTarget) {
+    leaveDialogs()
+    switchTab('rules')
+    setRulesTarget(to)
+  }
+
+  /** What the quick search can do besides finding things. */
+  function spotActions(): SpotAction[] {
+    const year = reviewYearOf(localDay()) ?? Number(localDay().slice(0, 4))
+    return [
+      ...SIDEBAR.flatMap(([id, key, icon]) => (key === undefined ? [] : [{ id: `tab-${id}`, label: t(lang, key), icon, run: () => switchTab(id) }])),
+      { id: 'buy', label: t(lang, 'buy.open'), icon: 'card-plus', words: 'einkauf kaufen kauf purchase buy order', run: () => openBuyAsk([]) },
+      { id: 'packs', label: t(lang, 'packs.open'), icon: 'package', words: 'booster display pack gezogen pulled opening', run: () => setPacksOpen(true) },
+      { id: 'trade', label: t(lang, 'sales.viewTrade'), icon: 'scale', words: 'tausch tauschen trade', run: () => goFromHome('trade') },
+      { id: 'log', label: t(lang, 'games.log'), icon: 'match-log', words: 'match spiel eintragen log game', run: () => goFromHome('log') },
+      { id: 'deck', label: t(lang, 'decks.new'), icon: 'plus', words: 'neues deck bauen new build', run: () => { switchTab('decks'); newDeck() } },
+      { id: 'wish', label: t(lang, 'wish.title'), icon: 'heart', words: 'wunschliste wishlist preisalarm alert', run: openWish },
+      { id: 'value', label: t(lang, 'value.open'), icon: 'trending-up', words: 'wert verlauf value history preis price', run: openValue },
+      { id: 'review', label: t(lang, 'sales.viewReview'), icon: 'tag', words: 'herkunft quelle source', run: () => goFromHome('review') },
+      { id: 'dates', label: t(lang, 'home.dates'), icon: 'calendar', words: 'termine release dates roadmap', run: () => goFromHome('roadmap') },
+      { id: 'year', label: t(lang, 'year.open', { year }), icon: 'sparkle', words: 'rückblick wrapped year review statistik', run: () => setReviewYear(year) },
+      { id: 'notes', label: t(lang, 'notes.title'), icon: 'file-down', words: 'neu neuigkeiten changelog version update', run: () => setNotesOpen(true) },
+      { id: 'lang', label: t(lang, lang === 'de' ? 'lang.en' : 'lang.de'), icon: 'globe', words: 'sprache language deutsch englisch english german', run: () => setAppLang(lang === 'de' ? 'en' : 'de') },
+    ]
+  }
+
   /** Links of the overview into the other tabs. */
   function goFromHome(to: HomeTarget) {
     if (to === 'value') openValue()
     else if (to === 'wish') openWish()
     else if (to === 'sets') openSet(null)
     else if (to === 'buy') openBuyAsk([])
+    else if (to === 'packs') setPacksOpen(true)
     else if (to === 'review' || to === 'trade') { switchTab('sales'); setSalesView(to) }
     else if (to === 'roadmap') { switchTab('stores'); setStoreView('roadmap') }
     else if (to === 'log') { switchTab('games'); setGamesView('own') }
@@ -2408,8 +2495,21 @@ export default function App() {
     setBuyAsk({ lines: ids.map((id) => ({ id, n: 1, foil: foilOnlyId(id), price: null })), from: '', at: localDay(), ship: null })
   }
 
-  /** Books the purchase: the copies join the collection and every line becomes a bought lot whose price
-   *  holds its share of the order's shipping (`purchaseLots`). */
+  /** Books an opening: its cards join the collection as pulled copies that carry their share of the price. */
+  function bookOpening(o: Opening) {
+    const next = { ...rawCollection }
+    const nextCopies = { ...copies }
+    for (const p of o.pulls) {
+      const own = next[p.id] || { qty: 0, foil: 0 }
+      next[p.id] = p.foil ? { ...own, foil: (own.foil || 0) + p.n } : { ...own, qty: (own.qty || 0) + p.n }
+      nextCopies[p.id] = addSourced(nextCopies[p.id] || [], { id: crypto.randomUUID(), foil: p.foil, n: p.n, source: 'pulled', pack: { kind: o.kind, eur: o.eur } })
+    }
+    setCollection(next)
+    setCopies(nextCopies)
+    setOpenings((prev) => [o, ...prev])
+    setOpeningDraft(null)
+  }
+
   /** Books a trade: given cards leave (logged for what came back), the new ones join at their trade value. */
   function bookTrade(tr: Trade) {
     const r = applyTrade({ collection: rawCollection, copies }, tr, {
@@ -2437,6 +2537,8 @@ export default function App() {
     setTrade(emptyTrade())
   }
 
+  /** Books the purchase: the copies join the collection and every line becomes a bought lot whose price
+   *  holds its share of the order's shipping (`purchaseLots`). */
   function confirmPurchase(ask: NonNullable<typeof buyAsk>) {
     const made = purchaseLots(ask.lines, ask.ship, { from: ask.from, at: ask.at }, () => crypto.randomUUID())
     if (!made.length) return
@@ -2759,6 +2861,22 @@ export default function App() {
   function updateDeck(mut: (d: Deck) => Deck) {
     if (!activeDeckId) return
     setDecks((prev) => prev.map((d) => (d.id === activeDeckId ? { ...mut(d), updatedAt: new Date().toISOString() } : d)))
+  }
+
+  /** Back to an earlier list. The current one stays in the history, so nothing is lost. */
+  function restoreVersion(deckId: string, v: DeckVersion) {
+    const s = sanitizeDeckCards(v.cards, byId)
+    setDecks((prev) => prev.map((d) => (d.id === deckId ? { ...d, cards: s.cards, updatedAt: new Date().toISOString() } : d)))
+    if (s.notice) setDeckNotice(s.notice)
+  }
+
+  /** An earlier list as a deck of its own. */
+  function copyVersion(deck: Deck, v: DeckVersion) {
+    const now = new Date().toISOString()
+    const d: Deck = { id: uid(), name: t(lang, 'hist.copyName', { deck: deck.name }), cards: sanitizeDeckCards(v.cards, byId).cards, updatedAt: now, createdAt: now }
+    setDecks((prev) => [d, ...prev])
+    leaveDialogs()
+    openDeck(d.id)
   }
 
   function dealNewHand(deck = handDeck) {
@@ -3897,7 +4015,7 @@ export default function App() {
   }, [storeKm, storeCenter, storeAllGermany])
 
   useEffect(() => {
-    if (!cardLightbox && !clearSec && deckExportText == null && !sharePreview && !cmExport) return
+    if (spotOpen || (!cardLightbox && !clearSec && deckExportText == null && !sharePreview && !cmExport)) return
     const onKey = (e: KeyboardEvent) => {
       const onTop = cmExport || sharePreview || deckExportText != null || clearSec
       // ← → or A D; never while typing or with a modifier (Ctrl+A selects all).
@@ -3919,7 +4037,7 @@ export default function App() {
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [cardLightbox, clearSec, deckExportText, sharePreview, cmExport, lbNav, handDeckId])
+  }, [spotOpen, cardLightbox, clearSec, deckExportText, sharePreview, cmExport, lbNav, handDeckId])
 
   useEffect(() => {
     if (!handPromptDeckId) return
@@ -3936,6 +4054,13 @@ export default function App() {
     return [...m.values()]
   }, [cards])
   const trackedCards = useMemo(() => cards.filter((c) => !isPlainRune(c)), [cards])
+  const historyDeck = historyDeckId ? decks.find((d) => d.id === historyDeckId) : undefined
+  const sheetDeck = sheetFor ? decks.find((d) => d.id === sheetFor.deckId) : undefined
+  const yearData = useMemo(() => (reviewYear == null ? null : yearReview({
+    year: reviewYear, byId, collection, copies, prices: priceBook, points: pricePoints, weighted: weightedCollection,
+    decks, games, events: player ? official?.events ?? [] : [], soldLog, openings, foilOnly: foilOnlyId,
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- foilOnlyId only reads byId
+  })), [reviewYear, byId, collection, copies, priceBook, pricePoints, weightedCollection, decks, games, player, official, soldLog, openings])
   const matchupDeck = matchupDeckId ? decks.find((d) => d.id === matchupDeckId) : undefined
   const matchupLegendId = matchupDeck?.cards.find((c) => sectionOf(c) === 'legend')?.id
   const matchupLegend = matchupLegendId ? byId.get(matchupLegendId) : undefined
@@ -4211,22 +4336,11 @@ export default function App() {
             <div className="brand-sub">Riftbound Tracker</div>
           </div>
         </div>
+        <button type="button" className="side-search no-drag" onClick={() => setSpotOpen(true)}>
+          <Icon name="search" /><span>{t(lang, 'spot.open')}</span><kbd>{t(lang, 'spot.keys')}</kbd>
+        </button>
         <nav className="side-nav no-drag" aria-label="Navigation">
-          {([
-            ['home', 'tab.home', 'house'],
-            ['nav.collection'],
-            ['collection', 'tab.collection', 'binder'],
-            ['catalog', 'tab.catalog', 'cards-grid'],
-            ['sales', 'tab.sales', 'card-coin'],
-            ['nav.play'],
-            ['decks', 'tab.decks', 'deck'],
-            ['games', 'tab.games', 'trophy'],
-            ['borrowed', 'tab.borrowed', 'lend'],
-            ['stores', 'tab.stores', 'calendar'],
-            ['nav.more'],
-            ['rules', 'tab.rules', 'book-open'],
-            ['backup', 'tab.backup', 'database'],
-          ] as const).map(([id, key, icon]) => key === undefined ? <div key={id} className="side-heading">{t(lang, id)}</div> : (
+          {SIDEBAR.map(([id, key, icon]) => key === undefined ? <div key={id} className="side-heading">{t(lang, id)}</div> : (
             <button key={id} type="button" className={`side-item ${tab === id ? 'active' : ''}`} aria-current={tab === id ? 'page' : undefined} onClick={() => switchTab(id)}>
               <Icon name={icon} />
               <span className="side-label">{t(lang, key)}</span>
@@ -4356,6 +4470,28 @@ export default function App() {
             games={games}
             official={officialMatches}
             review={reviewStack.length}
+            banner={(() => {
+              const year = reviewYearOf(localDay())
+              return year && noted.year !== year && (
+                <YearBanner lang={lang} year={year} onOpen={() => setReviewYear(year)} onDismiss={() => setNoted((n) => ({ ...n, year }))} />
+              )
+            })()}
+            events={
+              <NextEvents
+                lang={lang}
+                file={myEvents}
+                state={myEventsState}
+                needs={!player ? 'player' : !storeHome ? 'home' : null}
+                against={(name) => rivals.get(name.toLowerCase())}
+                onSetup={(what) => { if (what === 'player') goFromHome('official'); else { switchTab('stores'); setStoreView('stores') } }}
+                onRefresh={() => void refreshMyEvents()}
+                onSheet={(ev) => {
+                  const deck = decks.find((d) => d.id === activeDeckId && isDeckComplete(d.cards)) ?? decks.find((d) => isDeckComplete(d.cards)) ?? decks[0]
+                  if (deck) setSheetFor({ deckId: deck.id, event: ev.name, date: localDay(new Date(ev.startsAt)) })
+                }}
+                openLink={openLink}
+              />
+            }
             onOpenCard={openCardLightbox}
             onOpenDeck={openDeck}
             onOpenSet={openSet}
@@ -4400,6 +4536,9 @@ export default function App() {
                 }}
               >
                 <Icon name="eye-off" />{t(lang, 'collection.hideNexusNight')}
+              </button>
+              <button type="button" className="btn" onClick={() => setPacksOpen(true)}>
+                <Icon name="package" />{t(lang, 'packs.open')}
               </button>
               <button type="button" className="btn" onClick={() => setQuickOpen((v) => !v)}>
                 <Icon name="zap" />{t(lang, 'collection.quickImport')}
@@ -5308,6 +5447,9 @@ export default function App() {
                                       <button type="button" role="menuitem" className="lang-option" onClick={() => void copyDeckList(formatDeckList(d))}>
                                         <Icon name="copy" size={15} />{t(lang, 'decks.copyList')}
                                       </button>
+                                      <button type="button" role="menuitem" className="lang-option" onClick={() => { setExportMenuOpen(false); setSheetFor({ deckId: d.id }) }}>
+                                        <Icon name="file-down" size={15} />{t(lang, 'sheet.open')}
+                                      </button>
                                     </div>
                                   )}
                                 </div>
@@ -5372,6 +5514,11 @@ export default function App() {
                               {d.cards.some((c) => sectionOf(c) === 'main') && (
                                 <button type="button" className="btn small" title={t(lang, 'ds.openTitle')} onClick={() => setStatsDeckId(d.id)}>
                                   <Icon name="chart-column" />{t(lang, 'ds.open')}
+                                </button>
+                              )}
+                              {(deckVersions[d.id]?.length ?? 0) > 1 && (
+                                <button type="button" className="btn small" title={t(lang, 'hist.openTitle')} onClick={() => setHistoryDeckId(d.id)}>
+                                  <Icon name="undo" />{t(lang, 'hist.open')}
                                 </button>
                               )}
                             </div>
@@ -6071,7 +6218,9 @@ export default function App() {
           </div>
         )}
 
-        {tab === 'rules' && <RulesView lang={lang} openLink={openLink} />}
+        {tab === 'rules' && (
+          <RulesView lang={lang} file={rulesFile} failed={rulesFailed} rulings={rulings} target={rulesTarget} onTargetDone={() => setRulesTarget(null)} cards={cards} onOpenCard={openCardLightbox} openLink={openLink} />
+        )}
         {tab === 'backup' && <BackupView lang={lang} skip={isUntracked} />}
 
       </main>
@@ -6123,6 +6272,75 @@ export default function App() {
         </div>
       )}
 
+      {historyDeck && (
+        <DeckHistoryView
+          lang={lang}
+          deck={historyDeck}
+          versions={deckVersions[historyDeck.id] ?? []}
+          byId={byId}
+          games={games.filter((g) => g.deckId === historyDeck.id)}
+          price={(id) => priceBook?.cards[id]}
+          onRestore={(v) => restoreVersion(historyDeck.id, v)}
+          onCopy={(v) => copyVersion(historyDeck, v)}
+          onLabel={(id, label) => setDeckVersions((prev) => ({
+            ...prev,
+            [historyDeck.id]: (prev[historyDeck.id] ?? []).map((v) => {
+              const { label: _old, ...rest } = v
+              return v.id !== id ? v : label.trim() ? { ...rest, label: label.trim() } : rest
+            }),
+          }))}
+          onOpenCard={openCardLightbox}
+          onClose={() => setHistoryDeckId(null)}
+        />
+      )}
+      {packsOpen && (
+        <PackOpeningView
+          lang={lang}
+          cards={cards}
+          byId={byId}
+          sets={sets}
+          collection={collection}
+          prices={priceBook}
+          foilOnly={foilOnlyId}
+          untracked={isUntracked}
+          draft={openingDraft}
+          onDraft={setOpeningDraft}
+          log={openings}
+          onBook={bookOpening}
+          onDelete={(id) => setOpenings((prev) => prev.filter((o) => o.id !== id))}
+          onOpenCard={openCardLightbox}
+          onClose={() => setPacksOpen(false)}
+        />
+      )}
+      {sheetDeck && (
+        <DeckSheetDialog
+          lang={lang}
+          deck={sheetDeck}
+          byId={byId}
+          defaults={{ name: noted.name ?? '', riotId: player ? `${player.name}#${player.tag}` : '', event: sheetFor?.event ?? '', date: sheetFor?.date ?? localDay() }}
+          onName={(name) => setNoted((n) => ({ ...n, name }))}
+          onClose={() => setSheetFor(null)}
+        />
+      )}
+      {yearData && <YearReviewView lang={lang} review={yearData} onOpenCard={openCardLightbox} onClose={() => setReviewYear(null)} />}
+      {spotOpen && (
+        <Spotlight
+          lang={lang}
+          cards={cards}
+          decks={decks}
+          legendOf={deckLegend}
+          sets={setProgress}
+          actions={spotActions().map((a) => ({ ...a, run: () => { leaveDialogs(); a.run() } }))}
+          rules={rulesFile}
+          rulings={rulings}
+          info={(c) => ({ owned: ownedQty(collection[c.id]), foilOnly: isFoilOnly(c), price: priceBook?.cards[c.id], decks: (decksByCard.get(c.id) ?? []).map((u) => u.name) })}
+          onCard={openCardLightbox}
+          onDeck={(id) => { leaveDialogs(); openDeck(id) }}
+          onSet={(id) => { leaveDialogs(); openSet(id) }}
+          onRule={openRule}
+          onClose={() => setSpotOpen(false)}
+        />
+      )}
       {notesOpen && <ReleaseNotes lang={lang} version={appVersion} onClose={() => setNotesOpen(false)} openLink={openLink} />}
 
       {cmExport && (
@@ -6807,6 +7025,7 @@ export default function App() {
               aria-label={t(lang, 'card.enlargeClose')}
             ><Icon name="x" size={18} /></button>
             <div className="card-lightbox-left">
+            <CardTilt key={cardLightbox.id} foil={isFoilOnly(cardLightbox)}>
             <div
               className={`card-lightbox-art${artReady ? '' : ' loading'}${lbThumb ? ' has-thumb' : ''}`}
               style={!artReady && lbThumb ? { backgroundImage: `url("${lbThumb}")` } : undefined}
@@ -6835,6 +7054,7 @@ export default function App() {
                 <div className="card-lightbox-noart">{t(lang, 'card.noArt')}</div>
               )}
             </div>
+            </CardTilt>
             {(() => {
               const e = errataFor(cardLightbox)
               if (!e) return null
@@ -6935,8 +7155,21 @@ export default function App() {
                 // Errata text first: it is the wording the keywords are judged by.
                 const text = errataFor(cardLightbox)?.newText || cardLightbox.rulesText || ''
                 const kws = [...new Set([...detectKeywordsInText(text), ...keywordsForCard(cardLightbox)])]
-                if (!kws.length) return null
+                const official = (
+                  <CardRules
+                    lang={lang}
+                    card={cardLightbox}
+                    cards={cards}
+                    keywords={kws}
+                    rulings={rulings}
+                    rules={rulesFile}
+                    onRule={openRule}
+                    openLink={openLink}
+                  />
+                )
+                if (!kws.length) return official
                 return (
+                  <>
                   <div className="card-keywords">
                     <div className="card-keywords-head">
                       <strong>{t(lang, 'card.keywords')}</strong>
@@ -6950,6 +7183,8 @@ export default function App() {
                       ))}
                     </ul>
                   </div>
+                  {official}
+                  </>
                 )
               })()}
               {priceBook?.cards[cardLightbox.id]?.cmUrl && (

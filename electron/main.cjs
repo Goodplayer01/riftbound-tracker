@@ -2,6 +2,8 @@ const { app, BrowserWindow, shell, ipcMain, Menu, nativeImage, protocol, net, di
 const path = require('path')
 const fs = require('fs')
 const crypto = require('crypto')
+const { fetchRiotNews } = require('./riotNews.cjs')
+const { savePdf } = require('./pdf.cjs')
 
 const isDev = !app.isPackaged
 let mainWindow
@@ -354,6 +356,9 @@ ipcMain.handle('net:elo', async (_e, req) => {
     return { ok: false, error: String(e) }
   }
 })
+
+ipcMain.handle('net:riotNews', (_e, req) => fetchRiotNews(req, app.getVersion()))
+ipcMain.handle('pdf:save', (_e, req) => savePdf(mainWindow, req))
 
 ipcMain.handle('net:fetchJson', async (_e, url) => {
   if (typeof url !== 'string' || !/^https:\/\//i.test(url)) {

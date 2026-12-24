@@ -258,6 +258,10 @@ const de: Record<string, string> = {
   'collection.quickPhCodes': 'OGN-056/298, OGN-56, UNL 131',
   'collection.quickPhList': '2 Traveling Merchant',
 
+  // Open packs (PackOpeningView.tsx)
+  'packs.open': 'Packs öffnen',
+
+
   'catalog.allSets': 'Alle Sets',
   'catalog.allTypes': 'Alle Typen',
   'filter.rarity': 'Seltenheit',
@@ -280,6 +284,10 @@ const de: Record<string, string> = {
   'rules.more': '{n} weitere Treffer, bitte die Suche eingrenzen.',
   'rules.pdf': 'Original-PDF öffnen',
   'rules.context': 'Im Zusammenhang zeigen',
+
+  // Official FAQ answers and rules of a card (CardRules.tsx, RulesView.tsx)
+  'rulings.title': 'Offizielle Rulings',
+
   'backup.title': 'Sicherung',
   'backup.help': 'Alles aus der App in einer Datei: Sammlung mit Sprache, Zustand und Kaufpreis, alle Decks, Wunschliste und Preis-Alarme, Verkauf, Ausgeliehen, Matches und Einstellungen.',
   'backup.desktopOnly': 'Sicherungen gibt es nur in der Desktop-App.',
@@ -334,6 +342,11 @@ const de: Record<string, string> = {
   'nav.collection': 'Sammlung',
   'nav.play': 'Spielen',
   'nav.more': 'Mehr',
+
+  // Quick search, Ctrl+K (Spotlight.tsx)
+  'spot.open': 'Suchen',
+  'spot.keys': 'Strg K',
+
   'tab.games': 'Matches',
   'home.title': 'Übersicht',
   'home.all': 'Alle anzeigen',
@@ -356,6 +369,10 @@ const de: Record<string, string> = {
   'home.lastGames': 'Letzte Matches',
   'home.noGames': 'Noch keine Matches eingetragen.',
   'home.dates': 'Nächste Termine',
+
+  // Year in review (YearReviewView.tsx)
+  'year.open': 'Jahresrückblick {year}',
+
   'games.title': 'Eigenes Protokoll',
   'games.tab': 'Eigenes Protokoll',
   'games.help': 'Winrate je Gegner-Legend und Deck. Die offiziellen Matches kennen keine Legends, deshalb trägst du sie hier selbst ein. Bleibt nur auf deinem PC.',
@@ -385,6 +402,10 @@ const de: Record<string, string> = {
   'official.oldEvent': 'Event vor Riots neuer Plattform',
   'official.rivals': 'Häufigste Gegner',
   'official.noRivals': 'Noch niemand zweimal getroffen.',
+
+  // The next events the user is signed up for (NextEvents.tsx)
+  'myev.title': 'Deine nächsten Events',
+
   'notes.title': 'Release Notes',
   'notes.version': 'Version {v}',
   'notes.current': 'installiert',
@@ -430,6 +451,12 @@ const de: Record<string, string> = {
   'mu.own': 'Deine Matches: {w} Siege, {l} Niederlagen, {d} Unentschieden ({wr})',
   'ds.open': 'Deck Curve',
   'ds.openTitle': 'Energy-Kurve, Might-Kurve und Ziehchancen',
+
+  // Deck history (DeckHistoryView.tsx)
+  'hist.open': 'Verlauf',
+  'hist.openTitle': 'Frühere Listen dieses Decks',
+  'hist.copyName': '{deck} (frühere Liste)',
+
   'ds.title': 'Deck Curve: {deck}',
   'ds.help': 'Main Deck mit {n} Karten, ohne Champion und Sideboard.',
   'ds.energy': 'Energy-Kurve',
@@ -618,6 +645,10 @@ const de: Record<string, string> = {
   'decks.copyList': 'Deckliste kopieren',
   'decks.wallpaper': 'Wallpaper',
   'decks.wallpaperIncomplete': 'Erst wenn das Deck vollständig ist.',
+
+  // Tournament deck list as a PDF (DeckSheetDialog.tsx)
+  'sheet.open': 'Turnier-Deckliste (PDF)',
+
   'decks.exportClose': 'Schließen',
   'decks.new': 'Neues Deck',
   'decks.empty': 'Noch kein Deck.',
@@ -1199,6 +1230,10 @@ const en: Record<string, string> = {
   'collection.quickPhCodes': 'OGN-056/298, OGN-56, UNL 131',
   'collection.quickPhList': '2 Traveling Merchant',
 
+  // Open packs (PackOpeningView.tsx)
+  'packs.open': 'Open packs',
+
+
   'catalog.allSets': 'All sets',
   'catalog.allTypes': 'All types',
   'filter.rarity': 'Rarity',
@@ -1221,6 +1256,10 @@ const en: Record<string, string> = {
   'rules.more': '{n} more hits, please narrow the search.',
   'rules.pdf': 'Open the original PDF',
   'rules.context': 'Show in context',
+
+  // Official FAQ answers and rules of a card (CardRules.tsx, RulesView.tsx)
+  'rulings.title': 'Official rulings',
+
   'backup.title': 'Backup',
   'backup.help': 'Everything in the app in one file: collection with language, condition and purchase price, all decks, wishlist and price alerts, sales, borrowed, matches and settings.',
   'backup.desktopOnly': 'Backups only work in the desktop app.',
@@ -1275,6 +1314,11 @@ const en: Record<string, string> = {
   'nav.collection': 'Collection',
   'nav.play': 'Play',
   'nav.more': 'More',
+
+  // Quick search, Ctrl+K (Spotlight.tsx)
+  'spot.open': 'Search',
+  'spot.keys': 'Ctrl K',
+
   'tab.games': 'Matches',
   'home.title': 'Overview',
   'home.all': 'Show all',
@@ -1297,6 +1341,10 @@ const en: Record<string, string> = {
   'home.lastGames': 'Latest matches',
   'home.noGames': 'No matches logged yet.',
   'home.dates': 'Next dates',
+
+  // Year in review (YearReviewView.tsx)
+  'year.open': 'Year in review {year}',
+
   'games.title': 'Own log',
   'games.tab': 'Own log',
   'games.help': 'Win rate per opposing Legend and deck. The official matches do not know the Legends, so you log them here yourself. Stays on your PC only.',
@@ -1326,6 +1374,10 @@ const en: Record<string, string> = {
   'official.oldEvent': "Event before Riot's new platform",
   'official.rivals': 'Most played opponents',
   'official.noRivals': 'Nobody met twice yet.',
+
+  // The next events the user is signed up for (NextEvents.tsx)
+  'myev.title': 'Your next events',
+
   'notes.title': 'Release Notes',
   'notes.version': 'Version {v}',
   'notes.current': 'installed',
@@ -1371,6 +1423,12 @@ const en: Record<string, string> = {
   'mu.own': 'Your matches: {w} wins, {l} losses, {d} draws ({wr})',
   'ds.open': 'Deck Curve',
   'ds.openTitle': 'Energy curve, Might curve and draw odds',
+
+  // Deck history (DeckHistoryView.tsx)
+  'hist.open': 'History',
+  'hist.openTitle': 'Earlier lists of this deck',
+  'hist.copyName': '{deck} (earlier list)',
+
   'ds.title': 'Deck Curve: {deck}',
   'ds.help': 'Main Deck of {n} cards, without Champion and sideboard.',
   'ds.energy': 'Energy curve',
@@ -1559,6 +1617,10 @@ const en: Record<string, string> = {
   'decks.copyList': 'Copy deck list',
   'decks.wallpaper': 'Wallpaper',
   'decks.wallpaperIncomplete': 'Only once the deck is complete.',
+
+  // Tournament deck list as a PDF (DeckSheetDialog.tsx)
+  'sheet.open': 'Tournament deck list (PDF)',
+
   'decks.exportClose': 'Close',
   'decks.new': 'New deck',
   'decks.empty': 'No decks yet.',

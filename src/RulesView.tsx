@@ -1,8 +1,10 @@
 import { useDeferredValue, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Icon } from './Icon'
 import { t, type Lang } from './i18n'
-import { loadRules, searchRules, searchWords, type Rule, type RulesFile } from './rules'
+import { searchRules, searchWords, type Rule, type RulesFile } from './rules'
+import type { RulesTarget, RulingsFile } from './rulings'
 import { SearchInput } from './SearchInput'
+import type { Card } from './types'
 
 /** Search results shown at most; the full list has no limit. */
 const MAX_HITS = 400
@@ -15,23 +17,23 @@ function marked(text: string, words: string[]): ReactNode {
 }
 
 /** "Da Rules": the official Core and Tournament Rules with search. */
-export function RulesView({ lang, openLink }: { lang: Lang; openLink: (url: string) => void }) {
-  const [file, setFile] = useState<RulesFile | null>(null)
-  const [failed, setFailed] = useState(false)
+export function RulesView({ lang, file, failed, rulings: _rulings, target: _target, onTargetDone: _done, onOpenCard: _open, cards: _cards, openLink }: {
+  lang: Lang
+  /** null while loading */
+  file: RulesFile | null
+  failed: boolean
+  rulings: RulingsFile | null
+  /** where a link from the card detail or the search leads; `onTargetDone` once the page is there */
+  target: RulesTarget | null
+  onTargetDone: () => void
+  cards: Card[]
+  onOpenCard: (c: Card) => void
+  openLink: (url: string) => void
+}) {
   const [docId, setDocId] = useState('core')
   const [query, setQuery] = useState('')
   const [jumpTo, setJumpTo] = useState<string | null>(null)
   const q = useDeferredValue(query)
-
-  useEffect(() => {
-    let alive = true
-    loadRules().then((f) => {
-      if (!alive) return
-      setFile(f)
-      setFailed(!f)
-    })
-    return () => { alive = false }
-  }, [])
 
   const doc = file?.docs.find((d) => d.id === docId) ?? file?.docs[0]
   const words = useMemo(() => searchWords(q), [q])

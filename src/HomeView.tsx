@@ -21,10 +21,10 @@ const MIN_MOVE_EUR = 0.1
 
 export type HomeDeck = { id: string; name: string; legend?: Card; cards: number; complete: boolean; missing: number; missingEur: number | null; record: GameRecord }
 export type HomeSet = { id: string; name: string; total: number; owned: number; pct: number; missingEur: number | null }
-export type HomeTarget = 'value' | 'wish' | 'review' | 'decks' | 'official' | 'log' | 'sets' | 'roadmap' | 'catalog' | 'buy' | 'trade'
+export type HomeTarget = 'value' | 'wish' | 'review' | 'decks' | 'official' | 'log' | 'sets' | 'roadmap' | 'catalog' | 'buy' | 'trade' | 'packs'
 
 /** Start page: what changed since last week and what is open, each block a way into its tab. */
-export function HomeView({ lang, value, points, weighted, collection, byId, alerts, sets, decks, games, official, review, onOpenCard, onOpenDeck, onOpenSet, onGo }: {
+export function HomeView({ lang, value, points, weighted, collection, byId, alerts, sets, decks, games, official, review, banner, events, onOpenCard, onOpenDeck, onOpenSet, onGo }: {
   lang: Lang
   /** collection value today */
   value: number | null
@@ -42,6 +42,10 @@ export function HomeView({ lang, value, points, weighted, collection, byId, aler
   official: ReturnType<typeof allMatches> | null
   /** owned cards whose source is still open */
   review: number
+  /** over the tiles: the year in review around the turn of the year */
+  banner?: ReactNode
+  /** top of the last column: the events the user is signed up for */
+  events?: ReactNode
   onOpenCard: (c: Card) => void
   onOpenDeck: (id: string) => void
   onOpenSet: (id: string) => void
@@ -111,10 +115,12 @@ export function HomeView({ lang, value, points, weighted, collection, byId, aler
       <div className="toolbar">
         <h2 className="section-title grow">{t(lang, 'home.title')}</h2>
         <button type="button" className="btn" onClick={() => onGo('buy')}><Icon name="card-plus" />{t(lang, 'buy.open')}</button>
+        <button type="button" className="btn" onClick={() => onGo('packs')}><Icon name="package" />{t(lang, 'packs.open')}</button>
         <button type="button" className="btn" onClick={() => onGo('trade')}><Icon name="scale" />{t(lang, 'sales.viewTrade')}</button>
         <button type="button" className="btn primary" onClick={() => onGo('log')}><Icon name="trophy" />{t(lang, 'games.log')}</button>
       </div>
 
+      {banner}
       <div className="home-tiles">
         <button type="button" className="deck-stat home-value" onClick={() => onGo('value')} title={t(lang, 'value.open')}>
           {spark && (
@@ -171,6 +177,7 @@ export function HomeView({ lang, value, points, weighted, collection, byId, aler
           )))}
         </div>
         <div>
+          {events}
           {alerts.length > 0 && block(t(lang, 'home.alerts'), 'wish', alerts.slice(0, 5).map(([id, eur]) => {
             const c = byId.get(id)
             return c && (
