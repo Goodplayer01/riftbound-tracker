@@ -94,11 +94,25 @@ export function findLayout(img: Img): Layout | null {
   const portrait = solid.filter((b) => b.w / b.h > 0.6 && b.w / b.h < 0.82).sort((a, b) => b.w * b.h - a.w * a.h)
   if (!portrait.length) return null
 
-  // The Legend is the one tile clearly bigger than the grid cards.
-  const rest = portrait.slice(1)
-  const legend = !rest.length || portrait[0].w * portrait[0].h >= 1.6 * median(rest.map((b) => b.w * b.h)) ? portrait[0] : null
-  const left = legend ? legend.x + legend.w : 0
-  const cards = (legend ? rest : portrait).filter((b) => b.x >= left)
+  const landscape = solid.filter((b) => b.w / b.h > 1.2 && b.w / b.h < 1.65)
+  const L = SHARE_LAYOUT
+
+  // The left column: the Legend is the one tile clearly bigger than the grid cards, the Battlefields are wider than
+  // any of them. Dark art hides parts of a tile or splits it up (OGN-306, UNL-230), so all of them together give the
+  // column, and the first card row gives the Legend's top.
+  const others = portrait.slice(1)
+  const found = !others.length || portrait[0].w * portrait[0].h >= 1.6 * median(others.map((b) => b.w * b.h)) ? portrait[0] : null
+  const wide = landscape.filter((b) => b.w >= 1.25 * median(portrait.map((p) => p.w))).sort((a, b) => a.x - b.x)
+  const first = found ?? wide[0]
+  const column = first ? [first, ...wide.filter((b) => b.x < first.x + first.w)] : []
+  const left = Math.max(0, ...column.map((b) => b.x + b.w))
+  const cards = portrait.filter((b) => b.x >= left)
+  let legend: Rect | null = null
+  if (column.length && cards.length) {
+    const x = Math.min(...column.map((b) => b.x))
+    const w = left - x
+    legend = { x, y: Math.min(...cards.map((b) => b.y)) - (L.labelH * w) / L.leftW, w, h: w / CARD_ASPECT }
+  }
   const mw = cards.length ? median(cards.map((b) => b.w)) : 0
   const mh = cards.length ? median(cards.map((b) => b.h)) : 0
   const good = cards.filter((b) => Math.abs(b.w - mw) <= 0.12 * mw && Math.abs(b.h - mh) <= 0.12 * mh)
@@ -132,15 +146,19 @@ export function findLayout(img: Img): Layout | null {
 
   // Card borders differ from print to print, so sizes come from the layout, not from a single lit face:
   // Legend centre to first column centre is leftW / 2 + 24 + card / 2, and a column step is card + 8.
-  const L = SHARE_LAYOUT
   const rough = legend ? (legend.w * k) / FACE.x / L.leftW : (mw * k) / FACE.x / 110
   const exact = legend && pitch ? ((cols[0] - legend.x - legend.w / 2) * k - (pitch * k) / 2) / (L.leftW / 2 + GRID_GAP - CARD_GAP / 2) : rough
   const scale = Math.abs(exact / rough - 1) < 0.08 ? exact : rough
   const cardW = pitch ? pitch * k - CARD_GAP * scale : (mw * k) / FACE.x
   const cardH = cardW / CARD_ASPECT
   const centred = (cx: number, cy: number, w: number, h: number): Rect => ({ x: cx - w / 2, y: cy - h / 2, w, h })
+  // A row has no holes: a tile too dark to count (placeholder art) sits between two that do.
+  const rowCols = (cy: number) => {
+    const at = cols.flatMap((cx, i) => (filled(cx, cy) ? [i] : []))
+    return at.length ? cols.slice(at[0], at[at.length - 1] + 1) : []
+  }
   const rows = rowYs
-    .map((cy) => cols.filter((cx) => filled(cx, cy)).map((cx) => centred(cx * k - FACE.right * cardW, cy * k, cardW, cardH)))
+    .map((cy) => rowCols(cy).map((cx) => centred(cx * k - FACE.right * cardW, cy * k, cardW, cardH)))
     .filter((r) => r.length)
   if (!rows.length) return null
 
@@ -151,11 +169,14 @@ export function findLayout(img: Img): Layout | null {
   const mid = legend ? (legend.x + legend.w / 2) * k : 0
   const inLeftColumn = (b: Rect) =>
     legend ? b.x + b.w / 2 > legend.x && b.x + b.w / 2 < left && b.y > legend.y + legend.h : b.x + b.w < cols[0] - mw / 2
-  const battlefields = solid
-    .filter((b) => b.w / b.h > 1.2 && b.w / b.h < 1.65 && inLeftColumn(b))
+  const battlefields = landscape
+    .filter(inLeftColumn)
     .sort((a, b) => a.y - b.y)
     .map((b) => centred(legend ? mid : (b.x + b.w / 2) * k, (b.y + b.h / 2) * k, L.leftW * scale, L.leftW * CARD_ASPECT * scale))
-  const legendTile = legend ? centred(mid, (legend.y + legend.h / 2) * k, L.leftW * scale, (L.leftW / CARD_ASPECT) * scale) : null
+  // Its height from the first card row, not from its own lit part: many Legends are dark at the bottom.
+  const legendH = (L.leftW / CARD_ASPECT) * scale
+  const legendY = rows[0][0].y - L.labelH * scale + legendH / 2
+  const legendTile = legend ? centred(mid, legendY, L.leftW * scale, legendH) : null
   return { legend: legendTile, battlefields, rows, sideRow, scale }
 }
 

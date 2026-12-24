@@ -159,13 +159,13 @@ export function migrateDeck(d: Deck, byId: Map<string, Card>): Deck {
 
 export function printScore(c: Card): number {
   let s = 0
-  const id = c.id.toLowerCase()
   const code = c.code.toLowerCase()
   const set = c.set.toLowerCase()
   // Imports should resolve to the ordinary numbered print, not promos or
   // special-set rows that happen to share the same display name.
   if (set.endsWith('-nn')) s -= 30
-  if (/(?:-p|-top8|-champion)$/.test(id) || /(?:-p|-top8|-champion)$/.test(code)) s -= 30
+  // A code with a third part is a promo: OGN-001-P, OGN-246-RELEASE, SFD-051-TOP8.
+  if (code.split('-').length > 2) s -= 30
   if (c.signed) s -= 20
   if (c.overnumbered) s -= 10
   if (c.altArt) s -= 5
