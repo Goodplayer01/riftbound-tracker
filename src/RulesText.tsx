@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { Fragment, type ReactNode } from 'react'
 import type { Card } from './types'
 
 /** Resolve public/ assets against the page URL (Electron loadFile + asar).
@@ -29,6 +29,10 @@ function ruleSymbol(token: string, key: number): ReactNode {
   if (token === 'T') {
     return <img key={key} className="rb-sym" src={publicAsset('symbols/exhaust.svg')} alt="" title="Exhaust" />
   }
+  // Riot's texts write [C] for this, which is the Chaos rune here (see appSymbols in rulings.ts).
+  if (token === 'Power') {
+    return <img key={key} className="rb-sym rb-rune" src={publicAsset('symbols/power.svg')} alt="" title="Domain of the card" />
+  }
   const rune = RUNE_ICON[token]
   if (rune) {
     const label = token === 'C' ? 'Chaos' : token
@@ -47,20 +51,18 @@ export function powerText(c: Card) {
   return runes.length === 1 ? runes[0].repeat(c.power) : `${c.power}× ${runes.join('/') || '[A]'}`
 }
 
-/** Rules text with its bracket shorthand drawn as the printed symbols. */
-export function RulesText({ text }: { text: string }) {
+/** Rules text with its bracket shorthand drawn as the printed symbols. `words` draws the text between them. */
+export function RulesText({ text, words = (s) => s }: { text: string; words?: (text: string) => ReactNode }) {
   const parts: ReactNode[] = []
   const re = /\[([^\]]+)\]/g
   let last = 0
-  let n = 0
   for (const m of text.matchAll(re)) {
-    const i = m.index ?? 0
-    if (i > last) parts.push(text.slice(last, i))
-    const sym = ruleSymbol(m[1], n)
-    n += 1
-    parts.push(sym ?? m[0])
-    last = i + m[0].length
+    const sym = ruleSymbol(m[1], m.index)
+    if (!sym) continue
+    if (m.index > last) parts.push(<Fragment key={`t${last}`}>{words(text.slice(last, m.index))}</Fragment>)
+    parts.push(sym)
+    last = m.index + m[0].length
   }
-  if (last < text.length) parts.push(text.slice(last))
+  if (last < text.length) parts.push(<Fragment key={`t${last}`}>{words(text.slice(last))}</Fragment>)
   return <>{parts}</>
 }
