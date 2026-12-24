@@ -110,6 +110,7 @@ import { loadRules, type RulesFile } from './rules'
 import { loadRulings, type RulesTarget, type RulingsFile } from './rulings'
 import { CardRules } from './CardRules'
 import { CardTilt } from './CardTilt'
+import { SantaHat } from './SantaHat'
 import { Spotlight } from './Spotlight'
 import type { SpotAction } from './quickSearch'
 import { recordVersions, type DeckVersion, type DeckVersions } from './deckHistory'
@@ -4305,6 +4306,7 @@ export default function App() {
       <aside className="sidebar">
         <div className="brand titlebar">
           <img className="brand-dante" src={publicAsset('dante.png')} alt="Dante" />
+          <SantaHat />
           <div className="brand-text">
             <div className="brand-title">Deakrix</div>
             <div className="brand-sub">Riftbound Tracker</div>
