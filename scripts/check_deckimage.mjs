@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { deckReadText, findLayout, tileCounts } from '../src/deckFromImage.ts'
-import { parseDeckImport } from '../src/deckHelpers.ts'
+import { parseDeckImport, printScore } from '../src/deckHelpers.ts'
 
 function assert(cond, msg) {
   if (!cond) throw new Error(msg)
@@ -25,7 +25,8 @@ tile(28, 104, 210, 293)
 tile(28, 500, 210, 150)
 const rowY = [128, 128 + cardH + 8, 128 + 2 * cardH + 8 + 48]
 const perRow = [6, 4, 3]
-rowY.forEach((y, r) => { for (let c = 0; c < perRow[r]; c++) tile(262 + c * 108, y, 100, cardH) })
+// The third card of the second row stays black, like placeholder art: it must still count as a tile.
+rowY.forEach((y, r) => { for (let c = 0; c < perRow[r]; c++) if (r !== 1 || c !== 2) tile(262 + c * 108, y, 100, cardH) })
 
 const layout = findLayout({ width: W, height: H, data })
 assert(layout, 'layout found')
@@ -37,6 +38,13 @@ const near = (a, b) => Math.abs(a - b) <= 2 * S
 const t0 = layout.rows[0][0]
 assert(near(t0.x, 262 * S) && near(t0.y, 128 * S) && near(t0.w, 100 * S) && near(t0.h, cardH * S), `first tile: ${JSON.stringify(t0)}`)
 assert(near(layout.legend.x, 28 * S) && near(layout.legend.w, 210 * S), `legend: ${JSON.stringify(layout.legend)}`)
+
+// A nearly black Legend: its place comes from the Battlefield under it and the first card row.
+for (let y = 104 * S; y < 397 * S; y++) for (let x = 28 * S; x < 238 * S; x++) data.set([15, 15, 17, 255], (y * W + x) * 4)
+const dark = findLayout({ width: W, height: H, data })
+assert(dark.legend && near(dark.legend.x, 28 * S) && near(dark.legend.y, 104 * S) && near(dark.legend.h, 293 * S), `dark legend: ${JSON.stringify(dark.legend)}`)
+assert(dark.rows.map((r) => r.length).join() === '6,4,3' && dark.battlefields.length === 1, 'grid beside a dark legend')
+
 assert(findLayout({ width: 64, height: 64, data: new Uint8ClampedArray(64 * 64 * 4) }) === null, 'no deck in an empty picture')
 
 // Counts and text with real cards.
@@ -50,6 +58,11 @@ assert(tileCounts([T('ogn-001-298'), T('ogn-043-298', 3)]).join() === '1,3', 'pl
 assert(tileCounts([T('unl-028-219', 0, 0.2), T('unl-028a-219', 3, 0.9)]).join() === '1,2', 'frame of two prints, second one twice')
 assert(tileCounts([T('unl-028-219', 0, 0.9), T('unl-028a-219', 3, 0.2)]).join() === '2,1', 'frame of two prints, first one twice')
 assert(tileCounts([T('unl-028-219'), T('unl-028a-219')]).join() === '1,1', 'frame without badge')
+
+// Promos with the ordinary card's picture never win over it, whatever their suffix.
+for (const [base, promo] of [['ogn-246-298', 'ogn-246-release'], ['ogn-197-298', 'ogn-197-demo'], ['rad-110', 'rad-110-skirmish']]) {
+  assert(printScore(byId.get(base)) > printScore(byId.get(promo)), `${base} before ${promo}`)
+}
 
 const text = deckReadText({
   legend: byId.get('unl-193-219'),

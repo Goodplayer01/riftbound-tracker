@@ -6,6 +6,18 @@ export const RELEASES_URL = 'https://github.com/Goodplayer01/riftbound-tracker/r
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '2.3.4',
+    date: '2026-12-24',
+    de: [
+      'Deck aus einem Bild einlesen: klappt jetzt auch mit Legends, deren Bild sehr dunkel ist, zum Beispiel Darius oder die Overnumbered Leona. Vorher kam das Deck ohne Legend, Runes und Battlefields an',
+      'Beim Einlesen werden normale Karten nicht mehr als Promo mit demselben Bild erkannt (Release, Top 8, Skirmish und andere)',
+    ],
+    en: [
+      'Reading a deck from an image now also works with Legends whose art is very dark, for example Darius or the overnumbered Leona. Before, the deck came in without its Legend, runes and Battlefields',
+      'Reading an image no longer takes ordinary cards for a promo with the same picture (release, top 8, skirmish and others)',
+    ],
+  },
+  {
     version: '2.3.3',
     date: '2026-12-23',
     de: [
