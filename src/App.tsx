@@ -116,8 +116,8 @@ import { recordVersions, type DeckVersion, type DeckVersions } from './deckHisto
 import { DeckHistoryView } from './DeckHistoryView'
 import type { Opening, OpeningDraft } from './packOpening'
 import { PackOpeningView } from './PackOpeningView'
-import { loadMyEvents, type MyEventsFile, type MyEventsState } from './myEvents'
-import { NextEvents } from './NextEvents'
+import { PlaceNotFound, loadMyEvents, riotKey, type MyEventsFile, type MyEventsState } from './myEvents'
+import { NextEvents, OwnRecord } from './NextEvents'
 import { DeckSheetDialog } from './DeckSheetDialog'
 import { reviewYearOf, yearReview } from './yearReview'
 import { YearBanner, YearReviewView } from './YearReviewView'
@@ -1056,6 +1056,8 @@ export default function App() {
   const [myEvents, setMyEvents] = useState<MyEventsFile | null>(loadMyEventsFile)
   const [myEventsState, setMyEventsState] = useState<MyEventsState>('idle')
   const myEventsSeq = useRef(0)
+  /** When the last search for them began, 0 when nothing holds back the next one. */
+  const myEventsTried = useRef(0)
   /** Tournament deck list: for which deck, and the event it is for. */
   const [sheetFor, setSheetFor] = useState<{ deckId: string; event?: string; date?: string } | null>(null)
   const [reviewYear, setReviewYear] = useState<number | null>(null)
@@ -1537,31 +1539,42 @@ export default function App() {
     saveOfficialFile(file)
     void refreshOfficial(next, file)
   }
-  /** The events the user is signed up for around the home location. */
-  async function refreshMyEvents() {
+  /** The events the user is signed up for around the home location; `all` reads every player list again. */
+  async function refreshMyEvents(all: boolean) {
     if (!player || !storeHome) return
     const seq = ++myEventsSeq.current
+    myEventsTried.current = Date.now()
     setMyEventsState('busy')
     try {
-      const file = await loadMyEvents({ id: official?.player ?? null, ...player }, storeHome, myEvents)
+      const file = await loadMyEvents({ id: official?.player ?? null, ...player }, storeHome, myEvents, all, (soFar) => {
+        if (seq !== myEventsSeq.current) return false
+        if (soFar) setMyEvents(soFar)
+      })
       if (seq !== myEventsSeq.current) return
       setMyEvents(file)
-      saveMyEventsFile(file)
       setMyEventsState('idle')
-    } catch {
-      if (seq === myEventsSeq.current) setMyEventsState('error')
+    } catch (e) {
+      if (seq === myEventsSeq.current) setMyEventsState(e instanceof PlaceNotFound ? 'noplace' : 'error')
     }
   }
-  // On the Overview, again after two hours or for another player or place. The short delay lets the search for past
-  // matches start first: while that one runs (minutes, the first time) this one waits.
+  useEffect(() => { saveMyEventsFile(myEvents) }, [myEvents])
+  // Another player or place: the search for the old one stops, and the new one need not wait.
   useEffect(() => {
-    if (tab !== 'home' || !player || !storeHome || officialState === 'busy') return
-    const same = myEvents?.who === `${player.name}#${player.tag}`.toLowerCase() && myEvents.home === storeHome
-    if (same && Date.now() - myEvents.at < 2 * 3600000) return
-    const timer = window.setTimeout(() => void refreshMyEvents(), 1500)
+    myEventsSeq.current++
+    myEventsTried.current = 0
+    setMyEventsState('idle')
+  }, [player, storeHome])
+  // On the Overview, again after two hours or for another player or place, and 15 minutes after a search that failed.
+  // A running one goes on while the user is in other tabs. The short delay lets the search for past matches start
+  // first: while that one runs (minutes, the first time) this one waits.
+  useEffect(() => {
+    if (tab !== 'home' || !player || !storeHome || officialState === 'busy' || myEventsState === 'busy') return
+    const fresh = myEvents?.who === riotKey(player) && myEvents.home === storeHome && Date.now() - myEvents.at < 2 * 3600000
+    if (fresh || Date.now() - myEventsTried.current < 15 * 60000) return
+    const timer = window.setTimeout(() => void refreshMyEvents(false), 1500)
     return () => window.clearTimeout(timer)
     // eslint-disable-next-line react-hooks/exhaustive-deps -- myEvents is the result, not a reason to search again
-  }, [tab, player, storeHome, officialState])
+  }, [tab, player, storeHome, officialState, myEventsState])
   /** The user's record against everybody met at official events, by lower case player name. */
   const rivals = useMemo(() => new Map(recordsBy(officialMatches ?? [], (m) => m.opp.toLowerCase()).map((r) => [r.key, r])), [officialMatches])
 
@@ -4479,16 +4492,19 @@ export default function App() {
             events={
               <NextEvents
                 lang={lang}
+                player={player}
+                home={storeHome}
                 file={myEvents}
                 state={myEventsState}
-                needs={!player ? 'player' : !storeHome ? 'home' : null}
                 against={(name) => rivals.get(name.toLowerCase())}
                 onSetup={(what) => { if (what === 'player') goFromHome('official'); else { switchTab('stores'); setStoreView('stores') } }}
-                onRefresh={() => void refreshMyEvents()}
-                onSheet={(ev) => {
+                onRefresh={() => void refreshMyEvents(true)}
+                onFresh={(ev) => setMyEvents((f) => f && { ...f, items: f.items.map((x) => (x.id === ev.id ? ev : x)) })}
+                onSheet={decks.length === 0 ? undefined : (ev) => {
                   const deck = decks.find((d) => d.id === activeDeckId && isDeckComplete(d.cards)) ?? decks.find((d) => isDeckComplete(d.cards)) ?? decks[0]
-                  if (deck) setSheetFor({ deckId: deck.id, event: ev.name, date: localDay(new Date(ev.startsAt)) })
+                  setSheetFor({ deckId: deck.id, event: ev.name, date: localDay(new Date(ev.startsAt)) })
                 }}
+                onFile={download}
                 openLink={openLink}
               />
             }
@@ -6146,6 +6162,7 @@ export default function App() {
                                           <span className="event-player-name">{p.name}</span>
                                           {p.tag && <span className="event-player-tag">#{p.tag}</span>}
                                           {p.checkedIn && <span className="event-player-in" title={t(lang, 'stores.checkedInHint')}><Icon name="check" size={12} /></span>}
+                                          <OwnRecord lang={lang} name={p.name} record={rivals.get(p.name.toLowerCase())} />
                                           {p.id && eloByPlayer[p.id] && (() => {
                                             const e = eloByPlayer[p.id!]!
                                             const record = `${e.wins}-${e.losses}-${e.draws}`
