@@ -1986,7 +1986,6 @@ export default function App() {
 
   /** What the quick search can do besides finding things. */
   function spotActions(): SpotAction[] {
-    const year = reviewYearOf(localDay()) ?? Number(localDay().slice(0, 4))
     return [
       ...SIDEBAR.flatMap(([id, key, icon]) => (key === undefined ? [] : [{ id: `tab-${id}`, label: t(lang, key), icon, run: () => switchTab(id) }])),
       { id: 'buy', label: t(lang, 'buy.open'), icon: 'card-plus', words: 'einkauf kaufen kauf purchase buy order', run: () => openBuyAsk([]) },
@@ -1998,7 +1997,7 @@ export default function App() {
       { id: 'value', label: t(lang, 'value.open'), icon: 'trending-up', words: 'wert verlauf value history preis price', run: openValue },
       { id: 'review', label: t(lang, 'sales.viewReview'), icon: 'tag', words: 'herkunft quelle source', run: () => goFromHome('review') },
       { id: 'dates', label: t(lang, 'home.dates'), icon: 'calendar', words: 'termine release dates roadmap', run: () => goFromHome('roadmap') },
-      { id: 'year', label: t(lang, 'year.open', { year }), icon: 'sparkle', words: 'rückblick wrapped year review statistik', run: () => setReviewYear(year) },
+      ...(yearData ? [{ id: 'year', label: t(lang, 'year.open', { year: yearData.year }), icon: 'sparkle' as const, words: 'rückblick wrapped year review statistik', run: () => setReviewYear(yearData.year) }] : []),
       { id: 'notes', label: t(lang, 'notes.title'), icon: 'file-down', words: 'neu neuigkeiten changelog version update', run: () => setNotesOpen(true) },
       { id: 'lang', label: t(lang, lang === 'de' ? 'lang.en' : 'lang.de'), icon: 'globe', words: 'sprache language deutsch englisch english german', run: () => setAppLang(lang === 'de' ? 'en' : 'de') },
     ]
@@ -4056,11 +4055,17 @@ export default function App() {
   const trackedCards = useMemo(() => cards.filter((c) => !isPlainRune(c)), [cards])
   const historyDeck = historyDeckId ? decks.find((d) => d.id === historyDeckId) : undefined
   const sheetDeck = sheetFor ? decks.find((d) => d.id === sheetFor.deckId) : undefined
-  const yearData = useMemo(() => (reviewYear == null ? null : yearReview({
-    year: reviewYear, byId, collection, copies, prices: priceBook, points: pricePoints, weighted: weightedCollection,
-    decks, games, events: player ? official?.events ?? [] : [], soldLog, openings, foilOnly: foilOnlyId,
+  // The year in review: the open one, else the one the Overview's banner or the quick search would offer. Null when
+  // there is too little to tell, then neither of them does.
+  const today = localDay()
+  const yearDue = reviewYearOf(today)
+  const yearBanner = tab === 'home' && yearDue != null && noted.year !== yearDue
+  const yearAsked = reviewYear ?? (yearBanner || spotOpen ? yearDue ?? Number(today.slice(0, 4)) : null)
+  const yearData = useMemo(() => (yearAsked == null ? null : yearReview({
+    year: yearAsked, today, byId, collection, copies, prices: priceBook, points: pricePoints,
+    decks, games, events: player ? official?.events ?? [] : [], soldLog, foilOnly: foilOnlyId,
   // eslint-disable-next-line react-hooks/exhaustive-deps -- foilOnlyId only reads byId
-  })), [reviewYear, byId, collection, copies, priceBook, pricePoints, weightedCollection, decks, games, player, official, soldLog, openings])
+  })), [yearAsked, today, byId, collection, copies, priceBook, pricePoints, decks, games, player, official, soldLog])
   const matchupDeck = matchupDeckId ? decks.find((d) => d.id === matchupDeckId) : undefined
   const matchupLegendId = matchupDeck?.cards.find((c) => sectionOf(c) === 'legend')?.id
   const matchupLegend = matchupLegendId ? byId.get(matchupLegendId) : undefined
@@ -4470,12 +4475,9 @@ export default function App() {
             games={games}
             official={officialMatches}
             review={reviewStack.length}
-            banner={(() => {
-              const year = reviewYearOf(localDay())
-              return year && noted.year !== year && (
-                <YearBanner lang={lang} year={year} onOpen={() => setReviewYear(year)} onDismiss={() => setNoted((n) => ({ ...n, year }))} />
-              )
-            })()}
+            banner={yearBanner && yearData && (
+              <YearBanner lang={lang} review={yearData} onOpen={() => setReviewYear(yearDue)} onDismiss={() => setNoted((n) => ({ ...n, year: yearDue }))} />
+            )}
             events={
               <NextEvents
                 lang={lang}
@@ -6322,7 +6324,7 @@ export default function App() {
           onClose={() => setSheetFor(null)}
         />
       )}
-      {yearData && <YearReviewView lang={lang} review={yearData} onOpenCard={openCardLightbox} onClose={() => setReviewYear(null)} />}
+      {reviewYear != null && yearData && <YearReviewView lang={lang} review={yearData} onOpenCard={openCardLightbox} onClose={() => setReviewYear(null)} />}
       {spotOpen && (
         <Spotlight
           lang={lang}
