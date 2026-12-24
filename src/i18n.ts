@@ -258,10 +258,6 @@ const de: Record<string, string> = {
   'collection.quickPhCodes': 'OGN-056/298, OGN-56, UNL 131',
   'collection.quickPhList': '2 Traveling Merchant',
 
-  // Open packs (PackOpeningView.tsx)
-  'packs.open': 'Packs öffnen',
-
-
   'catalog.allSets': 'Alle Sets',
   'catalog.allTypes': 'Alle Typen',
   'filter.rarity': 'Seltenheit',
@@ -1229,10 +1225,6 @@ const en: Record<string, string> = {
   'collection.quickList': 'Deck list',
   'collection.quickPhCodes': 'OGN-056/298, OGN-56, UNL 131',
   'collection.quickPhList': '2 Traveling Merchant',
-
-  // Open packs (PackOpeningView.tsx)
-  'packs.open': 'Open packs',
-
 
   'catalog.allSets': 'All sets',
   'catalog.allTypes': 'All types',

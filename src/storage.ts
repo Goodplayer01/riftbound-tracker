@@ -4,7 +4,6 @@ import { cleanGames, type GameEntry } from './games.ts'
 import { cleanOfficial, oldEvents, type OfficialFile, type OfficialPlayer } from './official.ts'
 import { cleanDeckVersions, type DeckVersions } from './deckHistory.ts'
 import { cleanMyEvents, type MyEventsFile } from './myEvents.ts'
-import { cleanOpeningDraft, cleanOpenings, type Opening, type OpeningDraft } from './packOpening.ts'
 import { cleanRulings, type RulingsFile } from './rulings.ts'
 import type { DeckGift } from './deckHelpers'
 import type { BorrowedGroup, Deck, Owned } from './types'
@@ -171,26 +170,6 @@ export function loadDeckVersions(): DeckVersions {
 
 export function saveDeckVersions(v: DeckVersions) {
   writeExtra(DECK_VERSIONS_KEY, v)
-}
-
-/** Opened boosters and displays (`src/packOpening.ts`) and the one being typed in, in the "collection" backup group. */
-const OPENINGS_KEY = 'rb.openings.v1'
-const OPENING_DRAFT_KEY = 'rb.openingDraft.v1'
-
-export function loadOpenings(): Opening[] {
-  return cleanOpenings(readJson(OPENINGS_KEY, []))
-}
-
-export function saveOpenings(o: Opening[]) {
-  writeExtra(OPENINGS_KEY, o)
-}
-
-export function loadOpeningDraft(): OpeningDraft | null {
-  return cleanOpeningDraft(readJson<object>(OPENING_DRAFT_KEY, {}))
-}
-
-export function saveOpeningDraft(d: OpeningDraft | null) {
-  writeExtra(OPENING_DRAFT_KEY, d)
 }
 
 /** Events the user is signed up for (`src/myEvents.ts`): a cache under `rb.official.`, so no backup holds it. */

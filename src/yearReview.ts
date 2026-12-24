@@ -2,7 +2,6 @@
 import type { CopyBook } from './copies'
 import type { GameEntry } from './games'
 import type { OfficialEvent } from './official'
-import type { Opening } from './packOpening'
 import type { PricePoint } from './priceHistory'
 import type { SoldEntry } from './soldLog'
 import type { Collection } from './storage'
@@ -22,7 +21,6 @@ export type YearInput = {
   games: GameEntry[]
   events: OfficialEvent[]
   soldLog: SoldEntry[]
-  openings: Opening[]
   foilOnly: (id: string) => boolean
 }
 

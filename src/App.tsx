@@ -1,7 +1,7 @@
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState, type CSSProperties, type DragEvent as ReactDragEvent, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type ReactNode, type RefObject } from 'react'
 import { fetchRemotePrices, loadBundledPrices, loadCachedPrices, newerPriceBook } from './prices'
 import type { BorrowedCard, BorrowedGroup, Card, Catalog, Deck, DeckSection, Owned, PriceBook, PriceEntry, SidePlan } from './types'
-import { backupOnce, loadAlertsSeen, loadBorrowed, loadCollection, loadCopies, loadDeckGifts, loadDecks, loadDeckVersions, loadGames, loadMyEventsFile, loadNoted, loadOfficialFile, loadOldEvents, loadOpeningDraft, loadOpenings, loadPlayer, loadRulingsFile, oldPlayerName, loadSaleAsks, loadSales, loadSoldLog, loadWish, loadWishTargets, saveAlertsSeen, saveBorrowed, saveCollection, saveCopies, saveDeckGifts, saveDecks, saveDeckVersions, saveGames, saveMyEventsFile, saveNoted, saveOfficialFile, saveOpeningDraft, saveOpenings, savePlayer, saveRulingsFile, saveSaleAsks, saveSales, saveSoldLog, saveWish, saveWishTargets, type Collection } from './storage'
+import { backupOnce, loadAlertsSeen, loadBorrowed, loadCollection, loadCopies, loadDeckGifts, loadDecks, loadDeckVersions, loadGames, loadMyEventsFile, loadNoted, loadOfficialFile, loadOldEvents, loadPlayer, loadRulingsFile, oldPlayerName, loadSaleAsks, loadSales, loadSoldLog, loadWish, loadWishTargets, saveAlertsSeen, saveBorrowed, saveCollection, saveCopies, saveDeckGifts, saveDecks, saveDeckVersions, saveGames, saveMyEventsFile, saveNoted, saveOfficialFile, savePlayer, saveRulingsFile, saveSaleAsks, saveSales, saveSoldLog, saveWish, saveWishTargets, type Collection } from './storage'
 import { ownedQty, saleSplit } from './collection'
 import { fmtEur, loadLang, saveLang, t, type Lang } from './i18n'
 import { autoBackup, BackupView, importJustDone } from './BackupView'
@@ -114,8 +114,6 @@ import { Spotlight } from './Spotlight'
 import type { SpotAction } from './quickSearch'
 import { recordVersions, type DeckVersion, type DeckVersions } from './deckHistory'
 import { DeckHistoryView } from './DeckHistoryView'
-import type { Opening, OpeningDraft } from './packOpening'
-import { PackOpeningView } from './PackOpeningView'
 import { loadMyEvents, type MyEventsFile, type MyEventsState } from './myEvents'
 import { NextEvents } from './NextEvents'
 import { DeckSheetDialog } from './DeckSheetDialog'
@@ -124,7 +122,7 @@ import { YearBanner, YearReviewView } from './YearReviewView'
 import { sellText, stockCsv, wantsText, type CmLine } from './cardmarket'
 import { historyPoints, loadPriceHistory, type PriceHistoryFile } from './priceHistory'
 import { ValueHistory, type InvestRow } from './ValueHistory'
-import { CONDITION_FACTOR, addSourced, cardEur, cardInvest, copyGroups, fitCopyBook, lotCost, lotSource, PACK_KINDS, soldGroups, unitEur, unsourcedCopies, type CopyBook, type CopyLot, type PackSource } from './copies'
+import { CONDITION_FACTOR, cardEur, cardInvest, copyGroups, fitCopyBook, lotCost, lotSource, PACK_KINDS, soldGroups, unitEur, unsourcedCopies, type CopyBook, type CopyLot, type PackSource } from './copies'
 import { purchaseCosts, purchaseLots, type BuyLine } from './purchase'
 import { CM_FEE_PCT, defaultPicks, entryProfit, feeFor, groupKey, localDay, postageKey, saleEntries, soldTotals, takeCopies, type Postage, type SaleItem, type SoldEntry } from './soldLog'
 import { CopyEditor, MoneyInput, fmtSignedEur } from './CopyEditor'
@@ -1048,10 +1046,6 @@ export default function App() {
   /** Every deck's earlier lists; the deck whose history is open. */
   const [deckVersions, setDeckVersions] = useState<DeckVersions>(loadDeckVersions)
   const [historyDeckId, setHistoryDeckId] = useState<string | null>(null)
-  /** "Open packs": the window, the opening being typed in and the finished ones. */
-  const [packsOpen, setPacksOpen] = useState(false)
-  const [openingDraft, setOpeningDraft] = useState<OpeningDraft | null>(loadOpeningDraft)
-  const [openings, setOpenings] = useState<Opening[]>(loadOpenings)
   /** Events the user is signed up for. */
   const [myEvents, setMyEvents] = useState<MyEventsFile | null>(loadMyEventsFile)
   const [myEventsState, setMyEventsState] = useState<MyEventsState>('idle')
@@ -1484,8 +1478,6 @@ export default function App() {
   useEffect(() => saveSoldLog(soldLog), [soldLog])
   useEffect(() => saveGames(games), [games])
   useEffect(() => saveDeckVersions(deckVersions), [deckVersions])
-  useEffect(() => saveOpenings(openings), [openings])
-  useEffect(() => saveOpeningDraft(openingDraft), [openingDraft])
   useEffect(() => saveNoted(noted), [noted])
   // Every change of a deck lands in its history. Only once the catalogue is in, because loading it tidies the decks.
   useEffect(() => { if (catalog) setDeckVersions((prev) => recordVersions(prev, decks)) }, [decks, catalog])
@@ -1969,7 +1961,6 @@ export default function App() {
     setHandDeckId(null)
     setHistoryDeckId(null)
     setSheetFor(null)
-    setPacksOpen(false)
     setReviewYear(null)
     setNotesOpen(false)
     setSharePreview(null)
@@ -1990,7 +1981,6 @@ export default function App() {
     return [
       ...SIDEBAR.flatMap(([id, key, icon]) => (key === undefined ? [] : [{ id: `tab-${id}`, label: t(lang, key), icon, run: () => switchTab(id) }])),
       { id: 'buy', label: t(lang, 'buy.open'), icon: 'card-plus', words: 'einkauf kaufen kauf purchase buy order', run: () => openBuyAsk([]) },
-      { id: 'packs', label: t(lang, 'packs.open'), icon: 'package', words: 'booster display pack gezogen pulled opening', run: () => setPacksOpen(true) },
       { id: 'trade', label: t(lang, 'sales.viewTrade'), icon: 'scale', words: 'tausch tauschen trade', run: () => goFromHome('trade') },
       { id: 'log', label: t(lang, 'games.log'), icon: 'match-log', words: 'match spiel eintragen log game', run: () => goFromHome('log') },
       { id: 'deck', label: t(lang, 'decks.new'), icon: 'plus', words: 'neues deck bauen new build', run: () => { switchTab('decks'); newDeck() } },
@@ -2010,7 +2000,6 @@ export default function App() {
     else if (to === 'wish') openWish()
     else if (to === 'sets') openSet(null)
     else if (to === 'buy') openBuyAsk([])
-    else if (to === 'packs') setPacksOpen(true)
     else if (to === 'review' || to === 'trade') { switchTab('sales'); setSalesView(to) }
     else if (to === 'roadmap') { switchTab('stores'); setStoreView('roadmap') }
     else if (to === 'log') { switchTab('games'); setGamesView('own') }
@@ -2493,21 +2482,6 @@ export default function App() {
   function openBuyAsk(ids: string[]) {
     setBuyQ('')
     setBuyAsk({ lines: ids.map((id) => ({ id, n: 1, foil: foilOnlyId(id), price: null })), from: '', at: localDay(), ship: null })
-  }
-
-  /** Books an opening: its cards join the collection as pulled copies that carry their share of the price. */
-  function bookOpening(o: Opening) {
-    const next = { ...rawCollection }
-    const nextCopies = { ...copies }
-    for (const p of o.pulls) {
-      const own = next[p.id] || { qty: 0, foil: 0 }
-      next[p.id] = p.foil ? { ...own, foil: (own.foil || 0) + p.n } : { ...own, qty: (own.qty || 0) + p.n }
-      nextCopies[p.id] = addSourced(nextCopies[p.id] || [], { id: crypto.randomUUID(), foil: p.foil, n: p.n, source: 'pulled', pack: { kind: o.kind, eur: o.eur } })
-    }
-    setCollection(next)
-    setCopies(nextCopies)
-    setOpenings((prev) => [o, ...prev])
-    setOpeningDraft(null)
   }
 
   /** Books a trade: given cards leave (logged for what came back), the new ones join at their trade value. */
@@ -4058,9 +4032,9 @@ export default function App() {
   const sheetDeck = sheetFor ? decks.find((d) => d.id === sheetFor.deckId) : undefined
   const yearData = useMemo(() => (reviewYear == null ? null : yearReview({
     year: reviewYear, byId, collection, copies, prices: priceBook, points: pricePoints, weighted: weightedCollection,
-    decks, games, events: player ? official?.events ?? [] : [], soldLog, openings, foilOnly: foilOnlyId,
+    decks, games, events: player ? official?.events ?? [] : [], soldLog, foilOnly: foilOnlyId,
   // eslint-disable-next-line react-hooks/exhaustive-deps -- foilOnlyId only reads byId
-  })), [reviewYear, byId, collection, copies, priceBook, pricePoints, weightedCollection, decks, games, player, official, soldLog, openings])
+  })), [reviewYear, byId, collection, copies, priceBook, pricePoints, weightedCollection, decks, games, player, official, soldLog])
   const matchupDeck = matchupDeckId ? decks.find((d) => d.id === matchupDeckId) : undefined
   const matchupLegendId = matchupDeck?.cards.find((c) => sectionOf(c) === 'legend')?.id
   const matchupLegend = matchupLegendId ? byId.get(matchupLegendId) : undefined
@@ -4536,9 +4510,6 @@ export default function App() {
                 }}
               >
                 <Icon name="eye-off" />{t(lang, 'collection.hideNexusNight')}
-              </button>
-              <button type="button" className="btn" onClick={() => setPacksOpen(true)}>
-                <Icon name="package" />{t(lang, 'packs.open')}
               </button>
               <button type="button" className="btn" onClick={() => setQuickOpen((v) => !v)}>
                 <Icon name="zap" />{t(lang, 'collection.quickImport')}
@@ -6291,25 +6262,6 @@ export default function App() {
           }))}
           onOpenCard={openCardLightbox}
           onClose={() => setHistoryDeckId(null)}
-        />
-      )}
-      {packsOpen && (
-        <PackOpeningView
-          lang={lang}
-          cards={cards}
-          byId={byId}
-          sets={sets}
-          collection={collection}
-          prices={priceBook}
-          foilOnly={foilOnlyId}
-          untracked={isUntracked}
-          draft={openingDraft}
-          onDraft={setOpeningDraft}
-          log={openings}
-          onBook={bookOpening}
-          onDelete={(id) => setOpenings((prev) => prev.filter((o) => o.id !== id))}
-          onOpenCard={openCardLightbox}
-          onClose={() => setPacksOpen(false)}
         />
       )}
       {sheetDeck && (
