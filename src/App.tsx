@@ -134,19 +134,19 @@ type Tab = 'home' | 'games' | 'collection' | 'catalog' | 'sales' | 'decks' | 'bo
 
 /** Sidebar: tabs with their icon, a single entry is a heading. */
 const SIDEBAR = [
-  ['home', 'tab.home', 'house'],
+  ['home', 'tab.home', 'house', 'start startseite home'],
   ['nav.collection'],
-  ['collection', 'tab.collection', 'binder'],
-  ['catalog', 'tab.catalog', 'cards-grid'],
-  ['sales', 'tab.sales', 'card-coin'],
+  ['collection', 'tab.collection', 'binder', 'sammlung collection binder ordner'],
+  ['catalog', 'tab.catalog', 'cards-grid', 'karten cards'],
+  ['sales', 'tab.sales', 'card-coin', 'verkaufen sell warenkorb cart cardmarket gewinn profit'],
   ['nav.play'],
-  ['decks', 'tab.decks', 'deck'],
-  ['games', 'tab.games', 'trophy'],
-  ['borrowed', 'tab.borrowed', 'lend'],
-  ['stores', 'tab.stores', 'calendar'],
+  ['decks', 'tab.decks', 'deck', 'deckbuilder import export matchup'],
+  ['games', 'tab.games', 'trophy', 'spiele games ergebnisse results winrate'],
+  ['borrowed', 'tab.borrowed', 'lend', 'verliehen verleihen ausleihen geliehen lent lend'],
+  ['stores', 'tab.stores', 'calendar', 'läden stores shops turniere tournaments nexus night'],
   ['nav.more'],
-  ['rules', 'tab.rules', 'book-open'],
-  ['backup', 'tab.backup', 'database'],
+  ['rules', 'tab.rules', 'book-open', 'regeln regelwerk rules rulebook faq'],
+  ['backup', 'tab.backup', 'database', 'export import wiederherstellen restore'],
 ] as const
 
 const emptyTrade = (): Trade => ({ give: [], take: [], pay: null, get: null, with: '', at: localDay() })
@@ -431,9 +431,6 @@ const DOMAIN_ICON: Record<(typeof DOMAINS)[number], string> = {
   Order: publicAsset('domains/order.svg'),
   Colorless: publicAsset('domains/colorless.svg'),
 }
-
-/** Official Display / box art under public/sets/{CODE}.png (Riot Merch). */
-const SET_ART_IDS = new Set(['OGN', 'OGS', 'SFD', 'UNL', 'VEN', 'RAD'])
 
 /** Fixed Sammlung binder tile order (no DnD). Unknown sets append after. */
 const BINDER_SET_ORDER = [
@@ -1496,15 +1493,16 @@ export default function App() {
     void loadRulings(rulings).then((f) => { if (f && f !== rulings) { setRulings(f); saveRulingsFile(f) } }).catch(() => {})
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once per start
   }, [catalog])
-  // Ctrl+K opens the quick search, except over a dialog that holds unsaved input.
+  // Ctrl+K opens the quick search, except over a dialog that holds unsaved input. In the capture phase, because some
+  // fields (the deck name) keep their keys to themselves.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey || e.key.toLowerCase() !== 'k') return
       e.preventDefault()
-      setSpotOpen((open) => !open && !soldAsk && !buyAsk && !importMove && !deckConfirm && !clearSec)
+      if (!e.repeat) setSpotOpen((open) => !open && !soldAsk && !buyAsk && !importMove && !deckConfirm && !clearSec)
     }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
+    window.addEventListener('keydown', onKey, true)
+    return () => window.removeEventListener('keydown', onKey, true)
   }, [soldAsk, buyAsk, importMove, deckConfirm, clearSec])
 
   /** Adds new official matches; only the newest request may write its result. */
@@ -1959,6 +1957,12 @@ export default function App() {
     setWishOpen(false)
     setValueOpen(false)
     setBinderView(id)
+    // Unfiltered like after a click on its tile, also when another set was open (quick search).
+    setBinderRarity(null)
+    setQ('')
+    setBinderOwnedOnly(false)
+    setBinderMissing(false)
+    setBinderMissingFoil(false)
   }
 
   /** Closes the windows over the tabs, before a jump to somewhere else. */
@@ -1988,20 +1992,39 @@ export default function App() {
   function spotActions(): SpotAction[] {
     const year = reviewYearOf(localDay()) ?? Number(localDay().slice(0, 4))
     return [
-      ...SIDEBAR.flatMap(([id, key, icon]) => (key === undefined ? [] : [{ id: `tab-${id}`, label: t(lang, key), icon, run: () => switchTab(id) }])),
+      ...SIDEBAR.flatMap(([id, key, icon, words]) => (key === undefined ? [] : [{ id: `tab-${id}`, label: t(lang, key), icon, words: `${t(lang === 'de' ? 'en' : 'de', key)} ${words}`, run: () => switchTab(id) }])),
       { id: 'buy', label: t(lang, 'buy.open'), icon: 'card-plus', words: 'einkauf kaufen kauf purchase buy order', run: () => openBuyAsk([]) },
       { id: 'packs', label: t(lang, 'packs.open'), icon: 'package', words: 'booster display pack gezogen pulled opening', run: () => setPacksOpen(true) },
       { id: 'trade', label: t(lang, 'sales.viewTrade'), icon: 'scale', words: 'tausch tauschen trade', run: () => goFromHome('trade') },
       { id: 'log', label: t(lang, 'games.log'), icon: 'match-log', words: 'match spiel eintragen log game', run: () => goFromHome('log') },
-      { id: 'deck', label: t(lang, 'decks.new'), icon: 'plus', words: 'neues deck bauen new build', run: () => { switchTab('decks'); newDeck() } },
-      { id: 'wish', label: t(lang, 'wish.title'), icon: 'heart', words: 'wunschliste wishlist preisalarm alert', run: openWish },
-      { id: 'value', label: t(lang, 'value.open'), icon: 'trending-up', words: 'wert verlauf value history preis price', run: openValue },
+      { id: 'deck', label: t(lang, 'decks.new'), icon: 'plus', words: 'neues deck bauen erstellen new build create', run: () => { switchTab('decks'); newDeck() } },
+      { id: 'wish', label: t(lang, 'wish.title'), icon: 'heart', words: 'wunschliste wishlist wish list preisalarm alert', run: openWish },
+      { id: 'value', label: t(lang, 'value.open'), icon: 'trending-up', words: 'wert verlauf value history preise prices', run: openValue },
       { id: 'review', label: t(lang, 'sales.viewReview'), icon: 'tag', words: 'herkunft quelle source', run: () => goFromHome('review') },
       { id: 'dates', label: t(lang, 'home.dates'), icon: 'calendar', words: 'termine release dates roadmap', run: () => goFromHome('roadmap') },
       { id: 'year', label: t(lang, 'year.open', { year }), icon: 'sparkle', words: 'rückblick wrapped year review statistik', run: () => setReviewYear(year) },
       { id: 'notes', label: t(lang, 'notes.title'), icon: 'file-down', words: 'neu neuigkeiten changelog version update', run: () => setNotesOpen(true) },
       { id: 'lang', label: t(lang, lang === 'de' ? 'lang.en' : 'lang.de'), icon: 'globe', words: 'sprache language deutsch englisch english german', run: () => setAppLang(lang === 'de' ? 'en' : 'de') },
     ]
+  }
+
+  /** What the quick search shows about a card: prices, copies, and the decks that run any print of it. */
+  function spotInfo(c: Card) {
+    const prints = printsOf(c.id)
+    const n = ownedQty(collection[c.id])
+    const others = prints.reduce((s, id) => s + ownedQty(collection[id]), 0) - n
+    const uses = new Map<string, DeckUse>()
+    for (const u of prints.flatMap((id) => decksByCard.get(id) ?? [])) uses.set(u.id, { ...u, qty: u.qty + (uses.get(u.id)?.qty ?? 0) })
+    return (
+      <>
+        <PriceBits entry={priceBook?.cards[c.id]} lang={lang} foilOnly={isFoilOnly(c)} />
+        <p className="sub">
+          {isPlainRune(c) ? t(lang, 'runes.untracked') : <>{t(lang, 'decks.ownsLabel')}: <b>{n}</b></>}
+          {others > 0 && ` · ${t(lang, 'decks.ownsAlt', { n: others })}`}
+        </p>
+        <DeckUses uses={[...uses.values()]} lang={lang} onOpenDeck={(id) => { setSpotOpen(false); leaveDialogs(); openDeck(id) }} />
+      </>
+    )
   }
 
   /** Links of the overview into the other tabs. */
@@ -4592,15 +4615,7 @@ export default function App() {
                         <div className="binder-progress">{t(lang, 'collection.missingEur', { eur: fmtEur(lang, s.missingEur) ?? '' })}</div>
                       )}
                     </div>
-                    {SET_ART_IDS.has(s.id) ? (
-                      <img
-                        className="binder-set-art"
-                        src={publicAsset(`sets/${s.id}.png`)}
-                        alt=""
-                        loading="lazy"
-                        onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = 'none' }}
-                      />
-                    ) : <SetEmblem setId={s.id} />}
+                    <SetEmblem setId={s.id} />
                   </div>
                   <div className="binder-tile-bars">
                     <div className="binder-progress">{s.owned} / {s.total} ({s.pct}%)</div>
@@ -6327,14 +6342,16 @@ export default function App() {
         <Spotlight
           lang={lang}
           cards={cards}
+          owned={(c) => ownedQty(collection[c.id])}
           decks={decks}
           legendOf={deckLegend}
           sets={setProgress}
           actions={spotActions().map((a) => ({ ...a, run: () => { leaveDialogs(); a.run() } }))}
           rules={rulesFile}
           rulings={rulings}
-          info={(c) => ({ owned: ownedQty(collection[c.id]), foilOnly: isFoilOnly(c), price: priceBook?.cards[c.id], decks: (decksByCard.get(c.id) ?? []).map((u) => u.name) })}
-          onCard={openCardLightbox}
+          info={spotInfo}
+          // The detail that is already open stays as it is: its art would not load a second time.
+          onCard={(c) => { if (c.id !== cardLightbox?.id) openCardLightbox(c) }}
           onDeck={(id) => { leaveDialogs(); openDeck(id) }}
           onSet={(id) => { leaveDialogs(); openSet(id) }}
           onRule={openRule}

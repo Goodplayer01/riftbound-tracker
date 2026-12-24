@@ -1,11 +1,26 @@
 import { useId } from 'react'
+import { publicAsset } from './RulesText'
 
-/** Binder art for sets without a logo of their own: the Nexus Night sets (hex night sky with moon and gem,
- *  the base set's code on a ribbon, so OGN-NN and RAD-NN tell apart at a glance) and the Promos set
- *  (a gold medal with a star). Drawn for the app, not Riot artwork. */
+/** Official Display / box art under public/sets/{CODE}.png (Riot Merch). */
+const SET_ART_IDS = new Set(['OGN', 'OGS', 'SFD', 'UNL', 'VEN', 'RAD'])
+
+/** Binder art of a set: its display box, or for sets without one an emblem: the Nexus Night sets (hex night sky with
+ *  moon and gem, the base set's code on a ribbon, so OGN-NN and RAD-NN tell apart at a glance) and the Promos set
+ *  (a gold medal with a star). The emblems are drawn for the app, not Riot artwork. */
 export function SetEmblem({ setId }: { setId: string }) {
   // Gradient ids must be unique per instance: several emblems share one page.
   const uid = useId().replace(/:/g, '')
+  if (SET_ART_IDS.has(setId)) {
+    return (
+      <img
+        className="binder-set-art"
+        src={publicAsset(`sets/${setId}.png`)}
+        alt=""
+        loading="lazy"
+        onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = 'none' }}
+      />
+    )
+  }
   if (setId === 'PROMO') return <PromoEmblem uid={uid} />
   if (setId.endsWith('-NN')) return <NexusEmblem uid={uid} code={setId.split('-')[0]} />
   return null
