@@ -112,7 +112,7 @@ import { CardRules } from './CardRules'
 import { CardTilt } from './CardTilt'
 import { Spotlight } from './Spotlight'
 import type { SpotAction } from './quickSearch'
-import { recordVersions, type DeckVersion, type DeckVersions } from './deckHistory'
+import { keepCurrent, labelVersion, notePlayed, recordVersions, unpackList, type DeckVersion, type DeckVersions } from './deckHistory'
 import { DeckHistoryView } from './DeckHistoryView'
 import type { Opening, OpeningDraft } from './packOpening'
 import { PackOpeningView } from './PackOpeningView'
@@ -911,7 +911,7 @@ const STORE_HOME_KEY = 'rb.storeHome.v1'
 const REVIEW_MIN_EUR = 1
 
 /** Last list wiped by delete all. Module scope: gone when the app process exits. */
-let deckListUndo: Deck[] | null = null
+let deckListUndo: { decks: Deck[]; versions: DeckVersions } | null = null
 let borrowedListUndo: BorrowedGroup[] | null = null
 
 function loadFlag(key: string): boolean {
@@ -1194,8 +1194,10 @@ export default function App() {
     if (!saved) return
     deckListUndo = null
     setDeckUndoOn(false)
-    setDecks(saved)
-    setActiveDeckId(saved[0]?.id ?? null)
+    // Decks made since then stay.
+    setDecks((prev) => [...prev, ...saved.decks])
+    setDeckVersions((prev) => ({ ...saved.versions, ...prev }))
+    setActiveDeckId(saved.decks[0]?.id ?? null)
   }
 
   function restoreBorrowed() {
@@ -1213,7 +1215,7 @@ export default function App() {
     if (!pending) return
     if (pending.kind === 'all') {
       if (decks.length === 0) return
-      deckListUndo = decks.slice()
+      deckListUndo = { decks, versions: deckVersions }
       setDeckUndoOn(true)
       setDecks([])
       setActiveDeckId(null)
@@ -1487,8 +1489,9 @@ export default function App() {
   useEffect(() => saveOpenings(openings), [openings])
   useEffect(() => saveOpeningDraft(openingDraft), [openingDraft])
   useEffect(() => saveNoted(noted), [noted])
-  // Every change of a deck lands in its history. Only once the catalogue is in, because loading it tidies the decks.
-  useEffect(() => { if (catalog) setDeckVersions((prev) => recordVersions(prev, decks)) }, [decks, catalog])
+  // Every change of a deck lands in its history, and a match keeps the list it was logged with. Only once the
+  // catalogue is in, because loading it tidies the decks.
+  useEffect(() => { if (catalog) setDeckVersions((prev) => notePlayed(recordVersions(prev, decks), games)) }, [decks, games, catalog])
   // Rules and FAQ load behind the catalogue, so the first screen never waits for them.
   useEffect(() => {
     if (!catalog) return
@@ -2865,7 +2868,8 @@ export default function App() {
 
   /** Back to an earlier list. The current one stays in the history, so nothing is lost. */
   function restoreVersion(deckId: string, v: DeckVersion) {
-    const s = sanitizeDeckCards(v.cards, byId)
+    const s = sanitizeDeckCards(unpackList(v.cards), byId)
+    setDeckVersions((prev) => keepCurrent(prev, deckId))
     setDecks((prev) => prev.map((d) => (d.id === deckId ? { ...d, cards: s.cards, updatedAt: new Date().toISOString() } : d)))
     if (s.notice) setDeckNotice(s.notice)
   }
@@ -2873,7 +2877,7 @@ export default function App() {
   /** An earlier list as a deck of its own. */
   function copyVersion(deck: Deck, v: DeckVersion) {
     const now = new Date().toISOString()
-    const d: Deck = { id: uid(), name: t(lang, 'hist.copyName', { deck: deck.name }), cards: sanitizeDeckCards(v.cards, byId).cards, updatedAt: now, createdAt: now }
+    const d: Deck = { id: uid(), name: v.label ? `${deck.name} (${v.label.trim()})` : t(lang, 'hist.copyName', { deck: deck.name }), cards: sanitizeDeckCards(unpackList(v.cards), byId).cards, updatedAt: now, createdAt: now }
     setDecks((prev) => [d, ...prev])
     leaveDialogs()
     openDeck(d.id)
@@ -5518,7 +5522,7 @@ export default function App() {
                               )}
                               {(deckVersions[d.id]?.length ?? 0) > 1 && (
                                 <button type="button" className="btn small" title={t(lang, 'hist.openTitle')} onClick={() => setHistoryDeckId(d.id)}>
-                                  <Icon name="undo" />{t(lang, 'hist.open')}
+                                  <Icon name="history" />{t(lang, 'hist.open')}
                                 </button>
                               )}
                             </div>
@@ -6279,16 +6283,9 @@ export default function App() {
           versions={deckVersions[historyDeck.id] ?? []}
           byId={byId}
           games={games.filter((g) => g.deckId === historyDeck.id)}
-          price={(id) => priceBook?.cards[id]}
           onRestore={(v) => restoreVersion(historyDeck.id, v)}
           onCopy={(v) => copyVersion(historyDeck, v)}
-          onLabel={(id, label) => setDeckVersions((prev) => ({
-            ...prev,
-            [historyDeck.id]: (prev[historyDeck.id] ?? []).map((v) => {
-              const { label: _old, ...rest } = v
-              return v.id !== id ? v : label.trim() ? { ...rest, label: label.trim() } : rest
-            }),
-          }))}
+          onLabel={(v, label) => setDeckVersions((prev) => labelVersion(prev, historyDeck.id, v.from, label))}
           onOpenCard={openCardLightbox}
           onClose={() => setHistoryDeckId(null)}
         />
