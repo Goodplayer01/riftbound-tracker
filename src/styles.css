@@ -2816,3 +2816,39 @@ button.ds-bar:disabled { cursor: default; }
 /* —— Year in review —— */
 
 /* —— Card detail: art that tilts with the pointer —— */
+/* CardTilt sets .on only while the card leans, with --tilt-x / --tilt-y from -1 to 1 and --tilt-light from 0 to 1. */
+.card-tilt.on > .card-lightbox-art:has(img) {
+  transform: perspective(1400px) rotateX(calc(var(--tilt-y) * 8deg)) rotateY(calc(var(--tilt-x) * -8deg));
+}
+.card-tilt.on > .card-lightbox-art:has(img)::after,
+.card-tilt[data-foil].on > .card-lightbox-art:has(img)::before {
+  content: ""; position: absolute; inset: 0; z-index: 1; border-radius: 12px; pointer-events: none; opacity: var(--tilt-light);
+}
+/* The light: a soft gloss under the pointer, a little shade on the far side. */
+.card-tilt.on > .card-lightbox-art:has(img)::after {
+  background: radial-gradient(
+    farthest-corner circle at calc(50% + var(--tilt-x) * 50%) calc(50% + var(--tilt-y) * 50%),
+    rgb(255 255 255 / .2), rgb(255 255 255 / .08) 25%, transparent 55%, rgb(0 0 0 / .18)
+  );
+}
+/* Foil only prints: a rainbow streak wanders along. Dodge leaves black and white alone, so the text stays readable. */
+.card-tilt[data-foil].on > .card-lightbox-art:has(img)::before {
+  --s: calc(50% + (var(--tilt-x) + var(--tilt-y)) * 24%);
+  background: linear-gradient(
+    115deg,
+    #000 calc(var(--s) - 34%), hsl(350 75% 14%) calc(var(--s) - 22%), hsl(35 75% 21%) calc(var(--s) - 12%), hsl(80 65% 23%) calc(var(--s) - 4%),
+    hsl(160 65% 23%) calc(var(--s) + 4%), hsl(205 75% 26%) calc(var(--s) + 12%), hsl(265 75% 22%) calc(var(--s) + 21%), #000 calc(var(--s) + 34%)
+  );
+  mix-blend-mode: color-dodge;
+}
+/* A turned Battlefield keeps to its column instead of running into the text, and fills its box whatever the file's ratio. */
+.card-tilt > .card-lightbox-art:has(img.bf-on) { max-width: 100%; }
+.card-tilt img.bf-on { width: calc(100cqw * 744 / 1039); }
+
+/* —— Sidebar: Dante's Santa hat over his picture, the search field in line with the tabs —— */
+.brand { position: relative; }
+.santa-hat { position: absolute; left: 8px; top: 18px; overflow: visible; filter: drop-shadow(0 1px 1px rgb(0 0 0 / .45)); }
+.side-search { gap: 10px; }
+.side-search .ico { width: 18px; height: 18px; }
+/* Full HD at 150 % leaves 672 px: closer rows, so the last tabs stay in view below the search field. */
+@media (max-height: 712px) { .side-item { min-height: 30px; } .side-heading { padding-top: 6px; } }
