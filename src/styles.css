@@ -2813,7 +2813,7 @@ button.ds-bar:disabled { cursor: default; }
 .spot-field input::placeholder { color: var(--muted); }
 .spot-field button { padding: 6px; border: 0; background: none; }
 .spot-field button:hover { color: var(--text); }
-.spot-list { overflow-y: auto; overscroll-behavior: contain; padding: 0 8px 8px; }
+.spot-list { overflow-y: auto; scrollbar-gutter: stable; overscroll-behavior: contain; padding: 0 0 8px 8px; }
 .spot-list .empty { margin: 0; background: none; overflow-wrap: anywhere; }
 .spot-head { padding: 12px 10px 4px; font-size: 11px; font-weight: 600; color: var(--muted); }
 .spot-row {
@@ -2827,10 +2827,14 @@ button.ds-bar:disabled { cursor: default; }
 .spot-sign { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 8px; background: var(--fill); color: var(--muted); }
 .spot-row.on .spot-sign { color: var(--text); }
 .spot-num { color: var(--muted); font-variant-numeric: tabular-nums; }
-.spot-preview { display: grid; gap: 8px; align-content: start; overflow-y: auto; overscroll-behavior: contain; padding: 18px; border-left: 1px solid var(--border); }
+.spot-preview {
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; align-content: start; overflow-y: auto; overscroll-behavior: contain;
+  overflow-wrap: anywhere; padding: 18px; border-left: 1px solid var(--border);
+}
 .spot-preview h3, .spot-preview p { margin: 0; }
 .spot-preview h3 { font-size: 16px; line-height: 1.25; letter-spacing: -.015em; }
-.spot-art { display: grid; place-items: center; height: 236px; }
+.spot-art { display: grid; place-items: center; height: 236px; color: var(--muted); }
+.spot-art:empty { display: none; }
 .spot-art img { display: block; max-width: 100%; max-height: 236px; border-radius: 10px; }
 .spot-action { display: grid; justify-items: center; gap: 14px; padding-top: 130px; text-align: center; color: var(--muted); }
 .spot-action h3 { color: var(--text); }

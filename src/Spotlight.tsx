@@ -19,11 +19,12 @@ const variant = (c: Card) => (c.signed ? 'Signed' : c.overnumbered ? 'Overnumber
 const cardLine = (c: Card) => [c.types.join('/'), c.code, c.setName || c.set, variant(c)].filter(Boolean).join(' · ')
 const sign = (name: IconName) => <span className="spot-sign"><Icon name={name} /></span>
 
-/** Rules text and answers: paragraphs, examples set apart like in Da Rules. */
+/** Rules text and answers: paragraphs, examples set apart like in Da Rules. A rule (`n`) keeps its shorthand as text,
+ *  because there [C] is not the Chaos rune but the card's own domain. */
 function Paragraphs({ text, n }: { text: string[]; n?: string }) {
   return text.map((p, i) => (
     <p key={i} className={/^Example\b/.test(p) ? 'rule-example' : undefined}>
-      {n && i === 0 && <span className="rule-num">{n}</span>} <RulesText text={p} />
+      {n && i === 0 && <span className="rule-num">{n}</span>} {n ? p : <RulesText text={p} />}
     </p>
   ))
 }
@@ -115,11 +116,11 @@ export function Spotlight({ lang, cards, owned, decks, legendOf, sets, actions, 
     const i = hits.indexOf(h)
     const [pic, name, line, end]: [ReactNode, ReactNode, string?, string?] =
       h.kind === 'card' ? [<Thumb c={h.card} />, displayCardName(h.card), cardLine(h.card), h.prints.length > 1 ? t(lang, 'spot.prints', { n: h.prints.length }) : '']
-      : h.kind === 'deck' ? [<Thumb c={h.legend} />, h.deck.name, h.legend && displayCardName(h.legend)]
+      : h.kind === 'deck' ? [h.legend ? <Thumb c={h.legend} /> : sign('deck'), h.deck.name, h.legend && displayCardName(h.legend)]
       : h.kind === 'set' ? [<SetEmblem setId={h.set.id} />, h.set.name, h.set.id, `${h.set.owned} / ${h.set.total}`]
       : h.kind === 'action' ? [sign(h.action.icon), h.action.label]
       : h.kind === 'rule' ? [sign('book-open'), <><span className="spot-num">{h.rule.n}</span> {h.rule.t}</>, h.doc.title]
-      : [sign('book-open'), h.item.q, rulings?.sources[h.item.src]?.title]
+      : [sign('book-open'), <RulesText text={h.item.q} />, rulings?.sources[h.item.src]?.title]
     return (
       <div key={h.key} id={`spot-${i}`} role="option" aria-selected={i === at} className={`spot-row${i === at ? ' on' : ''}`} data-i={i} onClick={() => open(h)}>
         <span className="spot-pic">{pic}</span>
@@ -134,9 +135,11 @@ export function Spotlight({ lang, cards, owned, decks, legendOf, sets, actions, 
       const card = h.kind === 'card' ? h.card : h.legend
       return (
         <>
-          <div className="spot-art">{card?.image && <img key={card.id} src={cardThumb(card)} alt="" onError={(e) => { e.currentTarget.style.visibility = 'hidden' }} />}</div>
+          <div className="spot-art">
+            {card?.image ? <img src={cardThumb(card)} alt="" onError={(e) => { e.currentTarget.style.visibility = 'hidden' }} /> : <Icon name="deck" size={44} />}
+          </div>
           <h3>{h.kind === 'card' ? displayCardName(h.card) : h.deck.name}</h3>
-          <p className="sub">{h.kind === 'card' ? cardLine(h.card) : card && displayCardName(card)}</p>
+          {card && <p className="sub">{h.kind === 'card' ? cardLine(card) : displayCardName(card)}</p>}
           {h.kind === 'card' ? info(h.card) : <p className="sub">{t(lang, 'ds.cards')}: {h.deck.cards.reduce((n, c) => n + c.qty, 0)}</p>}
         </>
       )
@@ -157,7 +160,7 @@ export function Spotlight({ lang, cards, owned, decks, legendOf, sets, actions, 
       return (
         <div className="rule-text">
           <p className="sub">{src && `${src.title} · ${new Date(src.at).toLocaleDateString(lang === 'de' ? 'de-DE' : 'en-GB')}`}</p>
-          <h3>{h.item.q}</h3>
+          <h3><RulesText text={h.item.q} /></h3>
           <Paragraphs text={h.item.a} />
         </div>
       )
