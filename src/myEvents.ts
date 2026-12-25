@@ -137,7 +137,8 @@ export async function loadMyEvents(
   const old = prev?.who === key ? prev : null
   const place = prev?.home === home ? prev : await locate(home)
   if (!place) throw new PlaceNotFound(home)
-  const { lat, lng } = place
+  // About 10 km are enough for a circle of 160: a home place can be a full address, and that is nobody's business.
+  const [lat, lng] = [place.lat, place.lng].map((x) => Math.round(x * 10) / 10)
   const now = Date.now()
   const before = old?.home === home ? old.at : 0
   const items = new Map(list(old?.items).filter((e) => !isOver(e, now)).map((e) => [e.id, e]))

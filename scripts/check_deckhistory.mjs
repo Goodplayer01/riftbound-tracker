@@ -287,4 +287,11 @@ for (let i = 0; i < 200; i++) assert(recordVersions(book, decks, at(99999)) === 
 const ms = (performance.now() - started) / 200
 assert(ms < 10, `${ms.toFixed(2)} ms per unchanged call`)
 
+// An id from an edited backup that every object inherits is a deck like any other.
+for (const id of ['constructor', 'toString']) {
+  const odd = { id, name: 'x', cards: [{ id: 'ogn-001-298', qty: 1, section: 'main' }], updatedAt: '2026-12-01T10:00:00.000Z' }
+  if (recordVersions({}, [odd])[id]?.length !== 1) throw new Error(`deck id ${id}`)
+  notePlayed({}, [{ id: 'g', at: '2026-12-02', deckId: id, deck: 'x', legend: '', opp: '', won: 1, lost: 0 }])
+}
+
 console.log('check_deckhistory ok')

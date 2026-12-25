@@ -229,4 +229,11 @@ try {
   globalThis.fetch = realFetch
 }
 
+// Broken markup of any size must not freeze the window: an article that never finishes would load again at every start.
+const began = performance.now()
+for (const unit of ['<!--', '<script>', '<a ', '<a "', "<a \"'"]) readBlocks(unit.repeat(200_000 / unit.length))
+faqArticles('<url>'.repeat(40_000))
+assert(performance.now() - began < 3000, `hostile markup took ${Math.round(performance.now() - began)} ms`)
+same(readBlocks('<p>&constructor;</p>')[0].text, '&constructor;', 'inherited names are no entities')
+
 console.log('check_rulings ok')

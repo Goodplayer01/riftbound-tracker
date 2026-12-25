@@ -95,7 +95,7 @@ function EventDetails({ lang, e, me, at, against, onFresh, onSheet, onFile, open
     <div className="nx-more">
       <div className="nx-actions">
         <button type="button" className="btn small" title={t(lang, 'stores.eventOpen')} onClick={() => openLink(url)}><Icon name="external-link" />{t(lang, 'myev.page')}</button>
-        <button type="button" className="btn small" title={t(lang, 'myev.calendarHint')} onClick={() => onFile(`${e.name} ${localDay(new Date(e.startsAt))}.ics`, eventIcs(e, url))}><Icon name="calendar" />{t(lang, 'myev.calendar')}</button>
+        <button type="button" className="btn small" title={t(lang, 'myev.calendarHint')} onClick={() => onFile(`${e.name.slice(0, 100)} ${localDay(new Date(e.startsAt))}.ics`, eventIcs(e, url))}><Icon name="calendar" />{t(lang, 'myev.calendar')}</button>
         {onSheet && <button type="button" className="btn small" title={t(lang, 'sheet.open')} onClick={() => onSheet(e)}><Icon name="file-down" />{t(lang, 'myev.sheet')}</button>}
       </div>
       {everybody()}

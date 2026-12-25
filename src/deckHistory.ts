@@ -50,6 +50,9 @@ export function unpackList(list: string): (DeckCard & { section: DeckSection })[
   })
 }
 
+/** A deck's versions. Ids can come from an edited backup file: "constructor" is no deck of the book. */
+const listOf = (book: DeckVersions, id: string) => (Object.hasOwn(book, id) ? book[id] : [])
+
 const sorted = (list: string) => list.split(' ').sort().join(' ')
 /** The same cards in the same sections; the order of the lines does not count. */
 export const sameList = (a: string, b: string) => a === b || sorted(a) === sorted(b)
@@ -98,7 +101,7 @@ function track(list: DeckVersion[], deck: Deck, now: Date): DeckVersion[] {
 export function recordVersions(book: DeckVersions, decks: Deck[], now = new Date()): DeckVersions {
   const next: DeckVersions = {}
   for (const d of decks) {
-    const old = book[d.id] ?? []
+    const old = listOf(book, d.id)
     // Lines without a section are from an old version of the app, which sorts them in right after the start.
     const list = d.cards.every((c) => c.section) ? track(old, d, now) : old
     if (list.length) next[d.id] = list
@@ -110,7 +113,7 @@ export function recordVersions(book: DeckVersions, decks: Deck[], now = new Date
 /** Before a deck goes back to an earlier list: the one it has now stays, unless an earlier version holds it anyway
  *  (so switching to and fro to compare does not pile up versions). */
 export function keepCurrent(book: DeckVersions, deckId: string): DeckVersions {
-  const list = book[deckId] ?? []
+  const list = listOf(book, deckId)
   const last = list.at(-1)
   if (!last || last.closed || heldBy(list.slice(0, -1), last.cards)) return book
   return { ...book, [deckId]: [...list.slice(0, -1), { ...last, closed: true }] }
@@ -121,7 +124,7 @@ export function keepCurrent(book: DeckVersions, deckId: string): DeckVersions {
 export function notePlayed(book: DeckVersions, games: GameEntry[]): DeckVersions {
   let next = book
   for (const g of games) {
-    const list = next[g.deckId ?? ''] ?? []
+    const list = listOf(next, g.deckId ?? '')
     const last = list.at(-1)
     if (!last?.cards || localDay(new Date(last.from)) > g.at || list.some((v) => v.games?.includes(g.id))) continue
     next = { ...next, [g.deckId!]: [...list.slice(0, -1), { ...last, closed: true, games: [...(last.games ?? []), g.id] }] }
@@ -132,7 +135,7 @@ export function notePlayed(book: DeckVersions, games: GameEntry[]): DeckVersions
 /** Names a version, an empty name takes it away again. */
 export function labelVersion(book: DeckVersions, deckId: string, from: string, label: string): DeckVersions {
   const text = label.trimStart().slice(0, MAX_LABEL) || undefined
-  return { ...book, [deckId]: (book[deckId] ?? []).map((v) => (v.from === from ? { ...v, label: text } : v)) }
+  return { ...book, [deckId]: listOf(book, deckId).map((v) => (v.from === from ? { ...v, label: text } : v)) }
 }
 
 /** The deck's own matches per version (by `from`). The log only knows days: a match belongs to the last version that

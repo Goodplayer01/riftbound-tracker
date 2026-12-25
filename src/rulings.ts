@@ -41,7 +41,7 @@ const ENTITY: Record<string, string> = { nbsp: ' ', amp: '&', lt: '<', gt: '>', 
 function clean(s: string) {
   const text = s.replace(/&(?:#(\d+)|#x([0-9a-f]+)|([a-z]+));/gi, (all, dec, hex, name) => {
     const code = dec ? Number(dec) : parseInt(hex, 16)
-    return name ? ENTITY[name.toLowerCase()] ?? all : code <= 0x10ffff ? String.fromCodePoint(code) : ''
+    return name ? (Object.hasOwn(ENTITY, name.toLowerCase()) ? ENTITY[name.toLowerCase()] : all) : code <= 0x10ffff ? String.fromCodePoint(code) : ''
   })
   return appSymbols(straight(text).replace(/ˮ/g, '”').replace(/[\u200b-\u200d\u2060]/g, '').replace(/\s+/g, ' ').trim())
 }
@@ -110,7 +110,8 @@ export function readBlocks(html: string): Block[] {
     title = true
   }
 
-  for (const [token, close, tag] of html.matchAll(/<!--[\s\S]*?-->|<(?:script|style)\b[\s\S]*?<\/(?:script|style)>|<(\/?)([a-z][a-z0-9]*)(?:"[^"]*"|'[^']*'|[^"'>])*>|[^<]+|</gi)) {
+  // Broken markup must not make this slow: every alternative ends at the next "<" or takes the rest of the text.
+  for (const [token, close, tag] of html.matchAll(/<!--[\s\S]*?(?:-->|$)|<(?:script|style)\b[\s\S]*?(?:<\/(?:script|style)>|$)|<(\/?)([a-z][a-z0-9]*)(?:"[^"]*"|'[^']*'|[^"'<>])*>|[^<]+|</gi)) {
     switch (tag?.toLowerCase()) {
       case undefined:
         if (token.startsWith('<') && token.length > 1) break // comment, script or style
@@ -183,7 +184,7 @@ const RULE_NO = /\b\d{3}(?:\.(?:\d{1,2}|[a-z]))*\b/g
  *  "Q: ..."; a headed section that asks nothing is a ruling under its heading. The welcome before the first heading
  *  or question is left out. Throws when the page is no article. */
 export function parseArticle(html: string): { title: string; at: string; items: Omit<Ruling, 'id' | 'src'>[] } {
-  const page = JSON.parse(html.match(/<script id="__NEXT_DATA__"[^>]*>([\s\S]*?)<\/script>/)![1]).props.pageProps.page
+  const page = JSON.parse(html.slice(html.indexOf('<script id="__NEXT_DATA__"')).match(/^[^>]*>([\s\S]*?)<\/script>/)![1]).props.pageProps.page
   const items: Omit<Ruling, 'id' | 'src'>[] = []
   let cur: Omit<Ruling, 'id' | 'src'> | null = null
   let heads: { level: number; text: string }[] = []
@@ -236,11 +237,13 @@ export function parseArticle(html: string): { title: string; at: string; items: 
 const DAY = 86400000
 /** Part of what is remembered as an article's state: raise it when the reader changes, so every article is read again. */
 const READER = '1'
+/** Riot writes one per set. A broken site map must not turn into hundreds of requests. */
+const MAX_ARTICLES = 30
 
 /** The rules FAQs in Riot's site map with their last change. The FAQs about product drawings and tournament
  *  invitations hold no rules. */
 export function faqArticles(xml: string): { path: string; mod: string }[] {
-  return [...xml.matchAll(/<url>([\s\S]*?)<\/url>/g)].flatMap(([, url]) => {
+  return xml.split('</url>').flatMap((url) => {
     const [, path = '', slug = ''] = url.match(/<loc>\s*https:\/\/playriftbound\.com(\/en-us\/news\/[a-z0-9-]+\/([a-z0-9-]+)\/)\s*<\/loc>/) ?? []
     if (!/(^|-)faq(-|$)/.test(slug) || /product-drawing|qualification/.test(slug)) return []
     return [{ path, mod: url.match(/<lastmod>\s*([^<\s]+)/)?.[1] ?? '' }]
@@ -256,7 +259,7 @@ export async function loadRulings(prev: RulingsFile | null, ask: Ask | undefined
   // Math.abs: a clock that once ran ahead must not stop the updates.
   if (prev && Math.abs(Date.now() - prev.at) < DAY && prev.sources.every((s) => s.mod.startsWith(`${READER} `))) return prev
   const map = await ask({ op: 'sitemap' })
-  const found = map.ok ? faqArticles(map.text ?? '') : []
+  const found = map.ok ? faqArticles(map.text ?? '').slice(0, MAX_ARTICLES) : []
   if (!found.length) return prev
   let failed = false
   const articles = (await Promise.all(found.map(async ({ path, mod }) => {

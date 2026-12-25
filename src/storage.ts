@@ -51,6 +51,7 @@ export function saveCollection(c: Collection) {
 
 export function loadDecks(): Deck[] {
   return readJson<Deck[]>(DECKS_KEY, []).filter((d) => d && Array.isArray(d.cards))
+    .map((d) => ({ ...d, name: typeof d.name === 'string' ? d.name : '', cards: d.cards.filter((c) => c && typeof c.id === 'string') }))
 }
 
 export function saveDecks(d: Deck[]) {
@@ -194,7 +195,7 @@ export function saveRulingsFile(f: RulingsFile | null) {
   writeExtra(RULINGS_KEY, f)
 }
 
-/** Small things the app remembers: `name` for the deck registration sheet, `year` whose review was dismissed. */
+/** Small things this PC remembers, not in a backup (it is shared with friends, and `name` is the player's real one): `name` for the deck registration sheet, `year` whose review was dismissed. */
 const NOTED_KEY = 'rb.noted.v1'
 export type Noted = { name?: string; year?: number }
 

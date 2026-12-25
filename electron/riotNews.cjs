@@ -3,7 +3,7 @@
 const HOST = 'https://playriftbound.com'
 const ARTICLE = /^\/en-us\/news\/[a-z0-9-]+\/[a-z0-9-]+\/$/
 // An article has about 0.4 MB, the site map 0.1 MB.
-const MAX_BYTES = 5 * 1024 * 1024
+const MAX_BYTES = 2 * 1024 * 1024
 
 async function fetchRiotNews(req, version) {
   let path
