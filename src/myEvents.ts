@@ -44,7 +44,7 @@ export const DAYS_AHEAD = 45
 const HOUR = 3600000
 /** Riot has no real end time: an event its store never closes counts as over this long after its start. */
 const OVER_AFTER = 8 * HOUR
-/** 50 events a page. */
+/** 50 events a page. shortcut: later events than the first 1000 are left out, raise it when an area gets that dense. */
 const MAX_PAGES = 20
 /** Player lists at the same time, and how often each of them may ask: 20 requests a second at most. */
 const AT_ONCE = 4
@@ -187,6 +187,7 @@ export async function loadMyEvents(
   }
 
   // Events already found come first, then the lists that changed, soonest event first.
+  // shortcut: one signs off, the user signs up, same counts: only `all` finds that, until the counts change again.
   const changed = [...listed.values()].filter(({ event, counts }) => counts && !items.has(event.id) && (all || seen[event.id] !== counts))
   const todo: Listed[] = [...[...items.values()].map((event) => listed.get(event.id) ?? { event, counts: '' }), ...changed]
   let next = 0
