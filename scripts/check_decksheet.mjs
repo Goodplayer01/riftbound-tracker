@@ -37,7 +37,7 @@ card('bomb', 'Bomb', ['Gear'])
 card('unique', 'Lone Star', ['Unit'], { rulesText: '[Unique] (Only one of these.)' })
 card('banned', banned, ['Gear'])
 card('puddle', 'Puddle', ['Battlefield', 'Token'])
-card('three', 'Shape Shifter', ['Unit'], { rulesText: 'If this is in your deck, choose 3 different legends in addition to your starting legend.' })
+card('three', 'Shape Shifter', ['Unit'], { rulesText: 'Before the game, choose 3 different legends.' })
 card('new', 'From Tomorrow', ['Unit'], { set: 'NEW' })
 card('old', 'From Yesterday', ['Unit'], { set: 'OLD' })
 card('old-over', 'From Yesterday', ['Unit'], { code: 'ONE-120/100', overnumbered: true })
@@ -57,7 +57,7 @@ const legal = {
   main: ['wolf=3', 'zebra=3', 'ant=3', 'bolt=3', 'bomb=3', 'champ=2', 'champ2=3', 'unique', 'sig=2', 'again=16'], sideboard: ['sig2'],
 }
 const rules = [
-  { n: '601.3.c', t: 'The Standard consists of:' },
+  { n: '601.3.c', t: 'Sets of today' },
   { n: '601.3.c.1', t: 'The first one (ONE)' },
   { n: '601.3.c.2', t: 'The second one (Two)' },
   { n: '601.3.c.2.a', t: 'Out on a (day) in spring' },
