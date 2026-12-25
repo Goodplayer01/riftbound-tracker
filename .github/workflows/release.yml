@@ -64,6 +64,7 @@ jobs:
           node --experimental-strip-types scripts/check_deckhistory.mjs
           node --experimental-strip-types scripts/check_myevents.mjs
           node --experimental-strip-types scripts/check_decksheet.mjs
+          node --experimental-strip-types scripts/check_yearreview.mjs
 
       # Card thumbnails ship in the installer so grids show instantly.
       # The cache keeps earlier thumbnails, so only new card images get fetched.

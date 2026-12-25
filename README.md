@@ -24,6 +24,7 @@ The start page: what changed since last week and what is open.
 - Your next events: once the app knows your Riot ID and a home location, it finds the events around you that you are signed up for. Day, time and countdown, how many are coming, your place on the waitlist. Open one to see who else plays, with your own record against them, save the date to your calendar or print your deck list
 - Your decks with what is still missing, the sets you are closest to finishing, price alerts, your latest matches and the next official dates
 - Every block opens its tab
+- Your Riftbound year: in December and January the Overview offers a look back, page by page, with your matches, your best finish, your Legend, your collection and how prices moved. It ends with a picture to share that holds no names and no prices
 
 **Quick search**
 
