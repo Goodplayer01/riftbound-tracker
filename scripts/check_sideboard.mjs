@@ -31,6 +31,8 @@ same(sett.main['Salvage'], [2, 4], 'lists and copies')
 same(sett.side, { Salvage: [2, 6] }, 'unknown names dropped')
 const many = buildToplists([{ date: '2026-01-01', decks: [deck] }, { date: '2026-05-01', decks: Array(LISTS_PER_LEGEND).fill(deck) }], cards)
 assert(many.legends['Sett, The Boss'].from === '2026-05-01', 'only the newest lists count')
+const signed = buildToplists([{ date: '2026-01-01', decks: [{ ...deck, side: [[2, 'Showstopper']] }] }], [...cards, card('Showstopper', 'Sett', ['Spell'], { superTypes: ['Signature'] })])
+same(signed.legends['Sett, The Boss'].side, { 'Showstopper, Sett': [1, 2] }, 'a Signature card is found by its printed name')
 
 // What the opponent plays.
 const cardOf = (n) => cards.find((c) => (c.subtitle ? `${c.name}, ${c.subtitle}` : c.name) === n)

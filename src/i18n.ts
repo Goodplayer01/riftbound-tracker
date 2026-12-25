@@ -2050,7 +2050,7 @@ export function t(lang: Lang, key: string, vars?: Vars): string {
   let s = table[key] ?? messages.de[key] ?? key
   if (vars) {
     for (const [k, v] of Object.entries(vars)) {
-      s = s.replaceAll(`{${k}}`, String(v))
+      s = s.replaceAll(`{${k}}`, () => String(v)) // a function, so a "$&" in a deck name stays text
     }
   }
   return s
