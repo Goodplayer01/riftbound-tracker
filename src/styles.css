@@ -2820,6 +2820,7 @@ button.ds-bar:disabled { cursor: default; }
 .hist-record small { color: var(--muted); font-size: 11.5px; font-variant-numeric: tabular-nums; }
 .hist-box .hand-seg button:disabled { opacity: .4; cursor: default; }
 .hist-box .deck-notice, .hist-box .mu-detail .sub { margin: 0; }
+.hist-box h2, .hist-box .deck-notice { overflow-wrap: anywhere; }
 .hist-card { grid-template-columns: auto minmax(0, 1fr) auto; }
 .hist-place { display: inline-flex; align-items: center; gap: 4px; color: var(--muted); }
 .hist-box .mu-swap h4 { margin: 4px 0 6px; }
