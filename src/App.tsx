@@ -1941,29 +1941,32 @@ export default function App() {
   }
 
   /** Sidebar tab change: every search and filter starts clean in the new tab (they are shared between tabs). */
+  /** Searches and filters are shared by the tabs, so another tab or another set starts without them. */
+  function resetFilters() {
+    setQ('')
+    setSetFilter('')
+    setTypeFilter('')
+    setOwnedOnly(false)
+    setRaritySigned(false)
+    setRarityOver(false)
+    setRarityPromo(false)
+    setRarityUltimate(false)
+    setRarityPick([])
+    setAbilityFilter([])
+    setDomainFilter([])
+    setCostFilter([])
+    setBinderRarity(null)
+    setBinderMissing(false)
+    setBinderMissingFoil(false)
+    setOwnedBorrowedOnly(false)
+    setOwnedNotInDeck(false)
+    setSaleQ('')
+    setSaleOwnedOnly(false)
+    setDeckOwnedOnly(false)
+  }
+
   function switchTab(next: Tab) {
-    if (next !== tab) {
-      setQ('')
-      setSetFilter('')
-      setTypeFilter('')
-      setOwnedOnly(false)
-      setRaritySigned(false)
-      setRarityOver(false)
-      setRarityPromo(false)
-      setRarityUltimate(false)
-      setRarityPick([])
-      setAbilityFilter([])
-      setDomainFilter([])
-      setCostFilter([])
-      setBinderRarity(null)
-      setBinderMissing(false)
-      setBinderMissingFoil(false)
-      setOwnedBorrowedOnly(false)
-      setOwnedNotInDeck(false)
-      setSaleQ('')
-      setSaleOwnedOnly(false)
-      setDeckOwnedOnly(false)
-    }
+    if (next !== tab) resetFilters()
     setTab(next)
   }
 
@@ -1974,12 +1977,9 @@ export default function App() {
     setWishOpen(false)
     setValueOpen(false)
     setBinderView(id)
-    // Unfiltered like after a click on its tile, also when another set was open (quick search).
-    setBinderRarity(null)
-    setQ('')
+    // Also when another set was open with its filters on (quick search).
+    resetFilters()
     setBinderOwnedOnly(false)
-    setBinderMissing(false)
-    setBinderMissingFoil(false)
   }
 
   /** Closes the windows over the tabs, before a jump to somewhere else. */
