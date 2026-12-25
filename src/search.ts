@@ -1,8 +1,9 @@
 import type { Card } from './types'
 
-/** Lower case without apostrophes, so "Kha'Zix", "Kha’Zix" and "khazix" read the same. */
+/** Lower case without apostrophes and commas, so "Kha'Zix", "Kha’Zix" and "khazix" read the same, and "Vex, Gloomist" is
+ *  found as it is written. */
 export function searchNorm(s: string) {
-  return s.toLowerCase().replace(/['’‘`´]/g, '')
+  return s.toLowerCase().replace(/['’‘`´,]/g, '')
 }
 
 /** Everything a card search looks at: name, title, code, id, domains, types, rarity and tags. */

@@ -2005,7 +2005,7 @@ export default function App() {
     return [
       ...SIDEBAR.flatMap(([id, key, icon, words]) => (key === undefined ? [] : [{ id: `tab-${id}`, label: t(lang, key), icon, words: `${t(lang === 'de' ? 'en' : 'de', key)} ${words}`, run: () => switchTab(id) }])),
       { id: 'buy', label: t(lang, 'buy.open'), icon: 'card-plus', words: 'einkauf kaufen kauf purchase buy order', run: () => openBuyAsk([]) },
-      { id: 'trade', label: t(lang, 'sales.viewTrade'), icon: 'scale', words: 'tausch tauschen trade', run: () => goFromHome('trade') },
+      { id: 'trade', label: t(lang, 'sales.viewTrade'), icon: 'scale', words: 'tausch tauschen tauschrechner trade', run: () => goFromHome('trade') },
       { id: 'log', label: t(lang, 'games.log'), icon: 'match-log', words: 'match spiel eintragen log game', run: () => goFromHome('log') },
       { id: 'deck', label: t(lang, 'decks.new'), icon: 'plus', words: 'neues deck bauen erstellen new build create', run: () => { switchTab('decks'); newDeck() } },
       { id: 'wish', label: t(lang, 'wish.title'), icon: 'heart', words: 'wunschliste wishlist wish list preisalarm alert', run: openWish },
@@ -4033,7 +4033,7 @@ export default function App() {
   }, [storeKm, storeCenter, storeAllGermany])
 
   useEffect(() => {
-    if (spotOpen || (!cardLightbox && !clearSec && deckExportText == null && !sharePreview && !cmExport)) return
+    if (spotOpen || (!cardLightbox && !clearSec && deckExportText == null && !sharePreview && !cmExport && !handDeckId)) return
     const onKey = (e: KeyboardEvent) => {
       const onTop = cmExport || sharePreview || deckExportText != null || clearSec
       // ← → or A D; never while typing or with a modifier (Ctrl+A selects all).
@@ -5396,7 +5396,7 @@ export default function App() {
                           }
                         }}
                         onKeyDown={(e) => {
-                          if (e.key !== 'Enter' && e.key !== ' ') return
+                          if (e.target !== e.currentTarget || (e.key !== 'Enter' && e.key !== ' ')) return
                           e.preventDefault()
                           if (expanded) setActiveDeckId(null)
                           else {
@@ -5424,12 +5424,11 @@ export default function App() {
                                 value={d.name}
                                 onChange={(e) => updateDeck((deck) => ({ ...deck, name: e.target.value }))}
                                 onClick={(e) => e.stopPropagation()}
-                                onKeyDown={(e) => e.stopPropagation()}
                                 aria-label={t(lang, 'decks.rename')}
                               />
                               <span className="deck-acc-count">{deckCount(d)} {cardWord(lang, deckCount(d))}</span>
                               {/* File actions and delete sit up here, so the action row keeps the deck tools in one line. */}
-                              <div className="deck-hero-tools" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
+                              <div className="deck-hero-tools" onClick={(e) => e.stopPropagation()}>
                                 <div className="lang-menu" ref={exportMenuRef}>
                                   <button
                                     type="button"
@@ -5499,7 +5498,6 @@ export default function App() {
                                     aria-expanded={missingExpanded}
                                     title={t(lang, missingExpanded ? 'decks.hideMissing' : 'decks.showMissing')}
                                     onClick={(e) => { e.stopPropagation(); setMissingExpanded((v) => !v) }}
-                                    onKeyDown={(e) => e.stopPropagation()}
                                   >
                                     <span>{t(lang, 'decks.missingCopies')}</span>
                                     <b>{sums.missingPriced > 0 ? fmtEur(lang, sums.missingLow) : '—'}</b>
@@ -5511,7 +5509,7 @@ export default function App() {
                                 )}
                               </div>
                             )}
-                            <div className="deck-hero-actions" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
+                            <div className="deck-hero-actions" onClick={(e) => e.stopPropagation()}>
                               {isDeckComplete(d.cards) && (
                                 <button type="button" className="btn small" onClick={() => openHandTester(d)}>
                                   <Icon name="hand" />{t(lang, 'hand.open')}
@@ -5550,7 +5548,6 @@ export default function App() {
                               e.stopPropagation()
                               setDeckConfirm({ kind: 'one', id: d.id, name: d.name })
                             }}
-                            onKeyDown={(e) => e.stopPropagation()}
                           >
                             <Icon name="trash" size={16} />
                           </button>
@@ -5662,7 +5659,7 @@ export default function App() {
                           else setActiveBorrowedId(g.id)
                         }}
                         onKeyDown={(e) => {
-                          if (e.key !== 'Enter' && e.key !== ' ') return
+                          if (e.target !== e.currentTarget || (e.key !== 'Enter' && e.key !== ' ')) return
                           e.preventDefault()
                           if (expanded) setActiveBorrowedId(null)
                           else setActiveBorrowedId(g.id)
@@ -5683,7 +5680,6 @@ export default function App() {
                               value={g.name}
                               onChange={(e) => updateBorrowed((group) => ({ ...group, name: e.target.value }))}
                               onClick={(e) => e.stopPropagation()}
-                              onKeyDown={(e) => e.stopPropagation()}
                               aria-label={t(lang, 'borrowed.rename')}
                             />
                           ) : (
@@ -5703,7 +5699,6 @@ export default function App() {
                               e.stopPropagation()
                               setDeckConfirm({ kind: 'borrow', id: g.id, name: g.name })
                             }}
-                            onKeyDown={(e) => e.stopPropagation()}
                           >
                             <Icon name="trash" size={16} />
                           </button>
