@@ -15,9 +15,7 @@ import { OfficialView, type OfficialState } from './OfficialView'
 import { RIOT_START, allMatches, loadOfficial, type OfficialFile, type OfficialPlayer } from './official'
 import { ReleaseNotes } from './ReleaseNotesDialog'
 import { DeckStatsView } from './DeckStatsView'
-import { TradeView } from './TradeView'
 import { gameRecord, recordsBy, type GameEntry } from './games'
-import { applyTrade, type Trade } from './trade'
 import { SearchInput } from './SearchInput'
 import { SetEmblem } from './SetEmblem'
 import {
@@ -147,8 +145,6 @@ const SIDEBAR = [
   ['rules', 'tab.rules', 'book-open', 'regeln regelwerk rules rulebook faq'],
   ['backup', 'tab.backup', 'database', 'export import wiederherstellen restore'],
 ] as const
-
-const emptyTrade = (): Trade => ({ give: [], take: [], pay: null, get: null, with: '', at: localDay() })
 
 /** One sale line in the "mark as sold?" dialog: `n` copies of a card for `price` each. Import rows carry their own
  *  date, Cardmarket shipment and `ref` (so a row is never booked twice). */
@@ -1019,10 +1015,7 @@ export default function App() {
   const [salePaste, setSalePaste] = useState('')
   const [saleReport, setSaleReport] = useState<string | null>(null)
   /** Sales tab: the cart, or the source review stack (bought or pulled, one card at a time). */
-  const [salesView, setSalesView] = useState<'cart' | 'review' | 'trade'>('cart')
-  /** Trade being put together; kept while other tabs are open, not over a restart. */
-  const [trade, setTrade] = useState<Trade>(emptyTrade)
-  const [tradeDone, setTradeDone] = useState<string | null>(null)
+  const [salesView, setSalesView] = useState<'cart' | 'review'>('cart')
   const [games, setGames] = useState<GameEntry[]>(loadGames)
   /** Deck preselected in the Matches form ("Log a match" in the deck header). */
   const [gamesView, setGamesView] = useState<'official' | 'own'>('official')
@@ -2010,7 +2003,6 @@ export default function App() {
     return [
       ...SIDEBAR.flatMap(([id, key, icon, words]) => (key === undefined ? [] : [{ id: `tab-${id}`, label: t(lang, key), icon, words: `${t(lang === 'de' ? 'en' : 'de', key)} ${words}`, run: () => switchTab(id) }])),
       { id: 'buy', label: t(lang, 'buy.open'), icon: 'card-plus', words: 'einkauf kaufen kauf purchase buy order', run: () => openBuyAsk([]) },
-      { id: 'trade', label: t(lang, 'sales.viewTrade'), icon: 'scale', words: 'tausch tauschen tauschrechner trade', run: () => goFromHome('trade') },
       { id: 'log', label: t(lang, 'games.log'), icon: 'match-log', words: 'match spiel eintragen log game', run: () => goFromHome('log') },
       { id: 'deck', label: t(lang, 'decks.new'), icon: 'plus', words: 'neues deck bauen erstellen new build create', run: () => { switchTab('decks'); newDeck() } },
       { id: 'wish', label: t(lang, 'wish.title'), icon: 'heart', words: 'wunschliste wishlist wish list preisalarm alert', run: openWish },
@@ -2048,7 +2040,7 @@ export default function App() {
     else if (to === 'wish') openWish()
     else if (to === 'sets') openSet(null)
     else if (to === 'buy') openBuyAsk([])
-    else if (to === 'review' || to === 'trade') { switchTab('sales'); setSalesView(to) }
+    else if (to === 'review') { switchTab('sales'); setSalesView(to) }
     else if (to === 'roadmap') { switchTab('stores'); setStoreView('roadmap') }
     else if (to === 'log') { switchTab('games'); setGamesView('own') }
     else if (to === 'official') { switchTab('games'); setGamesView('official') }
@@ -2530,33 +2522,6 @@ export default function App() {
   function openBuyAsk(ids: string[]) {
     setBuyQ('')
     setBuyAsk({ lines: ids.map((id) => ({ id, n: 1, foil: foilOnlyId(id), price: null })), from: '', at: localDay(), ship: null })
-  }
-
-  /** Books a trade: given cards leave (logged for what came back), the new ones join at their trade value. */
-  function bookTrade(tr: Trade) {
-    const r = applyTrade({ collection: rawCollection, copies }, tr, {
-      foilOnly: foilOnlyId,
-      nameOf: (id) => { const c = byId.get(id); return c ? displayName(c) : id },
-      note: t(lang, tr.with.trim() ? 'trade.noteWith' : 'trade.note', { name: tr.with.trim() }),
-      newId: () => crypto.randomUUID(),
-    })
-    setCollection(r.collection)
-    setCopies(r.copies)
-    setSoldLog((prev) => [...r.entries, ...prev])
-    // Traded copies cannot stay in the sales cart.
-    setSaleList((prev) => {
-      const next = { ...prev }
-      for (const { id } of tr.give) {
-        if (next[id] == null) continue
-        const left = Math.min(next[id], ownedQty(r.collection[id]))
-        if (left > 0) next[id] = left
-        else delete next[id]
-      }
-      return next
-    })
-    const count = (lines: Trade['give']) => lines.reduce((s, l) => s + l.n, 0)
-    setTradeDone(t(lang, 'trade.done', { give: count(tr.give), take: count(tr.take) }))
-    setTrade(emptyTrade())
   }
 
   /** Books the purchase: the copies join the collection and every line becomes a bought lot whose price
@@ -4076,7 +4041,6 @@ export default function App() {
     for (const c of cards) if (c.types.includes('Legend') && !m.has(displayCardName(c))) m.set(displayCardName(c), c)
     return [...m.values()]
   }, [cards])
-  const trackedCards = useMemo(() => cards.filter((c) => !isPlainRune(c)), [cards])
   const historyDeck = historyDeckId ? decks.find((d) => d.id === historyDeckId) : undefined
   const sheetDeck = sheetFor ? decks.find((d) => d.id === sheetFor.deckId) : undefined
   // The year in review: the open one, else the one the Overview's banner or the quick search would offer. Null when
@@ -4983,7 +4947,7 @@ export default function App() {
 
         {tab === 'sales' && (
           <div className="stores-view-switch" role="tablist">
-            {(['cart', 'review', 'trade'] as const).map((v) => (
+            {(['cart', 'review'] as const).map((v) => (
               <button
                 key={v}
                 type="button"
@@ -4992,30 +4956,12 @@ export default function App() {
                 className={`chip${salesView === v ? ' active' : ''}`}
                 onClick={() => setSalesView(v)}
               >
-                <Icon name={({ cart: 'shopping-cart', review: 'tag', trade: 'scale' } as const)[v]} />
-                {t(lang, ({ cart: 'sales.viewCart', review: 'sales.viewReview', trade: 'sales.viewTrade' } as const)[v])}
+                <Icon name={v === 'cart' ? 'shopping-cart' : 'tag'} />
+                {t(lang, v === 'cart' ? 'sales.viewCart' : 'sales.viewReview')}
                 {v === 'review' && reviewStack.length > 0 && <span className="review-badge">{reviewStack.length}</span>}
               </button>
             ))}
           </div>
-        )}
-
-        {tab === 'sales' && salesView === 'trade' && (
-          <TradeView
-            lang={lang}
-            trade={trade}
-            onChange={(tr) => { setTrade(tr); setTradeDone(null) }}
-            cards={trackedCards}
-            byId={byId}
-            collection={collection}
-            wanted={(id) => !!wish[id]}
-            foilOnly={foilOnlyId}
-            priceOf={(id, foil) => unitEur(priceBook?.cards[id], foil)}
-            decksOf={(id) => (decksByCard.get(id) || []).map((d) => d.name)}
-            onOpenCard={openCardLightbox}
-            onBook={bookTrade}
-            done={tradeDone}
-          />
         )}
 
         {tab === 'sales' && salesView === 'review' && (

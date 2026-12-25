@@ -21,7 +21,7 @@ const sets = [['OGN', 'Origins'], ['VEN', 'Vendetta'], ['VEN-NN', 'Vendetta | Ne
 const actions = [
   ['catalog', 'Katalog', 'Catalogue karten cards'],
   ['stores', 'Events & Termine', 'Events & Dates läden stores'],
-  ['trade', 'Trade-Rechner', 'tausch'],
+  ['alert', 'Preis-Alarm', 'wunsch'],
   ['new', 'Neues Deck', 'new create'],
 ].map(([id, label, words]) => ({ id, label, words, icon: 'plus', run() {} }))
 const rulings = {
@@ -123,7 +123,7 @@ topKey('ven', 'set VEN')
 topKey('ven-nn', 'set VEN-NN')
 topKey('catalogue', 'action catalog')
 topKey('karte', 'action catalog')
-topKey('rechner', 'action trade')
+topKey('alarm', 'action alert')
 topKey('läden', 'action stores')
 topKey('laden', 'action stores')
 topKey('neues deck', 'action new')
@@ -135,9 +135,9 @@ assert(hits('wombat').map((h) => h.key).join() === 'faq q1,faq q2', 'the questio
 // Nothing typed, or nothing that counts: what was opened last (what is gone drops out), then every tab and action once.
 for (const q of ['', '   ', '(', '*', '.']) {
   assert(search(q).map((g) => g.id).join() === 'action' && hits(q).length === actions.length, `"${q}": tabs and actions`)
-  const [recent, rest] = search(q, [`rule ${core.id} ${heading.n}`, 'deck gone', 'action trade', `card ${star.id}`])
-  assert(recent.id === 'recent' && recent.hits.map((h) => h.key).join() === [`rule ${core.id} ${heading.n}`, 'action trade', `card ${star.id}`].join(), 'last opened first')
-  assert(rest.hits.length === actions.length - 1 && rest.hits.every((h) => h.key !== 'action trade'), 'no action twice')
+  const [recent, rest] = search(q, [`rule ${core.id} ${heading.n}`, 'deck gone', 'action alert', `card ${star.id}`])
+  assert(recent.id === 'recent' && recent.hits.map((h) => h.key).join() === [`rule ${core.id} ${heading.n}`, 'action alert', `card ${star.id}`].join(), 'last opened first')
+  assert(rest.hits.length === actions.length - 1 && rest.hits.every((h) => h.key !== 'action alert'), 'no action twice')
 }
 assert(search('xyzzyqq').length === 0 && search('vex xyzzyqq').length === 0, 'nonsense finds nothing')
 const bare = spotIndex({ ...source, cards: [], decks: [], sets: [], rules: null, rulings: null })

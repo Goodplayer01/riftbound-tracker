@@ -56,7 +56,6 @@ jobs:
           node --experimental-strip-types scripts/check_releasenotes.mjs
           node --experimental-strip-types scripts/check_riot.mjs
           node --experimental-strip-types scripts/check_deckstats.mjs
-          node --experimental-strip-types scripts/check_trade.mjs
           node scripts/check_errata.mjs
           node --experimental-strip-types scripts/check_tilt.mjs
           node --experimental-strip-types scripts/check_rulings.mjs

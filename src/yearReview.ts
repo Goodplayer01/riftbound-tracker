@@ -56,7 +56,7 @@ export type YearPage =
   /** `counted` of all `copies` have a price on the first and the last day of the line, only they are in it. The others are
    *  worth `rest` today. */
   | { kind: 'prices'; line: { at: string; eur: number }[]; counted: number; copies: number; rest: number; riser: (Worth & { from: number }) | null }
-  /** `bought` only knows copies that are still there and have a day. Both sides include trades. */
+  /** `bought` only knows copies that are still there and have a day. */
   | { kind: 'moves'; bought: Moved | null; sold: Moved | null }
 
 /** Numbers for the picture. It gets shared, so none of them tells a name, a place or an amount of money. */
