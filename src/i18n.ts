@@ -342,6 +342,16 @@ const de: Record<string, string> = {
   // Quick search, Ctrl+K (Spotlight.tsx)
   'spot.open': 'Suchen',
   'spot.keys': 'Strg K',
+  'spot.placeholder': 'Karten, Decks, Sets, Regeln und Aktionen',
+  'spot.top': 'Top-Treffer',
+  'spot.recent': 'Zuletzt geöffnet',
+  'spot.card': 'Karten',
+  'spot.deck': 'Decks',
+  'spot.set': 'Sets',
+  'spot.action': 'Tabs und Aktionen',
+  'spot.rule': 'Regeln',
+  'spot.faq': 'FAQ',
+  'spot.prints': '{n} Drucke',
 
   'tab.games': 'Matches',
   'home.title': 'Übersicht',
@@ -1398,6 +1408,16 @@ const en: Record<string, string> = {
   // Quick search, Ctrl+K (Spotlight.tsx)
   'spot.open': 'Search',
   'spot.keys': 'Ctrl K',
+  'spot.placeholder': 'Cards, decks, sets, rules and actions',
+  'spot.top': 'Top hit',
+  'spot.recent': 'Recently opened',
+  'spot.card': 'Cards',
+  'spot.deck': 'Decks',
+  'spot.set': 'Sets',
+  'spot.action': 'Tabs and actions',
+  'spot.rule': 'Rules',
+  'spot.faq': 'FAQ',
+  'spot.prints': '{n} prints',
 
   'tab.games': 'Matches',
   'home.title': 'Overview',
