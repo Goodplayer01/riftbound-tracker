@@ -6,6 +6,12 @@ export const RELEASES_URL = 'https://github.com/Goodplayer01/riftbound-tracker/r
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '2.3.6',
+    date: '2026-12-25',
+    de: ['Der Trade-Rechner ist weg, damit die App schlank bleibt. Schon gebuchte Trades bleiben in der Verkaufsliste und in deiner Sammlung'],
+    en: ['The trade calculator is gone to keep the app lean. Trades you already booked stay in the sold list and in your collection'],
+  },
+  {
     version: '2.3.5',
     date: '2026-12-25',
     de: [
