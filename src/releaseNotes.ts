@@ -6,6 +6,32 @@ export const RELEASES_URL = 'https://github.com/Goodplayer01/riftbound-tracker/r
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '2.3.5',
+    date: '2026-12-25',
+    de: [
+      'Offizielle Rulings: In der Kartenansicht steht jetzt, was Riot in den FAQs und Regeln zu einer Karte sagt. Da Rules hat dazu einen neuen Bereich FAQ, und Regelnummern führen direkt zur Regel und wieder zurück',
+      'Schnellsuche mit Strg+K: findet Karten, Decks, Sets, Regeln, FAQ, Tabs und Aktionen, egal wo du gerade bist',
+      'Deck-Verlauf: Jedes Deck merkt sich seine früheren Listen. Unter „Verlauf“ siehst du, was du wann geändert hast und wie jede Liste lief, und gehst mit einem Klick zu ihr zurück',
+      'Deine nächsten Events in der Übersicht: wann, wo, wie viele kommen und dein Platz auf der Warteliste. Aufgeklappt siehst du die Spieler mit deiner Bilanz gegen sie und speicherst den Termin im Kalender',
+      'Turnier-Deckliste als PDF, im Export-Menü eines Decks: eine A4-Seite zum Ausdrucken und Abgeben. Die App sagt dir vorher, wenn etwas nicht zu den Tournament Rules passt',
+      'Dein Riftbound-Jahr: Im Dezember und Januar blickt die Übersicht auf dein Jahr zurück, mit deinen Matches, deiner Legend und deiner Sammlung. Am Ende gibt es ein Bild zum Teilen, ohne Namen und ohne Preise',
+      'Das große Bild in der Kartenansicht neigt sich mit der Maus wie eine echte Karte, und reine Foil-Karten schimmern dabei',
+      'Errata: Acht Karten aus Riots Vendetta-Errata fehlten, und einige Texte zeigten falsche Symbole. In den Core Rules fehlten acht Überschriften',
+      'Behoben: Escape schließt wieder jedes Fenster eines Decks, die Suche findet ganze Namen wie „Vex, Gloomist“, und nach „Alle Decks löschen“ überschreibt „Wiederherstellen“ keine neuen Decks mehr',
+    ],
+    en: [
+      "Official rulings: the card detail now shows what Riot's FAQs and rules say about a card. Da Rules has a new FAQ section, and rule numbers lead straight to the rule and back",
+      'Quick search with Ctrl+K: finds cards, decks, sets, rules, FAQ, tabs and actions from anywhere in the app',
+      'Deck history: every deck remembers its earlier lists. "History" shows what you changed and when and how each list did, and takes you back to it with one click',
+      'Your next events on the Overview: when, where, how many are coming and your place on the waitlist. Open one to see the players with your record against them and save the date to your calendar',
+      "Tournament deck list as a PDF, in a deck's Export menu: one A4 page to print and hand in. The app tells you first when something does not match the Tournament Rules",
+      'Your Riftbound year: in December and January the Overview looks back on your year, with your matches, your Legend and your collection. It ends with a picture to share, without names or prices',
+      'The large picture in the card detail leans with the mouse like a real card, and foil only prints shimmer as it moves',
+      "Errata: eight cards from Riot's Vendetta errata were missing and some texts showed wrong symbols. The Core Rules lacked eight headings",
+      'Fixed: Escape closes every window of a deck again, the search finds full names like "Vex, Gloomist", and after "Delete all decks" restoring no longer overwrites new decks',
+    ],
+  },
+  {
     version: '2.3.4',
     date: '2026-12-24',
     de: [

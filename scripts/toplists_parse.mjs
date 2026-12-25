@@ -55,6 +55,8 @@ export function buildToplists(articles, cards) {
     const m = c.types.includes('Legend') ? legendNames : names
     if (!m.has(loose(display(c)))) m.set(loose(display(c)), display(c))
   }
+  // Riot's lists name a Signature card as printed ("Stormbringer"), the catalogue adds the champion to some.
+  for (const c of cards) if (c.superTypes?.includes('Signature') && !names.has(loose(c.name))) names.set(loose(c.name), display(c))
   const known = (lines) => lines.flatMap(([n, name]) => (names.has(loose(name)) ? [[n, names.get(loose(name))]] : []))
   const total = (lines) => lines.reduce((s, [n]) => s + n, 0)
 

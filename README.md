@@ -21,8 +21,14 @@ Here's everything that's in it so far.
 The start page: what changed since last week and what is open.
 
 - Collection value with the change over the last week, and the cards of yours that went up or down the most
+- Your next events: once the app knows your Riot ID and a home location, it finds the events around you that you are signed up for. Day, time and countdown, how many are coming, your place on the waitlist. Open one to see who else plays, with your own record against them, save the date to your calendar or print your deck list
 - Your decks with what is still missing, the sets you are closest to finishing, price alerts, your latest matches and the next official dates
-- Every block opens its tab
+- The blocks open their tabs
+- Your Riftbound year: in December and January the Overview offers a look back, page by page, with your matches, your best finish, your Legend, your collection and how prices moved. It ends with a picture to share that holds no names and no prices
+
+**Quick search**
+
+Press Ctrl+K anywhere, or click the search field at the top of the sidebar: it finds cards, decks, sets, rules, answers from Riot's FAQ, tabs and actions, with a preview on the right. Arrow keys and Enter are all you need.
 
 **Matches**
 
@@ -65,6 +71,8 @@ This is where it all started: see at a glance what you have, what's missing and 
 - Battlefields are shown sideways in the detail view so the text is straight
 - Ban badges for Standard and 2v2
 - An Errata tag on cards with official errata, and the new text right under the card in the detail view
+- Official rulings under the card: the questions from Riot's rules FAQs that are about it, with the answer, the source and its date, and the rules that name it. Every keyword links to its rule
+- The big art leans with your mouse like a real card, and foil only prints shimmer
 
 **Prices**
 
@@ -86,6 +94,8 @@ Building decks is half the fun of Riftbound, so this part got a lot of love.
 - Runes as one big counter per domain of your Legend. Add Runes lists the alt art and Nexus Night runes, the counters cover the normal ones
 - The open deck shows its Legend big, with the deck's value and what the missing copies would cost. Click the missing tile to list those cards by set with big images, add them to your collection, or copy them as a Cardmarket wants list
 - Deck Curve: Energy and Might curve, Units, Spells and Gear, domains with their Power costs, and the chance to have a card (or any of several) by a given turn, with or without a mulligan, plus your runes by domain
+- History: every deck remembers its earlier lists by itself. See what you changed and when, how each list did in your match log, and go back to an earlier list with one click, or turn it into a new deck. Give a version a name if you want to find it again
+- Tournament deck list as a PDF: one clean A4 page to print and hand in, with everything the Tournament Rules ask for. The app tells you first what a judge would object to, like banned cards or missing runes
 - Import and export deck lists as text. Card codes in brackets like `[RAD-SP3]` (Rift Atlas and similar) pick the exact print, alt arts included
 - Drag decks around to sort them
 - Delete asks first, and Delete all can be undone until you close the app
@@ -115,13 +125,13 @@ When a card changes hands for good, say you traded it or sold it to them, tick i
 
 **Events & Dates**
 
-Local Events shows Riftbound stores on a map with a radius around you, taken from the official event search on playriftbound.com: every store with upcoming events, its contact info, its next events (date, type, entry fee, sign-ups) with a link to each event, and the list of players signed up for an event (Riot ID, checked in, waitlist) with each player's community Elo and tier from [eloshowdown.com](https://eloshowdown.com/riftbound/rankings/) where they are tracked. Save a place as home location and the search runs there as soon as you open the view. Hover a pin to see the store and its next events, hover a store in the list to find its pin, and filter by day (today, tomorrow, next 7 days) and event kind (Nexus Night, Summoner Skirmish, other).
+Local Events shows Riftbound stores on a map with a radius around you, taken from the official event search on playriftbound.com: every store with upcoming events, its contact info, its next events (date, type, entry fee, sign-ups) with a link to each event, and the list of players signed up for an event (Riot ID, checked in, waitlist, and your own record against people you have met) with each player's community Elo and tier from [eloshowdown.com](https://eloshowdown.com/riftbound/rankings/) where they are tracked. Save a place as home location and the search runs there as soon as you open the view. Hover a pin to see the store and its next events, hover a store in the list to find its pin, and filter by day (today, tomorrow, next 7 days) and event kind (Nexus Night, Summoner Skirmish, other).
 
 Dates lists Riot's official dates still ahead: set releases and Pre-Rift weeks, Summoner Skirmish, Regional and Continental Championships, Showdown Series and conventions, by month with a countdown. Dates in Germany are highlighted. New dates come with the app's data updates, no new version needed.
 
 **Da Rules**
 
-The official Riftbound Core Rules and Tournament Rules right in the app, with a search: type a rule number like `350.2` or a few words like `token play` in any order, matches are highlighted, and a click on a rule number shows it in context. The rules come from the PDFs Riot links on playriftbound.com and are checked every day, so a rules update shows up in the app without a new version.
+The official Riftbound Core Rules and Tournament Rules right in the app, with a search: type a rule number like `350.2` or a few words like `token play` in any order, matches are highlighted, and a click on a rule number shows it in context. Rule numbers inside the text lead to that rule, and Back takes you to where you were. The FAQ next to them holds the questions and answers from Riot's rules FAQ articles, newest set first, with the same search; the app loads them from playriftbound.com and always links the original article. The rules come from the PDFs Riot links on playriftbound.com and are checked every day, so a rules update shows up in the app without a new version.
 
 **Backup**
 
@@ -143,7 +153,7 @@ Everything in the app fits in one JSON file: your collection with language, cond
 
 ## Note
 
-I built this app for myself and my friends I play with in real life. Anyone is welcome to use it, but it's a hobby project with no commercial goal of any kind: it's free, has no ads, no tracking and no accounts, and it runs 100 % locally on your PC.
+I built this app for myself and my friends I play with in real life. Anyone is welcome to use it, but it's a hobby project with no commercial goal of any kind: it's free, has no ads, no tracking and no accounts, and it runs 100 % locally on your PC. What it fetches comes straight from the source: prices and card data from this repository, events, matches and rules from Riot. If you enter a home location, the app looks it up on OpenStreetMap and asks Riot for the events in that area; your Riot ID is only compared on your PC and never sent.
 
 Deakrix Riftbound Tracker isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, Riftbound and all associated properties are trademarks or registered trademarks of Riot Games, Inc. It's not affiliated with UVS Games either.
 

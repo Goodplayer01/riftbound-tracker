@@ -27,6 +27,14 @@ export function parseRules(lines) {
       cur.t += /^Example\b/.test(s) ? `\n${s}` : `${cur.t.endsWith('-') ? '' : ' '}${s}`
     }
   }
+  // Some headings are set further in and landed in the text before them: "... from the Chain. 408. Game Actions".
+  // It has to be the next number, and not a reference ("See rule 408. ...").
+  for (let i = 0; i < rules.length; i++) {
+    const m = /^([\s\S]*(?<!\brules?)) (\d{3})\. ([A-Z][^.:;!?]{0,68})$/.exec(rules[i].t)
+    if (!m || Number(m[2]) !== parseInt(rules[i].n) + 1 || rules.some((r) => r.n === m[2])) continue
+    rules[i].t = m[1]
+    rules.splice(i + 1, 0, { n: m[2], t: m[3] })
+  }
   // "101. Deck Construction": top level number, short text without closing punctuation.
   for (const r of rules) {
     if (!r.n.includes('.') && r.t.length < 70 && !/[.:;!?)]$/.test(r.t) && !r.t.includes('\n')) r.h = true

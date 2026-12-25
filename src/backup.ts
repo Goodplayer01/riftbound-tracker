@@ -3,8 +3,8 @@
 export const BACKUP_APP = 'deakrix-riftbound-tracker'
 export const BACKUP_FORMAT = 1
 
-/** Caches reload by themselves, the CardTrader token (removed feature) is personal, rb.backup.* are the app's own snapshots. */
-const SKIP = /^rb\.(prices\.|cardtrader\.|backup\.|official\.)/
+/** Caches reload by themselves, the CardTrader token (removed feature) and the real name in rb.noted are personal, rb.backup.* are the app's own snapshots. */
+const SKIP = /^rb\.(prices\.|cardtrader\.|backup\.|official\.|rulings\.|noted\.)/
 /** Keys that hold a plain string instead of JSON. */
 const PLAIN = new Set(['riftbound-lang', 'riftbound-hide-nexus-night', 'rb.storeHome.v1', 'rb.poolHidden'])
 
@@ -46,7 +46,8 @@ export function parseBackup(text: string): BackupFile | BackupError {
   const f = b as Partial<BackupFile>
   if (f.app !== BACKUP_APP || typeof f.format !== 'number' || !f.data || typeof f.data !== 'object' || Array.isArray(f.data)) return 'invalid'
   if (f.format > BACKUP_FORMAT) return 'newer'
-  const entries = Object.entries(f.data)
+  // An older version does not know the newer caches and saves them too (after going back to it): leave them out.
+  const entries = Object.entries(f.data).filter(([k]) => !SKIP.test(k))
   if (!entries.length) return 'invalid'
   for (const [k, v] of entries) {
     if (!isBackupKey(k) || typeof v !== 'string') return 'invalid'
@@ -60,7 +61,7 @@ export function parseBackup(text: string): BackupFile | BackupError {
       }
     }
   }
-  return { app: BACKUP_APP, format: f.format, at: String(f.at ?? ''), version: String(f.version ?? ''), data: f.data as Record<string, string> }
+  return { app: BACKUP_APP, format: f.format, at: String(f.at ?? ''), version: String(f.version ?? ''), data: Object.fromEntries(entries) as Record<string, string> }
 }
 
 export type BackupSummary = { cards: number; copies: number; decks: number; wish: number; sales: number; borrowed: number; games: number }
@@ -112,7 +113,7 @@ export const BACKUP_GROUPS = ['collection', 'decks', 'wish', 'sales', 'borrowed'
 export type BackupGroup = (typeof BACKUP_GROUPS)[number]
 const GROUP_KEYS: [BackupGroup, string[]][] = [
   ['collection', ['rb.collection.v1', 'rb.copies.v1']],
-  ['decks', ['rb.decks.v1', 'rb.deckGifts.v1']],
+  ['decks', ['rb.decks.v1', 'rb.deckGifts.v1', 'rb.deckVersions.v1']],
   ['wish', ['rb.wishlist.v1', 'rb.wishTargets.v1', 'rb.wishAlertsSeen.v1']],
   ['sales', ['rb.sales.v1', 'rb.saleAsks.v1', 'rb.soldLog.v1']],
   ['borrowed', ['rb.borrowed.v1']],
@@ -123,9 +124,12 @@ export function backupGroup(key: string): BackupGroup {
   return GROUP_KEYS.find(([, keys]) => keys.includes(key))?.[0] ?? 'other'
 }
 
+/** A file from before 2.3.5 knows no deck history: the app's own stays, and its decks still count as the same. */
+const keeps = (k: string, b: BackupFile) => k === 'rb.deckVersions.v1' && !(k in b.data)
+
 /** True when this part holds exactly the same data in the app and in the file, so restoring it changes nothing. */
 export function sameGroup(store: Store, b: BackupFile, group: BackupGroup) {
-  const keys = new Set([...backupKeys(store), ...Object.keys(b.data)].filter((k) => backupGroup(k) === group))
+  const keys = new Set([...backupKeys(store), ...Object.keys(b.data)].filter((k) => backupGroup(k) === group && !keeps(k, b)))
   return [...keys].every((k) => (store.getItem(k) ?? null) === (b.data[k] ?? null))
 }
 
@@ -133,6 +137,6 @@ export function sameGroup(store: Store, b: BackupFile, group: BackupGroup) {
  *  written as stored. Keys of parts not chosen stay exactly as they are. */
 export function restoreBackup(store: Store, b: BackupFile, groups: ReadonlySet<BackupGroup> = new Set(BACKUP_GROUPS)) {
   const chosen = (k: string) => groups.has(backupGroup(k))
-  for (const k of backupKeys(store)) if (chosen(k) && !(k in b.data)) store.removeItem(k)
+  for (const k of backupKeys(store)) if (chosen(k) && !(k in b.data) && !keeps(k, b)) store.removeItem(k)
   for (const [k, v] of Object.entries(b.data)) if (chosen(k)) store.setItem(k, v)
 }

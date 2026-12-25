@@ -69,6 +69,17 @@ assert(parseBackup(JSON.stringify({ ...b, data: { ...b.data, 'rb.decks.v1': 'nul
 assert(parseBackup(JSON.stringify({ ...b, data: { ...b.data, 'rb.collection.v1': '7' } })) === 'invalid', 'number as collection')
 assert(typeof parseBackup(JSON.stringify({ ...b, data: { ...b.data, 'rb.someFutureKey.v1': '1' } })) === 'object', 'other keys may hold plain values')
 
+// 2.3.4 does not know the caches of 2.3.5 and puts them into its backups: they are left out, the rest is good.
+const mixed = parseBackup(JSON.stringify({ ...b, data: { ...b.data, 'rb.rulings.v1': '{"at":1}', 'rb.noted.v1': '{"name":"X"}' } }))
+assert(typeof mixed === 'object' && mixed.data['rb.decks.v1'] && !('rb.rulings.v1' in mixed.data) && !('rb.noted.v1' in mixed.data), 'caches in a file are left out')
+// A file from before the deck history leaves the app's own alone, a newer one replaces it.
+const withHistory = store({ ...user, 'rb.deckVersions.v1': '{"d1":[1]}' })
+assert(sameGroup(withHistory, parsed, 'decks'), 'the same decks count as the same without a history in the file')
+restoreBackup(withHistory, parsed, new Set(['decks']))
+assert(withHistory.getItem('rb.deckVersions.v1') === '{"d1":[1]}', 'an old file does not delete the history')
+restoreBackup(withHistory, { ...parsed, data: { ...parsed.data, 'rb.deckVersions.v1': '{"d2":[2]}' } }, new Set(['decks']))
+assert(withHistory.getItem('rb.deckVersions.v1') === '{"d2":[2]}', 'a history in the file comes along')
+
 // The app reads stored values the same way: a wrong shape gives an empty list or map, never a crash.
 const broken = { 'rb.decks.v1': 'null', 'rb.collection.v1': '[1,2]' }
 globalThis.localStorage = { getItem: (k) => broken[k] ?? null, setItem: () => {} }

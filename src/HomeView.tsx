@@ -24,7 +24,7 @@ export type HomeSet = { id: string; name: string; total: number; owned: number; 
 export type HomeTarget = 'value' | 'wish' | 'review' | 'decks' | 'official' | 'log' | 'sets' | 'roadmap' | 'catalog' | 'buy' | 'trade'
 
 /** Start page: what changed since last week and what is open, each block a way into its tab. */
-export function HomeView({ lang, value, points, weighted, collection, byId, alerts, sets, decks, games, official, review, onOpenCard, onOpenDeck, onOpenSet, onGo }: {
+export function HomeView({ lang, value, points, weighted, collection, byId, alerts, sets, decks, games, official: found, review, banner, events, onOpenCard, onOpenDeck, onOpenSet, onGo }: {
   lang: Lang
   /** collection value today */
   value: number | null
@@ -42,6 +42,10 @@ export function HomeView({ lang, value, points, weighted, collection, byId, aler
   official: ReturnType<typeof allMatches> | null
   /** owned cards whose source is still open */
   review: number
+  /** over the tiles: the year in review around the turn of the year */
+  banner?: ReactNode
+  /** top of the last column: the events the user is signed up for */
+  events?: ReactNode
   onOpenCard: (c: Card) => void
   onOpenDeck: (id: string) => void
   onOpenSet: (id: string) => void
@@ -83,6 +87,8 @@ export function HomeView({ lang, value, points, weighted, collection, byId, aler
     return vals.map((v, i) => `${i ? 'L' : 'M'}${(((v.at - t0) / (vals[vals.length - 1].at - t0 || 1)) * 100).toFixed(2)},${(36 - ((v.eur - lo) / span) * 32).toFixed(2)}`).join(' ')
   }, [points, weighted])
 
+  // Nothing official found yet: the own log stands in here too.
+  const official = found?.length || !games.length ? found : null
   const all = gameRecord(official ?? games)
   const toGames: HomeTarget = official || !games.length ? 'official' : 'log'
   const next = upcoming(dates?.items ?? [], today).slice(0, 5)
@@ -115,6 +121,7 @@ export function HomeView({ lang, value, points, weighted, collection, byId, aler
         <button type="button" className="btn primary" onClick={() => onGo('log')}><Icon name="trophy" />{t(lang, 'games.log')}</button>
       </div>
 
+      {banner}
       <div className="home-tiles">
         <button type="button" className="deck-stat home-value" onClick={() => onGo('value')} title={t(lang, 'value.open')}>
           {spark && (
@@ -171,6 +178,7 @@ export function HomeView({ lang, value, points, weighted, collection, byId, aler
           )))}
         </div>
         <div>
+          {events}
           {alerts.length > 0 && block(t(lang, 'home.alerts'), 'wish', alerts.slice(0, 5).map(([id, eur]) => {
             const c = byId.get(id)
             return c && (

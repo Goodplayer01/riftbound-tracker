@@ -2,6 +2,9 @@ import { cleanCopyBook, type CopyBook } from './copies.ts'
 import { cleanSoldLog, type SoldEntry } from './soldLog.ts'
 import { cleanGames, type GameEntry } from './games.ts'
 import { cleanOfficial, oldEvents, type OfficialFile, type OfficialPlayer } from './official.ts'
+import { cleanDeckVersions, type DeckVersions } from './deckHistory.ts'
+import { cleanMyEvents, type MyEventsFile } from './myEvents.ts'
+import { cleanRulings, type RulingsFile } from './rulings.ts'
 import type { DeckGift } from './deckHelpers'
 import type { BorrowedGroup, Deck, Owned } from './types'
 
@@ -27,6 +30,17 @@ function writeJson(key: string, value: unknown) {
   localStorage.setItem(key, JSON.stringify(value))
 }
 
+/** For caches and extras: nothing to keep clears the key (so a backup from before the feature still counts as
+ *  the same), and a full storage loses this write instead of stopping the app. */
+function writeExtra(key: string, value: object | null) {
+  try {
+    if (!value || !Object.keys(value).length) localStorage.removeItem(key)
+    else writeJson(key, value)
+  } catch {
+    // Storage full: the app goes on with what is in memory.
+  }
+}
+
 export function loadCollection(): Collection {
   return readJson(COLLECTION_KEY, {})
 }
@@ -37,6 +51,7 @@ export function saveCollection(c: Collection) {
 
 export function loadDecks(): Deck[] {
   return readJson<Deck[]>(DECKS_KEY, []).filter((d) => d && Array.isArray(d.cards))
+    .map((d) => ({ ...d, name: typeof d.name === 'string' ? d.name : '', cards: d.cards.filter((c) => c && typeof c.id === 'string') }))
 }
 
 export function saveDecks(d: Deck[]) {
@@ -145,6 +160,52 @@ export function loadOfficialFile(): OfficialFile | null {
 export function saveOfficialFile(f: OfficialFile | null) {
   if (f) writeJson(OFFICIAL_KEY, f)
   else localStorage.removeItem(OFFICIAL_KEY)
+}
+
+/** Earlier lists of every deck (`src/deckHistory.ts`), in the "decks" backup group. */
+const DECK_VERSIONS_KEY = 'rb.deckVersions.v1'
+
+export function loadDeckVersions(): DeckVersions {
+  return cleanDeckVersions(readJson<object>(DECK_VERSIONS_KEY, {}))
+}
+
+export function saveDeckVersions(v: DeckVersions) {
+  writeExtra(DECK_VERSIONS_KEY, v)
+}
+
+/** Events the user is signed up for (`src/myEvents.ts`): a cache under `rb.official.`, so no backup holds it. */
+const MY_EVENTS_KEY = 'rb.official.upcoming.v1'
+
+export function loadMyEventsFile(): MyEventsFile | null {
+  return cleanMyEvents(readJson<object>(MY_EVENTS_KEY, {}))
+}
+
+export function saveMyEventsFile(f: MyEventsFile | null) {
+  writeExtra(MY_EVENTS_KEY, f)
+}
+
+/** Riot's FAQ articles as last loaded (`src/rulings.ts`): a cache, never in a backup. */
+const RULINGS_KEY = 'rb.rulings.v1'
+
+export function loadRulingsFile(): RulingsFile | null {
+  return cleanRulings(readJson<object>(RULINGS_KEY, {}))
+}
+
+export function saveRulingsFile(f: RulingsFile | null) {
+  writeExtra(RULINGS_KEY, f)
+}
+
+/** Small things this PC remembers, not in a backup (it is shared with friends, and `name` is the player's real one): `name` for the deck registration sheet, `year` whose review was dismissed. */
+const NOTED_KEY = 'rb.noted.v1'
+export type Noted = { name?: string; year?: number }
+
+export function loadNoted(): Noted {
+  const n = readJson<Record<string, unknown>>(NOTED_KEY, {})
+  return { ...(typeof n.name === 'string' ? { name: n.name } : {}), ...(typeof n.year === 'number' ? { year: n.year } : {}) }
+}
+
+export function saveNoted(n: Noted) {
+  writeExtra(NOTED_KEY, n)
 }
 
 const COPIES_KEY = 'rb.copies.v1'

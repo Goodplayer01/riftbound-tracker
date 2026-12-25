@@ -9,7 +9,7 @@ const LEGAL = "Deakrix Riftbound Tracker isn't endorsed by Riot Games and doesn'
 /** What changed per version, opened from the bottom of the sidebar. */
 export function ReleaseNotes({ lang, version, onClose, openLink }: { lang: Lang; version: string; onClose: () => void; openLink: (url: string) => void }) {
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && document.querySelectorAll('.card-lightbox').length <= 1) onClose() }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [onClose])

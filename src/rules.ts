@@ -3,6 +3,7 @@
  *  like the prices, so new rules reach every app without a release; the bundled copy covers offline. */
 
 import { loadLiveJson } from './liveJson.ts'
+import { searchNorm } from './search.ts'
 
 export type Rule = { n: string; t: string; h?: true }
 export type RulesDoc = { id: string; title: string; lastUpdated: string; url: string; rules: Rule[] }
@@ -18,9 +19,15 @@ export function loadRules(): Promise<RulesFile | null> {
   return loadLiveJson('rules.json', isRulesFile)
 }
 
-/** Lower case search words; empty when there is nothing to search for. */
+/** Lower case search words without apostrophes; empty when there is nothing to search for. */
 export function searchWords(query: string) {
-  return query.toLowerCase().split(/\s+/).filter(Boolean)
+  return searchNorm(query).split(/\s+/).filter(Boolean)
+}
+
+/** Every word somewhere in the text, in any order. */
+export function hasWords(text: string, words: string[]) {
+  const s = searchNorm(text)
+  return words.every((w) => s.includes(w))
 }
 
 /**
@@ -34,8 +41,5 @@ export function searchRules(rules: Rule[], query: string): Rule[] {
     const p = words[0].replace(/\.$/, '')
     return rules.filter((r) => r.n === p || r.n.startsWith(`${p}.`) || (p.length < 3 && !p.includes('.') && r.n.startsWith(p)))
   }
-  return rules.filter((r) => {
-    const s = r.t.toLowerCase()
-    return words.every((w) => s.includes(w))
-  })
+  return rules.filter((r) => hasWords(r.t, words))
 }

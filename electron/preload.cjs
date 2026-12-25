@@ -25,6 +25,8 @@ contextBridge.exposeInMainWorld('riftbound', {
   fetchJson: (url) => ipcRenderer.invoke('net:fetchJson', url),
   rbEvents: (req) => ipcRenderer.invoke('net:rbEvents', req),
   elo: (req) => ipcRenderer.invoke('net:elo', req),
+  riotNews: (req) => ipcRenderer.invoke('net:riotNews', req),
+  savePdf: (req) => ipcRenderer.invoke('pdf:save', req),
   fetchImageDataUrl: (url) => ipcRenderer.invoke('net:fetchImageDataUrl', url),
   backupList: () => ipcRenderer.invoke('backup:list'),
   backupWrite: (kind, text) => ipcRenderer.invoke('backup:write', kind, text),

@@ -19,6 +19,7 @@ assert(names('kaisa').has("Kai'Sa"), 'kaisa finds Kai\'Sa')
 const vexLegend = hits('vex legend')
 assert(vexLegend.length > 0 && vexLegend.every((c) => c.name === 'Vex' && c.types.includes('Legend')), 'vex legend finds only Vex Legends')
 assert(hits('legend vex').length === vexLegend.length, 'word order does not matter')
+assert(hits('Vex, Gloomist').length > 0 && hits('Vex, Gloomist').every((c) => c.name === 'Vex' && c.subtitle === 'Gloomist'), 'a full name is found as it is written')
 assert(hits('').length === cards.length && hits('   ').length === cards.length, 'empty query matches all')
 
 // Deck import: a list without the apostrophe still resolves.
