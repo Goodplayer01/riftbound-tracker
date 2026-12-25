@@ -1,13 +1,14 @@
 import { useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
 import { cardThumb } from './cardImages'
+import { RulingAnswer } from './CardRules'
 import { displayCardName } from './deckHelpers'
 import { Icon, type IconName } from './Icon'
 import { t, type Lang } from './i18n'
 import { Thumb } from './MatchupView'
 import { ruleWithParts, spotIndex, spotSearch, type SpotAction, type SpotHit, type SpotSet } from './quickSearch'
-import type { RulesFile } from './rules'
+import type { Rule, RulesFile } from './rules'
 import { RulesText } from './RulesText'
-import type { RulesTarget, RulingsFile } from './rulings'
+import { appSymbols, type RulesTarget, type RulingsFile } from './rulings'
 import { SetEmblem } from './SetEmblem'
 import type { Card, Deck } from './types'
 
@@ -19,12 +20,11 @@ const variant = (c: Card) => (c.signed ? 'Signed' : c.overnumbered ? 'Overnumber
 const cardLine = (c: Card) => [c.types.join('/'), c.code, c.setName || c.set, variant(c)].filter(Boolean).join(' · ')
 const sign = (name: IconName) => <span className="spot-sign"><Icon name={name} /></span>
 
-/** Rules text and answers: paragraphs, examples set apart like in Da Rules. A rule (`n`) keeps its shorthand as text,
- *  because there [C] is not the Chaos rune but the card's own domain. */
-function Paragraphs({ text, n }: { text: string[]; n?: string }) {
-  return text.map((p, i) => (
+/** A rule with its examples set apart like in Da Rules. */
+function RuleParagraphs({ rule }: { rule: Rule }) {
+  return appSymbols(rule.t).split('\n').map((p, i) => (
     <p key={i} className={/^Example\b/.test(p) ? 'rule-example' : undefined}>
-      {n && i === 0 && <span className="rule-num">{n}</span>} {n ? p : <RulesText text={p} />}
+      {i === 0 && <span className="rule-num">{rule.n}</span>} <RulesText text={p} />
     </p>
   ))
 }
@@ -161,7 +161,7 @@ export function Spotlight({ lang, cards, owned, decks, legendOf, sets, actions, 
         <div className="rule-text">
           <p className="sub">{src && `${src.title} · ${new Date(src.at).toLocaleDateString(lang === 'de' ? 'de-DE' : 'en-GB')}`}</p>
           <h3><RulesText text={h.item.q} /></h3>
-          <Paragraphs text={h.item.a} />
+          {src && <RulingAnswer r={h.item} source={src} rules={rules} links={{ lang, known: () => false, onRule }} />}
         </div>
       )
     }
@@ -170,7 +170,7 @@ export function Spotlight({ lang, cards, owned, decks, legendOf, sets, actions, 
       <div className="rule-text">
         <p className="sub">{h.doc.title}</p>
         {head && <h3>{head.n} {head.t}</h3>}
-        {parts.map((r) => <Paragraphs key={r.n} n={r.n} text={r.t.split('\n')} />)}
+        {parts.map((r) => <RuleParagraphs key={r.n} rule={r} />)}
       </div>
     )
   }

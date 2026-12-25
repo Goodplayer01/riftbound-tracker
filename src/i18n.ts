@@ -1051,7 +1051,7 @@ const de: Record<string, string> = {
 
   'card.keywords': 'Keywords',
   'kw.accelerate.name': 'Accelerate',
-  'kw.accelerate.blurb': 'Beim Spielen darfst du [1][C] als zusätzliche Kosten zahlen. Wenn du das tust, komme ich ready ins Spiel.',
+  'kw.accelerate.blurb': 'Beim Spielen darfst du [1][Power] als zusätzliche Kosten zahlen. Wenn du das tust, komme ich ready ins Spiel.',
   'kw.action.name': 'Action',
   'kw.action.blurb': 'Kann in Showdowns am Zug jedes Spielers gespielt (bzw. die aktivierte Ability genutzt) werden.',
   'kw.ambush.name': 'Ambush',
@@ -2130,7 +2130,7 @@ const en: Record<string, string> = {
 
   'card.keywords': 'Keywords',
   'kw.accelerate.name': 'Accelerate',
-  'kw.accelerate.blurb': 'As you play me, you may pay [1][C] as an additional cost. If you do, I enter ready.',
+  'kw.accelerate.blurb': 'As you play me, you may pay [1][Power] as an additional cost. If you do, I enter ready.',
   'kw.action.name': 'Action',
   'kw.action.blurb': 'Can be played (or its activated ability used) during showdowns on any player’s turn.',
   'kw.ambush.name': 'Ambush',

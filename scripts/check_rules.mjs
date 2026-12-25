@@ -28,6 +28,13 @@ const tok = doc.rules[2].t
 assert(tok.includes('See rule 179. Tokens') && tok.endsWith('\nExample: A Recruit token is played to a battlefield.'), 'indented number is no new rule, example is its own paragraph')
 assert(doc.rules[3].t === 'Permanents are non-Board objects too.', 'split compound joined without space')
 
+// A heading set further in is its own rule, a reference at the end of a rule is not.
+const split = parseRules([
+  { x: 44, text: '407.5. Clear the item from the Chain.' }, { x: 100, text: '408. Game Actions' },
+  { x: 44, text: '409. Actions' }, { x: 44, text: '409.1. Moving is one. See rule' }, { x: 100, text: '410. Limited Actions' },
+]).rules
+assert(split.map((r) => `${r.n}${r.h ? 'h' : ''} ${r.t}`).join('|') === '407.5 Clear the item from the Chain.|408h Game Actions|409h Actions|409.1 Moving is one. See rule 410. Limited Actions', 'indented heading')
+
 // Search: a number finds the rule and its sub-rules, words match in any order.
 const rules = [
   { n: '350', t: 'Playing Cards' },
