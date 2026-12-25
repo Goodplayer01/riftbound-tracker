@@ -107,8 +107,8 @@ import { downloadSharePng, renderDeckShareCanvas } from './deckScreenshot'
 import { deckFromImage } from './deckFromImage'
 import { Icon, type IconName } from './Icon'
 import { loadRules, type RulesFile } from './rules'
-import { loadRulings, type RulesTarget, type RulingsFile } from './rulings'
-import { CardRules } from './CardRules'
+import { keywordRules, loadRulings, type RulesTarget, type RulingsFile } from './rulings'
+import { CardRules, RuleRef } from './CardRules'
 import { CardTilt } from './CardTilt'
 import { SantaHat } from './SantaHat'
 import { Spotlight } from './Spotlight'
@@ -1040,7 +1040,9 @@ export default function App() {
   const [rulesFile, setRulesFile] = useState<RulesFile | null>(null)
   const [rulesFailed, setRulesFailed] = useState(false)
   const [rulings, setRulings] = useState<RulingsFile | null>(loadRulingsFile)
+  const [rulingsFailed, setRulingsFailed] = useState(false)
   const [rulesTarget, setRulesTarget] = useState<RulesTarget | null>(null)
+  const kwRules = useMemo(() => keywordRules(rulesFile), [rulesFile])
   /** Every deck's earlier lists; the deck whose history is open. */
   const [deckVersions, setDeckVersions] = useState<DeckVersions>(loadDeckVersions)
   const [historyDeckId, setHistoryDeckId] = useState<string | null>(null)
@@ -1488,7 +1490,10 @@ export default function App() {
   useEffect(() => {
     if (!catalog) return
     void loadRules().then((f) => { setRulesFile(f); setRulesFailed(!f) })
-    void loadRulings(rulings).then((f) => { if (f && f !== rulings) { setRulings(f); saveRulingsFile(f) } }).catch(() => {})
+    void loadRulings(rulings).then((f) => {
+      setRulingsFailed(!f)
+      if (f && f !== rulings) { setRulings(f); saveRulingsFile(f) }
+    }).catch(() => setRulingsFailed(true))
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once per start
   }, [catalog])
   // Ctrl+K opens the quick search, except over a dialog that holds unsaved input. In the capture phase, because some
@@ -1994,9 +1999,10 @@ export default function App() {
 
   /** Da Rules at one rule or FAQ question. */
   function openRule(to: RulesTarget) {
+    const card = cardLightbox ?? undefined
     leaveDialogs()
     switchTab('rules')
-    setRulesTarget(to)
+    setRulesTarget({ ...to, card })
   }
 
   /** What the quick search can do besides finding things. */
@@ -6226,7 +6232,7 @@ export default function App() {
         )}
 
         {tab === 'rules' && (
-          <RulesView lang={lang} file={rulesFile} failed={rulesFailed} rulings={rulings} target={rulesTarget} onTargetDone={() => setRulesTarget(null)} cards={cards} onOpenCard={openCardLightbox} openLink={openLink} />
+          <RulesView lang={lang} file={rulesFile} failed={rulesFailed} rulings={rulings} rulingsFailed={rulingsFailed} target={rulesTarget} onTargetDone={() => setRulesTarget(null)} cards={cards} onOpenCard={openCardLightbox} openLink={openLink} />
         )}
         {tab === 'backup' && <BackupView lang={lang} skip={isUntracked} />}
 
@@ -7010,7 +7016,7 @@ export default function App() {
               title={t(lang, 'card.enlargeClose')}
               aria-label={t(lang, 'card.enlargeClose')}
             ><Icon name="x" size={18} /></button>
-            <div className="card-lightbox-left">
+            <div key={cardLightbox.id} className="card-lightbox-left">
             <CardTilt key={cardLightbox.id} foil={isFoilOnly(cardLightbox)}>
             <div
               className={`card-lightbox-art${artReady ? '' : ' loading'}${lbThumb ? ' has-thumb' : ''}`}
@@ -7060,6 +7066,7 @@ export default function App() {
                 </div>
               )
             })()}
+            <CardRules lang={lang} card={cardLightbox} cards={cards} rulings={rulings} rules={rulesFile} onRule={openRule} openLink={openLink} />
             </div>
             <div className="card-lightbox-meta">
               <div className="name-with-ban">
@@ -7141,21 +7148,8 @@ export default function App() {
                 // Errata text first: it is the wording the keywords are judged by.
                 const text = errataFor(cardLightbox)?.newText || cardLightbox.rulesText || ''
                 const kws = [...new Set([...detectKeywordsInText(text), ...keywordsForCard(cardLightbox)])]
-                const official = (
-                  <CardRules
-                    lang={lang}
-                    card={cardLightbox}
-                    cards={cards}
-                    keywords={kws}
-                    rulings={rulings}
-                    rules={rulesFile}
-                    onRule={openRule}
-                    openLink={openLink}
-                  />
-                )
-                if (!kws.length) return official
+                if (!kws.length) return null
                 return (
-                  <>
                   <div className="card-keywords">
                     <div className="card-keywords-head">
                       <strong>{t(lang, 'card.keywords')}</strong>
@@ -7164,13 +7158,12 @@ export default function App() {
                       {kws.map((id) => (
                         <li key={id} className="card-keyword on-card">
                           <span className="card-keyword-name">{t(lang, `kw.${id}.name`)}</span>
+                          {kwRules.has(id) && <RuleRef to={{ doc: 'core', id: kwRules.get(id)! }} links={{ lang, onRule: openRule }}>{t(lang, 'rulings.rule', { n: kwRules.get(id)! })}</RuleRef>}
                           <p className="card-keyword-blurb"><RulesText text={t(lang, `kw.${id}.blurb`)} /></p>
                         </li>
                       ))}
                     </ul>
                   </div>
-                  {official}
-                  </>
                 )
               })()}
               {priceBook?.cards[cardLightbox.id]?.cmUrl && (

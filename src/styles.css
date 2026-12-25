@@ -2842,6 +2842,62 @@ button.ds-bar:disabled { cursor: default; }
 .spot-preview .deck-use { max-width: calc(100% - 18px); }
 
 /* —— Official answers and rules of a card (card detail, Da Rules) —— */
+/* A detail with rulings always has its full height and its left column scrolls by itself, so opening an answer moves
+   nothing else. The column reaches to the panel's edge, because art that tilts needs the room, and its scrollbar sits
+   in the gap, so the art stays as wide as on other cards. */
+.card-lightbox-inner:has(.card-rulings) { height: min(820px, 94vh); grid-template-rows: minmax(0, 1fr); }
+.card-lightbox-left:has(.card-rulings) { margin: -20px -16px -20px -20px; padding: 20px 4px 20px 20px; overflow: hidden auto; scrollbar-gutter: stable; }
+.card-lightbox-left:has(.card-rulings) > * { flex-shrink: 0; }
+.card-rulings { display: grid; gap: 4px; }
+.card-rulings h3 { margin: 0 0 2px; font-size: 13px; letter-spacing: .02em; }
+.card-rulings h3 span { margin-left: 3px; font-weight: 500; color: var(--muted); }
+.card-rulings .ruling-row { border-radius: 10px; background: rgb(255 255 255 / .05); font-size: 12.5px; line-height: 1.45; }
+.card-rulings .ruling-row:not([open]) .ruling-q { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.card-rulings .ruling-q b { color: var(--accent2); font-size: 11.5px; font-variant-numeric: tabular-nums; }
+.card-rulings .ruling-body { padding-right: 10px; }
+
+.ruling-row { font-size: 13.5px; line-height: 1.5; scroll-margin: 8px; }
+.ruling-row summary { display: grid; grid-template-columns: 14px minmax(0, 1fr); gap: 8px; padding: 7px 10px; border-radius: 10px; cursor: pointer; list-style: none; user-select: text; }
+.ruling-row summary::-webkit-details-marker { display: none; }
+.ruling-row summary:hover { background: var(--fill); }
+.ruling-row summary .ico { margin-top: .22em; color: var(--muted); transition: transform .25s var(--spring); }
+.ruling-row[open] > summary .ico { transform: rotate(90deg); }
+.ruling-row[open] > summary { font-weight: 600; }
+.ruling-body { padding: 2px 32px 12px; user-select: text; }
+.ruling-body p { margin: 0; white-space: pre-line; }
+.ruling-body p + p { margin-top: 8px; }
+.ruling-body .ruling-head { font-weight: 650; }
+.ruling-body .ruling-item { display: grid; grid-template-columns: 1.5em minmax(0, 1fr); }
+.ruling-body .ruling-item + .ruling-item { margin-top: 3px; }
+.ruling-body .ruling-item.inner { margin-left: 1.5em; }
+.ruling-body .ruling-quote { padding-left: 10px; border-left: 2px solid var(--border-strong); color: #c7c7cc; }
+.ruling-body .ruling-quote + .ruling-quote { margin-top: 0; padding-top: 6px; }
+.ruling-body mark, .faq-article mark { background: rgb(var(--primary-rgb) / .35); color: inherit; border-radius: 3px; padding: 0 1px; }
+.rule-ref { border: 0; padding: 0 4px; border-radius: 5px; background: rgb(255 255 255 / .08); color: var(--accent2); font: inherit; font-size: .92em; font-weight: 600; font-variant-numeric: tabular-nums; }
+.rule-ref:hover { background: var(--primary-soft); }
+.ruling-body .ruling-rules { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; color: var(--muted); font-size: .92em; }
+.ruling-source { display: flex; flex-wrap: wrap; gap: 0 8px; margin: 0; font-size: 11.5px; color: var(--muted); }
+.ruling-source .link-btn { display: inline-flex; align-items: center; gap: 4px; color: inherit; text-align: left; }
+.ruling-source .link-btn:hover { color: var(--text); }
+.ruling-cards { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.ruling-cards .pill { border: 0; color: var(--text); }
+.ruling-cards .pill:hover { background: var(--fill-hover); }
+.card-keyword { position: relative; }
+.card-keyword > .rule-ref { position: absolute; top: 6px; right: 8px; padding: 1px 6px; font-size: 11px; }
+
+.faq-article { padding: 8px 6px 18px; }
+.faq-article + .faq-article { border-top: 1px solid var(--border-strong); padding-top: 18px; }
+.faq-article h3 { margin: 0; font-size: 18px; }
+.faq-article .ruling-source { font-size: 12.5px; }
+.faq-article h4 { margin: 16px 0 2px 10px; font-size: 12.5px; color: var(--muted); }
+.faq-article .ruling-source + .ruling-row { margin-top: 10px; }
+.rules-page .rule-row, .rules-page .ruling-row { scroll-margin: 112px 0 16px; transition: background-color .4s var(--ease); }
+.rules-page .ruling-row { border-radius: 10px; }
+.ruling-row.flash { background: rgb(var(--primary-rgb) / .18); }
+.rules-back { flex: none; }
+/* Flush with the top edge: .main's padding left a gap above the bar where the list showed through. */
+.rules-page .rules-sticky { top: -4px; padding-top: 8px; }
+@media (prefers-reduced-motion: reduce) { .ruling-row summary .ico, .rules-page .rule-row, .rules-page .ruling-row { transition: none; } }
 
 /* —— Deck history —— */
 /* Fixed height, so picking a short or a long change never resizes the window. */
