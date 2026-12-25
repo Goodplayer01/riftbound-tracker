@@ -1505,11 +1505,11 @@ export default function App() {
       if (e.repeat) return
       // The preview at the mouse would stay after a jump, because the mouse never leaves its row.
       setCardPreview(null)
-      setSpotOpen((open) => !open && !soldAsk && !buyAsk && !importMove && !deckConfirm && !clearSec)
+      setSpotOpen((open) => !open && !soldAsk && !buyAsk && !importMove && !deckConfirm && !clearSec && !sheetFor)
     }
     window.addEventListener('keydown', onKey, true)
     return () => window.removeEventListener('keydown', onKey, true)
-  }, [soldAsk, buyAsk, importMove, deckConfirm, clearSec])
+  }, [soldAsk, buyAsk, importMove, deckConfirm, clearSec, sheetFor])
 
   /** Adds new official matches; only the newest request may write its result. */
   async function refreshOfficial(p: OfficialPlayer, prev: OfficialFile | null) {
@@ -1817,7 +1817,7 @@ export default function App() {
   useEffect(() => {
     if (tab !== 'sales' || salesView !== 'review') return
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'ArrowRight' || (e.target as HTMLElement)?.closest?.('input, select, textarea')) return
+      if (e.key !== 'ArrowRight' || cardLightbox || spotOpen || (e.target as HTMLElement)?.closest?.('input, select, textarea')) return
       e.preventDefault()
       reviewNext()
     }
@@ -2025,7 +2025,7 @@ export default function App() {
 
   /** What the quick search shows about a card: prices, copies, and the decks that run any print of it. */
   function spotInfo(c: Card) {
-    const prints = printsOf(c.id)
+    const prints = isPlainRune(c) ? [c.id] : printsOf(c.id)
     const n = ownedQty(collection[c.id])
     const others = prints.reduce((s, id) => s + ownedQty(collection[id]), 0) - n
     const uses = new Map<string, DeckUse>()
@@ -2037,7 +2037,7 @@ export default function App() {
           {isPlainRune(c) ? t(lang, 'runes.untracked') : <>{t(lang, 'decks.ownsLabel')}: <b>{n}</b></>}
           {others > 0 && ` · ${t(lang, 'decks.ownsAlt', { n: others })}`}
         </p>
-        <DeckUses uses={[...uses.values()]} lang={lang} onOpenDeck={(id) => { setSpotOpen(false); leaveDialogs(); openDeck(id) }} />
+        <DeckUses uses={[...uses.values()]} lang={lang} onOpenDeck={(id) => { setSpotOpen(false); openDeck(id) }} />
       </>
     )
   }
@@ -2073,7 +2073,7 @@ export default function App() {
 
   /** Opens a deck in the Decks tab (from a card tile or the card detail). */
   function openDeck(deckId: string) {
-    setCardLightbox(null)
+    leaveDialogs()
     setTab('decks')
     setActiveDeckId(deckId)
     scrollDeckToTop(deckId)
@@ -2898,7 +2898,6 @@ export default function App() {
     const now = new Date().toISOString()
     const d: Deck = { id: uid(), name: v.label ? `${deck.name} (${v.label.trim()})` : t(lang, 'hist.copyName', { deck: deck.name }), cards: sanitizeDeckCards(unpackList(v.cards), byId).cards, updatedAt: now, createdAt: now }
     setDecks((prev) => [d, ...prev])
-    leaveDialogs()
     openDeck(d.id)
   }
 
@@ -4038,12 +4037,11 @@ export default function App() {
   }, [storeKm, storeCenter, storeAllGermany])
 
   useEffect(() => {
-    if (spotOpen || (!cardLightbox && !clearSec && deckExportText == null && !sharePreview && !cmExport && !handDeckId)) return
+    if (spotOpen || (!cardLightbox && !clearSec && !deckConfirm && deckExportText == null && !sharePreview && !cmExport && !handDeckId)) return
     const onKey = (e: KeyboardEvent) => {
-      const onTop = cmExport || sharePreview || deckExportText != null || clearSec
       // ← → or A D; never while typing or with a modifier (Ctrl+A selects all).
       const dir = { ArrowLeft: 'prev', ArrowRight: 'next', a: 'prev', d: 'next' }[e.key.length === 1 ? e.key.toLowerCase() : e.key] as 'prev' | 'next' | undefined
-      if (dir && cardLightbox && !onTop && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      if (dir && cardLightbox && !e.ctrlKey && !e.metaKey && !e.altKey) {
         if ((e.target as HTMLElement)?.closest?.('input, textarea, select')) return
         e.preventDefault()
         const to = lbNav[dir]
@@ -4051,16 +4049,18 @@ export default function App() {
         return
       }
       if (e.key !== 'Escape') return
-      if (cmExport) setCmExport(null)
+      // The questions open above nothing, the card detail (also from the quick search) above every window.
+      if (deckConfirm) setDeckConfirm(null)
+      else if (clearSec) setClearSec(null)
+      else if (cardLightbox) setCardLightbox(null)
+      else if (cmExport) setCmExport(null)
       else if (sharePreview) setSharePreview(null)
       else if (deckExportText != null) setDeckExportText(null)
-      else if (clearSec) setClearSec(null)
-      else if (handDeckId && !cardLightbox) setHandDeckId(null)
-      else setCardLightbox(null)
+      else setHandDeckId(null)
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [spotOpen, cardLightbox, clearSec, deckExportText, sharePreview, cmExport, lbNav, handDeckId])
+  }, [spotOpen, cardLightbox, clearSec, deckConfirm, deckExportText, sharePreview, cmExport, lbNav, handDeckId])
 
   useEffect(() => {
     if (!handPromptDeckId) return
@@ -6329,7 +6329,7 @@ export default function App() {
           info={spotInfo}
           // The detail that is already open stays as it is: its art would not load a second time.
           onCard={(c) => { if (c.id !== cardLightbox?.id) openCardLightbox(c) }}
-          onDeck={(id) => { leaveDialogs(); openDeck(id) }}
+          onDeck={openDeck}
           onSet={(id) => { leaveDialogs(); openSet(id) }}
           onRule={openRule}
           onClose={() => setSpotOpen(false)}

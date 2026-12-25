@@ -20,11 +20,12 @@ const variant = (c: Card) => (c.signed ? 'Signed' : c.overnumbered ? 'Overnumber
 const cardLine = (c: Card) => [c.types.join('/'), c.code, c.setName || c.set, variant(c)].filter(Boolean).join(' · ')
 const sign = (name: IconName) => <span className="spot-sign"><Icon name={name} /></span>
 
-/** A rule with its examples set apart like in Da Rules. */
+/** A rule with its examples set apart like in Da Rules. The ones that explain the shorthand ("[R]") show it as text. */
 function RuleParagraphs({ rule }: { rule: Rule }) {
-  return appSymbols(rule.t).split('\n').map((p, i) => (
+  const plain = /shorthand/i.test(rule.t)
+  return (plain ? rule.t : appSymbols(rule.t)).split('\n').map((p, i) => (
     <p key={i} className={/^Example\b/.test(p) ? 'rule-example' : undefined}>
-      {i === 0 && <span className="rule-num">{rule.n}</span>} <RulesText text={p} />
+      {i === 0 && <span className="rule-num">{rule.n}</span>} {plain ? p : <RulesText text={p} />}
     </p>
   ))
 }
@@ -159,7 +160,7 @@ export function Spotlight({ lang, cards, owned, decks, legendOf, sets, actions, 
       const src = rulings?.sources[h.item.src]
       return (
         <div className="rule-text">
-          <p className="sub">{src && `${src.title} · ${new Date(src.at).toLocaleDateString(lang === 'de' ? 'de-DE' : 'en-GB')}`}</p>
+          <p className="sub">{src && `${src.title} · ${new Date(`${src.at}T12:00:00`).toLocaleDateString(lang === 'de' ? 'de-DE' : 'en-GB')}`}</p>
           <h3><RulesText text={h.item.q} /></h3>
           {src && <RulingAnswer r={h.item} source={src} rules={rules} links={{ lang, known: () => false, onRule }} />}
         </div>
