@@ -281,8 +281,9 @@ export function yearReview(input: YearInput): YearReview | null {
     { key: 'run', n: record?.run?.n ?? 0 },
     { key: 'events', n: matches?.events ?? 0 },
     { key: 'copies', n: all.copies },
-    { key: 'prints', n: all.prints },
-    { key: 'foils', n: all.foils },
+    // The same number a second time says nothing.
+    { key: 'prints', n: all.prints < all.copies ? all.prints : 0 },
+    { key: 'foils', n: all.foils < all.copies ? all.foils : 0 },
     { key: 'legends', n: legends.size },
   ]
   // Battlefields lie on their side: no good for the upright shapes their art would fill.

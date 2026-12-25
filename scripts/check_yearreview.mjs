@@ -49,7 +49,7 @@ const g = (id, at, won, lost, over = {}) => ({ id, at, deck: '', legend: '', opp
 const three = [g('3', '2026-12-03', 1, 2), g('2', '2026-12-02', 2, 0), g('1', '2026-12-01', 2, 0)]
 const small = review({ collection: own(LETTERS), games: three })
 same(kinds(small), ['matches', 'collection'], 'three matches and ten cards make two pages')
-same([small.running, small.facts.map((f) => [f.key, f.n])], [true, [['matches', 3], ['copies', 10], ['prints', 10]]], 'the picture only counts what is there')
+same([small.running, small.facts.map((f) => [f.key, f.n])], [true, [['matches', 3], ['copies', 10]]], 'the picture only counts what is there')
 same(review({ collection: own(LETTERS), games: three.slice(1) }), null, 'two matches are no page')
 same(review({ year: 2025, collection: own(LETTERS), games: three }), null, 'matches of another year do not count')
 

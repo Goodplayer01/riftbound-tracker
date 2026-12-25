@@ -222,7 +222,7 @@ function pageText(lang: Lang, p: YearPage, onOpen: (c: Card) => void): PageText 
         big: num(lang, p.copies),
         body: (
           <>
-            <p>{t(lang, 'year.cardsLine', { n: num(lang, p.prints) })}</p>
+            <p>{t(lang, p.prints < p.copies ? 'year.cardsLine' : 'year.cardsAll', { n: num(lang, p.prints) })}</p>
             {p.eur > 0 && <p>{t(lang, 'year.cardsEur', { eur: fmtEur(lang, p.eur)! })}</p>}
             {p.top[0] && <p>{t(lang, 'year.cardsTop', { card: displayCardName(p.top[0].card), eur: fmtEur(lang, p.top[0].eur)! })}</p>}
           </>
@@ -342,47 +342,47 @@ export function YearReviewView({ lang, review, onOpenCard, onClose }: {
       {lights.map((c, i) => c && <div key={i} className={`yr-light${i === here ? ' on' : ''} ${i === 0 ? 'cover' : review.pages[i - 1]?.kind ?? 'share'}`} style={{ backgroundImage: `url("${cardThumb(c)}")` }} aria-hidden />)}
 
       <div aria-live="polite">
-      <div className={`yr-page${here === 0 ? ' yr-cover' : page && !page.art ? ' yr-solo' : ''}`} key={here}>
-        {here === 0 && (
-          <>
-            <p className="yr-kicker">{t(lang, 'year.title')}</p>
-            <h2 id="yr-title" aria-label={`${t(lang, 'year.title')} ${review.year}`}><YearDigits year={review.year} cards={review.lights} artOf={layeredArtBackground} /></h2>
-            <p className="yr-intro">{t(lang, 'year.intro')}{review.running && ` ${t(lang, 'year.asOf', { date: longDay(lang, review.today) })}.`}</p>
-            <button type="button" className="btn primary yr-start" onClick={start}>{t(lang, 'year.start')}<Icon name="chevron-right" /></button>
-            <p className="yr-note">{t(lang, 'year.private')}</p>
-          </>
-        )}
-        {page && (
-          <>
-            <div className="yr-text">
-              <h2 id="yr-title" className="yr-kicker">{page.title}</h2>
-              {page.big && <Big text={page.big} />}
-              <div className="yr-say">{page.body}</div>
-              {page.note && <p className="yr-note">{page.note}</p>}
-            </div>
-            {page.art && <div className="yr-art">{page.art}</div>}
-          </>
-        )}
-        {here === last && (
-          <>
-            <div className="yr-text">
-              <p className="yr-kicker">{t(lang, 'year.share')}</p>
-              <h2 id="yr-title" className="yr-big words">{t(lang, 'year.shareTitle')}</h2>
-              <div className="yr-say"><p>{t(lang, 'year.shareHelp')}</p></div>
-              <div className="yr-actions">
-                <button type="button" className="btn primary" disabled={!image} onClick={() => void copy()}><Icon name="copy" />{t(lang, 'year.copy')}</button>
-                <button type="button" className="btn" disabled={!image} onClick={() => downloadSharePng(image!, `riftbound-${review.year}.png`)}><Icon name="download" />{t(lang, 'decks.shareSave')}</button>
+        <div className={`yr-page${here === 0 ? ' yr-cover' : page && !page.art ? ' yr-solo' : ''}`} key={here}>
+          {here === 0 && (
+            <>
+              <p className="yr-kicker">{t(lang, 'year.title')}</p>
+              <h2 id="yr-title" aria-label={`${t(lang, 'year.title')} ${review.year}`}><YearDigits year={review.year} cards={review.lights} artOf={layeredArtBackground} /></h2>
+              <p className="yr-intro">{t(lang, 'year.intro')}{review.running && ` ${t(lang, 'year.asOf', { date: longDay(lang, review.today) })}.`}</p>
+              <button type="button" className="btn primary yr-start" onClick={start}>{t(lang, 'year.start')}<Icon name="chevron-right" /></button>
+              <p className="yr-note">{t(lang, 'year.private')}</p>
+            </>
+          )}
+          {page && (
+            <>
+              <div className="yr-text">
+                <h2 id="yr-title" className="yr-kicker">{page.title}</h2>
+                {page.big && <Big text={page.big} />}
+                <div className="yr-say">{page.body}</div>
+                {page.note && <p className="yr-note">{page.note}</p>}
               </div>
-              <div role="status">
-                {(copied != null || image === null) && (
-                  <p className={`deck-share-status ${copied ? 'ok' : 'fail'}`}><Icon name={copied ? 'check' : 'x'} size={14} />{t(lang, image === null ? 'decks.shareFail' : copied ? 'decks.shareCopied' : 'decks.shareCopyFail')}</p>
-                )}
+              {page.art && <div className="yr-art">{page.art}</div>}
+            </>
+          )}
+          {here === last && (
+            <>
+              <div className="yr-text">
+                <p className="yr-kicker">{t(lang, 'year.share')}</p>
+                <h2 id="yr-title" className="yr-big words">{t(lang, 'year.shareTitle')}</h2>
+                <div className="yr-say"><p>{t(lang, 'year.shareHelp')}</p></div>
+                <div className="yr-actions">
+                  <button type="button" className="btn primary" disabled={!image} onClick={() => void copy()}><Icon name="copy" />{t(lang, 'year.copy')}</button>
+                  <button type="button" className="btn" disabled={!image} onClick={() => downloadSharePng(image!, `riftbound-${review.year}.png`)}><Icon name="download" />{t(lang, 'decks.shareSave')}</button>
+                </div>
+                <div role="status">
+                  {(copied != null || image === null) && (
+                    <p className={`deck-share-status ${copied ? 'ok' : 'fail'}`}><Icon name={copied ? 'check' : 'x'} size={14} />{t(lang, image === null ? 'decks.shareFail' : copied ? 'decks.shareCopied' : 'decks.shareCopyFail')}</p>
+                  )}
+                </div>
               </div>
-            </div>
-            <div className="yr-art"><div className="yr-picture">{image && <img src={image} alt={t(lang, 'year.shareTitle')} />}</div></div>
-          </>
-        )}
-      </div>
+              <div className="yr-art"><div className="yr-picture">{image && <img src={image} alt={t(lang, 'year.shareTitle')} />}</div></div>
+            </>
+          )}
+        </div>
       </div>
 
       <button type="button" className="yr-round yr-close no-drag" aria-label={t(lang, 'decks.shareClose')} title={t(lang, 'decks.shareClose')} onClick={onClose}><Icon name="x" /></button>
