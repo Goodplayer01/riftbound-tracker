@@ -1921,7 +1921,7 @@ body[data-removing] .deck-split > section:not([data-remove-src]) {
   padding-top: 4px;
   padding-right: 28px;
   overflow: auto;
-  max-height: min(780px, 90vh);
+  max-height: min(780px, calc(94vh - 40px)); /* the panel (94vh) minus its padding, else both get a scrollbar */
 }
 .card-lightbox-title {
   margin: 0;
