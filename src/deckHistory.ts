@@ -84,13 +84,14 @@ function track(list: DeckVersion[], deck: Deck, now: Date): DeckVersion[] {
     // A deck from before its history has had this list since its last change, and keeps it whatever comes next.
     const since = Date.parse(deck.updatedAt)
     const from = since < now.getTime() ? new Date(since).toISOString() : at
-    return [{ from, at: from, cards, closed: Math.abs(now.getTime() - since) < 60000 ? undefined : true }]
+    // `label` first, like `cleanDeckVersions` writes it: a backup compares the stored text.
+    return [{ from, at: from, cards, label: undefined, closed: Math.abs(now.getTime() - since) < 60000 ? undefined : true }]
   }
   const before = list.slice(0, -1)
   // An emptied deck is a version only as long as it stays empty.
   if (!last.cards) return track(before, deck, now)
   const running = !last.closed && !last.label && Math.abs(now.getTime() - Date.parse(last.at)) < SESSION_MS
-  if (!running || (lost(last.cards, cards) > CLICK && !heldBy(before, last.cards))) return capped([...before, { ...last, closed: true }, { from: at, at, cards }])
+  if (!running || (lost(last.cards, cards) > CLICK && !heldBy(before, last.cards))) return capped([...before, { ...last, closed: true }, { from: at, at, cards, label: undefined }])
   // Back where the session began, or the deck's first cards are gone again: nothing to note.
   if (before.length ? sameList(before.at(-1)!.cards, cards) : !cards) return before
   return [...before, { ...last, at, cards }]
