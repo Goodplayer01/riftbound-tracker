@@ -24,7 +24,7 @@ export type HomeSet = { id: string; name: string; total: number; owned: number; 
 export type HomeTarget = 'value' | 'wish' | 'review' | 'decks' | 'official' | 'log' | 'sets' | 'roadmap' | 'catalog' | 'buy' | 'trade'
 
 /** Start page: what changed since last week and what is open, each block a way into its tab. */
-export function HomeView({ lang, value, points, weighted, collection, byId, alerts, sets, decks, games, official, review, banner, events, onOpenCard, onOpenDeck, onOpenSet, onGo }: {
+export function HomeView({ lang, value, points, weighted, collection, byId, alerts, sets, decks, games, official: found, review, banner, events, onOpenCard, onOpenDeck, onOpenSet, onGo }: {
   lang: Lang
   /** collection value today */
   value: number | null
@@ -87,6 +87,8 @@ export function HomeView({ lang, value, points, weighted, collection, byId, aler
     return vals.map((v, i) => `${i ? 'L' : 'M'}${(((v.at - t0) / (vals[vals.length - 1].at - t0 || 1)) * 100).toFixed(2)},${(36 - ((v.eur - lo) / span) * 32).toFixed(2)}`).join(' ')
   }, [points, weighted])
 
+  // Nothing official found yet: the own log stands in here too.
+  const official = found?.length || !games.length ? found : null
   const all = gameRecord(official ?? games)
   const toGames: HomeTarget = official || !games.length ? 'official' : 'log'
   const next = upcoming(dates?.items ?? [], today).slice(0, 5)

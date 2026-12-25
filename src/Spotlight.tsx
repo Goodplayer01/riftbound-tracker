@@ -1,6 +1,6 @@
 import { useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
 import { cardThumb } from './cardImages'
-import { RulingAnswer } from './CardRules'
+import { RuleWords, RulingAnswer } from './CardRules'
 import { displayCardName } from './deckHelpers'
 import { Icon, type IconName } from './Icon'
 import { t, type Lang } from './i18n'
@@ -8,7 +8,7 @@ import { Thumb } from './MatchupView'
 import { ruleWithParts, spotIndex, spotSearch, type SpotAction, type SpotHit, type SpotSet } from './quickSearch'
 import type { Rule, RulesFile } from './rules'
 import { RulesText } from './RulesText'
-import { appSymbols, type RulesTarget, type RulingsFile } from './rulings'
+import type { RulesTarget, RulingsFile } from './rulings'
 import { SetEmblem } from './SetEmblem'
 import type { Card, Deck } from './types'
 
@@ -20,12 +20,11 @@ const variant = (c: Card) => (c.signed ? 'Signed' : c.overnumbered ? 'Overnumber
 const cardLine = (c: Card) => [c.types.join('/'), c.code, c.setName || c.set, variant(c)].filter(Boolean).join(' · ')
 const sign = (name: IconName) => <span className="spot-sign"><Icon name={name} /></span>
 
-/** A rule with its examples set apart like in Da Rules. The ones that explain the shorthand ("[R]") show it as text. */
+/** A rule with its examples set apart like in Da Rules. */
 function RuleParagraphs({ rule }: { rule: Rule }) {
-  const plain = /shorthand/i.test(rule.t)
-  return (plain ? rule.t : appSymbols(rule.t)).split('\n').map((p, i) => (
+  return rule.t.split('\n').map((p, i) => (
     <p key={i} className={/^Example\b/.test(p) ? 'rule-example' : undefined}>
-      {i === 0 && <span className="rule-num">{rule.n}</span>} {plain ? p : <RulesText text={p} />}
+      {i === 0 && <span className="rule-num">{rule.n}</span>} <RuleWords rule={rule} text={p} />
     </p>
   ))
 }
@@ -120,7 +119,7 @@ export function Spotlight({ lang, cards, owned, decks, legendOf, sets, actions, 
       : h.kind === 'deck' ? [h.legend ? <Thumb c={h.legend} /> : sign('deck'), h.deck.name, h.legend && displayCardName(h.legend)]
       : h.kind === 'set' ? [<SetEmblem setId={h.set.id} />, h.set.name, h.set.id, `${h.set.owned} / ${h.set.total}`]
       : h.kind === 'action' ? [sign(h.action.icon), h.action.label]
-      : h.kind === 'rule' ? [sign('book-open'), <><span className="spot-num">{h.rule.n}</span> {h.rule.t}</>, h.doc.title]
+      : h.kind === 'rule' ? [sign('book-open'), <><span className="spot-num">{h.rule.n}</span> <RuleWords rule={h.rule} text={h.rule.t} /></>, h.doc.title]
       : [sign('book-open'), <RulesText text={h.item.q} />, rulings?.sources[h.item.src]?.title]
     return (
       <div key={h.key} id={`spot-${i}`} role="option" aria-selected={i === at} className={`spot-row${i === at ? ' on' : ''}`} data-i={i} onClick={() => open(h)}>

@@ -16,7 +16,7 @@ export const RELEASE_NOTES: ReleaseNote[] = [
       'Turnier-Deckliste als PDF, im Export-Menü eines Decks: eine A4-Seite zum Ausdrucken und Abgeben. Die App sagt dir vorher, wenn etwas nicht zu den Tournament Rules passt',
       'Dein Riftbound-Jahr: Im Dezember und Januar blickt die Übersicht auf dein Jahr zurück, mit deinen Matches, deiner Legend und deiner Sammlung. Am Ende gibt es ein Bild zum Teilen, ohne Namen und ohne Preise',
       'Das große Bild in der Kartenansicht neigt sich mit der Maus wie eine echte Karte, und reine Foil-Karten schimmern dabei',
-      'Errata: Acht Karten aus Vendetta fehlten, und einige Texte zeigten falsche Symbole. In den Core Rules fehlten acht Überschriften',
+      'Errata: Acht Karten aus Riots Vendetta-Errata fehlten, und einige Texte zeigten falsche Symbole. In den Core Rules fehlten acht Überschriften',
       'Behoben: Escape schließt wieder jedes Fenster eines Decks, die Suche findet ganze Namen wie „Vex, Gloomist“, und nach „Alle Decks löschen“ überschreibt „Wiederherstellen“ keine neuen Decks mehr',
     ],
     en: [
@@ -27,7 +27,7 @@ export const RELEASE_NOTES: ReleaseNote[] = [
       "Tournament deck list as a PDF, in a deck's Export menu: one A4 page to print and hand in. The app tells you first when something does not match the Tournament Rules",
       'Your Riftbound year: in December and January the Overview looks back on your year, with your matches, your Legend and your collection. It ends with a picture to share, without names or prices',
       'The large picture in the card detail leans with the mouse like a real card, and foil only prints shimmer as it moves',
-      'Errata: eight Vendetta cards were missing and some texts showed wrong symbols. The Core Rules lacked eight headings',
+      "Errata: eight cards from Riot's Vendetta errata were missing and some texts showed wrong symbols. The Core Rules lacked eight headings",
       'Fixed: Escape closes every window of a deck again, the search finds full names like "Vex, Gloomist", and after "Delete all decks" restoring no longer overwrites new decks',
     ],
   },

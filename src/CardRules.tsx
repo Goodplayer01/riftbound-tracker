@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Icon } from './Icon'
 import { t, type Lang } from './i18n'
-import type { RulesFile } from './rules'
+import type { Rule, RulesFile } from './rules'
 import { RulesText } from './RulesText'
 import { appSymbols, cardRulings, isCurrent, knownRules, ruleRefs, type RulesTarget, type Ruling, type RulingSource, type RulingsFile } from './rulings'
 import type { Card } from './types'
@@ -17,6 +17,11 @@ export function RuleRef({ to, links, children }: { to: RulesTarget; links: Omit<
 /** A text whose rule numbers are buttons. `mark` draws the words around them. */
 export function linkedText(text: string, doc: 'core' | 'tournament', links: RuleLinks, mark: (s: string) => ReactNode = (s) => s) {
   return ruleRefs(text, doc, links.known).map((p, i) => typeof p === 'string' ? <Fragment key={i}>{mark(p)}</Fragment> : <RuleRef key={i} to={p} links={links} />)
+}
+
+/** A paragraph of a rule with Riot's shorthand as symbols. The rules that explain the shorthand ("[R]") keep it. */
+export function RuleWords({ rule, text, words = (s) => s }: { rule: Rule; text: string; words?: (s: string) => ReactNode }) {
+  return /shorthand/i.test(rule.t) ? words(text) : <RulesText text={appSymbols(text)} words={words} />
 }
 
 /** A question that opens to its answer. Opened by hand it moves into view as far as it fits. */
@@ -109,11 +114,11 @@ export function CardRules({ lang, card, cards, rulings, rules, onRule, openLink 
         )
       })}
       {found.rules.map(({ doc, rule }) => {
-        const [first, ...rest] = appSymbols(rule.t).split('\n')
+        const [first, ...rest] = rule.t.split('\n')
         const id = `${doc}-${rule.n}`
         return (
-          <RulingRow key={id} {...toggle(id)} title={<><b>{doc === 'core' ? 'Core Rules' : 'Tournament Rules'} {rule.n}</b> <RulesText text={first} /></>}>
-            {rest.map((p, i) => <p key={i}><RulesText text={p} words={(s) => linkedText(s, doc, links)} /></p>)}
+          <RulingRow key={id} {...toggle(id)} title={<><b>{doc === 'core' ? 'Core Rules' : 'Tournament Rules'} {rule.n}</b> <RuleWords rule={rule} text={first} /></>}>
+            {rest.map((p, i) => <p key={i}><RuleWords rule={rule} text={p} words={(s) => linkedText(s, doc, links)} /></p>)}
             <p><button type="button" className="link-btn" onClick={() => onRule({ doc, id: rule.n })}>{t(lang, 'rulings.show')}</button></p>
           </RulingRow>
         )

@@ -2019,7 +2019,7 @@ export default function App() {
       { id: 'dates', label: t(lang, 'home.dates'), icon: 'calendar', words: 'termine release dates roadmap', run: () => goFromHome('roadmap') },
       ...(yearData ? [{ id: 'year', label: t(lang, 'year.open', { year: yearData.year }), icon: 'sparkle' as const, words: 'rückblick wrapped year review statistik', run: () => setReviewYear(yearData.year) }] : []),
       { id: 'notes', label: t(lang, 'notes.title'), icon: 'file-down', words: 'neu neuigkeiten changelog version update', run: () => setNotesOpen(true) },
-      { id: 'lang', label: t(lang, lang === 'de' ? 'lang.en' : 'lang.de'), icon: 'globe', words: 'sprache language deutsch englisch english german', run: () => setAppLang(lang === 'de' ? 'en' : 'de') },
+      { id: 'lang', label: `${t(lang, 'lang.label')}: ${t(lang, lang === 'de' ? 'lang.en' : 'lang.de')}`, icon: 'globe', words: 'sprache language deutsch englisch english german', run: () => setAppLang(lang === 'de' ? 'en' : 'de') },
     ]
   }
 
@@ -4511,7 +4511,7 @@ export default function App() {
                 file={myEvents}
                 state={myEventsState}
                 against={(name) => rivals.get(name.toLowerCase())}
-                onSetup={(what) => { if (what === 'player') goFromHome('official'); else { switchTab('stores'); setStoreView('stores') } }}
+                onSetup={(what) => { if (what === 'player') goFromHome('official'); else { switchTab('stores'); setStoreView('stores'); window.setTimeout(() => document.querySelector<HTMLInputElement>('.stores-query')?.focus(), 60) } }}
                 onRefresh={() => void refreshMyEvents(true)}
                 onFresh={(ev) => setMyEvents((f) => f && { ...f, items: f.items.map((x) => (x.id === ev.id ? ev : x)) })}
                 onSheet={decks.length === 0 ? undefined : (ev) => {
@@ -5448,7 +5448,7 @@ export default function App() {
                                     <Icon name={deckListCopied ? 'check' : 'download'} />{t(lang, deckListCopied ? 'decks.copied' : 'decks.export')}
                                   </button>
                                   {exportMenuOpen && (
-                                    <div className="lang-dropdown" role="menu" aria-label={t(lang, 'decks.export')} style={{ left: 'auto', right: 0, minWidth: 200 }}>
+                                    <div className="lang-dropdown" role="menu" aria-label={t(lang, 'decks.export')} style={{ left: 'auto', right: 0, minWidth: 200, width: 'max-content' }}>
                                       <button
                                         type="button"
                                         role="menuitem"
@@ -6021,6 +6021,7 @@ export default function App() {
                 <Icon name="search" />{storeBusy ? t(lang, 'stores.searching') : t(lang, 'stores.search')}
               </button>
               </div>
+              {!storeHome && <p className="sub" style={{ margin: '-4px 12px 10px' }}>{t(lang, 'myev.homeHint')}</p>}
               <div className="stores-search-row stores-filter-row">
               <span className="stores-filter-label"><Icon name="calendar" size={14} />{t(lang, 'stores.filter')}</span>
               <select

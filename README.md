@@ -23,7 +23,7 @@ The start page: what changed since last week and what is open.
 - Collection value with the change over the last week, and the cards of yours that went up or down the most
 - Your next events: once the app knows your Riot ID and a home location, it finds the events around you that you are signed up for. Day, time and countdown, how many are coming, your place on the waitlist. Open one to see who else plays, with your own record against them, save the date to your calendar or print your deck list
 - Your decks with what is still missing, the sets you are closest to finishing, price alerts, your latest matches and the next official dates
-- Every block opens its tab
+- The blocks open their tabs
 - Your Riftbound year: in December and January the Overview offers a look back, page by page, with your matches, your best finish, your Legend, your collection and how prices moved. It ends with a picture to share that holds no names and no prices
 
 **Quick search**
@@ -72,7 +72,7 @@ This is where it all started: see at a glance what you have, what's missing and 
 - Ban badges for Standard and 2v2
 - An Errata tag on cards with official errata, and the new text right under the card in the detail view
 - Official rulings under the card: the questions from Riot's rules FAQs that are about it, with the answer, the source and its date, and the rules that name it. Every keyword links to its rule
-- The big art leans with your mouse like a real card, and foil prints shimmer
+- The big art leans with your mouse like a real card, and foil only prints shimmer
 
 **Prices**
 

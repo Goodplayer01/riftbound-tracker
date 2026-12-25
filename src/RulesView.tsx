@@ -1,5 +1,5 @@
 import { Fragment, useDeferredValue, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { linkedText, RulingAnswer, RulingRow, RulingSourceLine, type RuleLinks } from './CardRules'
+import { linkedText, RuleWords, RulingAnswer, RulingRow, RulingSourceLine, type RuleLinks } from './CardRules'
 import { displayCardName } from './deckHelpers'
 import { Icon } from './Icon'
 import { t, type Lang } from './i18n'
@@ -138,7 +138,7 @@ export function RulesView({ lang, file, failed, rulings, rulingsFailed, target, 
       >{r.n}</button>
       <div className="rule-text">
         {r.t.split('\n').map((p, i) => (
-          <p key={i} className={/^Example\b/.test(p) ? 'rule-example' : undefined}>{linkedText(p, doc.id as 'core' | 'tournament', links, mark)}</p>
+          <p key={i} className={/^Example\b/.test(p) ? 'rule-example' : undefined}><RuleWords rule={r} text={p} words={(s) => linkedText(s, doc.id as 'core' | 'tournament', links, mark)} /></p>
         ))}
       </div>
     </div>

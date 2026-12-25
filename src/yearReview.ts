@@ -274,7 +274,7 @@ export function yearReview(input: YearInput): YearReview | null {
   const record = page('record')
   const finish = page('finish')
   const legend = page('legend')?.card
-  const facts: YearFact[] = [
+  const facts = ([
     { key: 'matches', n: matches?.n ?? 0 },
     { key: 'winRate', n: Math.round((record?.record.wr ?? 0) * 100) },
     { key: 'place', n: finish?.rank ?? 0, of: finish?.of },
@@ -285,7 +285,10 @@ export function yearReview(input: YearInput): YearReview | null {
     { key: 'prints', n: all.prints < all.copies ? all.prints : 0 },
     { key: 'foils', n: all.foils < all.copies ? all.foils : 0 },
     { key: 'legends', n: legends.size },
-  ]
+    // A single one of something is no number to show, except the place.
+  ] satisfies YearFact[]).filter((f) => f.n > 1 || (f.n === 1 && f.key === 'place')).slice(0, 6)
+  // The review ends with its picture, and a picture without numbers says nothing.
+  if (!facts.length) return null
   // Battlefields lie on their side: no good for the upright shapes their art would fill.
   const upright = (c: Card | undefined): c is Card => !!c?.image && !c.types.includes('Battlefield')
   const names = new Set<string>()
@@ -296,8 +299,7 @@ export function yearReview(input: YearInput): YearReview | null {
     today,
     running,
     pages,
-    // A single one of something is no number to show, except the place.
-    facts: facts.filter((f) => f.n > 1 || (f.n === 1 && f.key === 'place')).slice(0, 6),
+    facts,
     top: worth.find((w) => w.eur >= MIN_EUR && upright(w.card))?.card ?? lights[0],
     lights,
   }

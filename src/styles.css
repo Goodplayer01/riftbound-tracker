@@ -3073,6 +3073,8 @@ button.ds-bar:disabled { cursor: default; }
 .yr-two .yr-big:not(.name) { font-size: min(19vh, calc(30vw / (var(--len) * .59))); }
 .yr-two h3 { margin: 0; font-size: clamp(16px, 1.8vh, 23px); font-weight: 600; color: rgb(255 255 255 / .62); }
 .yr-fan.small { justify-content: start; margin: 2vh 0; padding-left: 7.4vh; }
+.yr-fan.small:has(> :nth-child(2):last-child) { padding-left: 3.7vh; }
+.yr-fan.small:has(> :only-child) { padding-left: 0; }
 .yr-fan.small .yr-card, .yr-fan.small:has(:nth-child(3)) .yr-card { height: 25vh; box-shadow: 0 1vh 2.4vh rgb(0 0 0 / .4), inset 0 0 0 1px rgb(255 255 255 / .08); }
 
 /* The picture */
