@@ -2810,6 +2810,23 @@ button.ds-bar:disabled { cursor: default; }
 /* —— Overview: the next events the user is signed up for —— */
 
 /* —— Tournament deck list (dialog with the sheet's preview) —— */
+/* --h: height of the A4 preview, what the window leaves beside the dialog's head. */
+.sheet-box { --h: min(1123px, 100vh - 146px); width: auto; }
+.sheet-body { display: grid; grid-template-columns: 340px auto; gap: 28px; min-height: 0; }
+.sheet-form { display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: 12px; height: var(--h); }
+.sheet-fields { grid-template-columns: minmax(0, 1fr); align-content: start; margin: -4px; padding: 4px; overflow-y: auto; }
+.sheet-fields .field, .sheet-fields .select { color: var(--text); font-size: 13.5px; }
+.sheet-fields fieldset { display: grid; gap: 6px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.sheet-fields legend { padding: 0 0 4px; font-size: 12.5px; color: var(--muted); }
+.sheet-lang { display: grid; justify-items: start; gap: 4px; font-size: 12.5px; color: var(--muted); }
+.sheet-warn { display: grid; justify-content: start; gap: 4px; margin: 0; }
+.sheet-warn ul { display: grid; gap: 3px; margin: 0; padding: 0 0 0 16px; color: var(--text); }
+.sheet-foot { display: grid; gap: 8px; }
+.sheet-foot .backup-notice { display: block; margin: 0; font-size: 12.5px; overflow-wrap: anywhere; }
+.sheet-foot .btn[aria-disabled="true"] { opacity: .55; cursor: progress; }
+.sheet-preview { width: calc(var(--h) * 794 / 1123); height: var(--h); border-radius: 6px; background: #fff; box-shadow: var(--shadow); overflow: hidden; }
+/* The sheet in its real size, scaled down as a picture; it takes no clicks. */
+.sheet-preview iframe { display: block; width: 794px; height: 1123px; border: 0; transform: scale(calc(var(--h) / 1123px)); transform-origin: 0 0; pointer-events: none; }
 
 /* —— Year in review —— */
 

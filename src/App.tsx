@@ -6270,7 +6270,10 @@ export default function App() {
         <DeckSheetDialog
           lang={lang}
           deck={sheetDeck}
+          decks={decks}
           byId={byId}
+          rules={rulesFile}
+          onDeck={(deckId) => setSheetFor((s) => s && { ...s, deckId })}
           defaults={{ name: noted.name ?? '', riotId: player ? `${player.name}#${player.tag}` : '', event: sheetFor?.event ?? '', date: sheetFor?.date ?? localDay() }}
           onName={(name) => setNoted((n) => ({ ...n, name }))}
           onClose={() => setSheetFor(null)}
