@@ -343,7 +343,7 @@ export function cardsIn(text: string, names: CardNames): Map<string, Card> {
     if (m.index < end) continue
     const hit = names.get(m[0].toLowerCase())?.find(({ name }) => {
       const after = s.slice(m.index + name.length, m.index + name.length + 8)
-      return sameName(s.slice(m.index, m.index + name.length), name) && !/^[A-Za-z0-9]/.test(after) && (name.includes(' ') || !/^ (?:[A-Z]|(?:an?|the|my|your|their|his|her|its|this|that|of) )/.test(after))
+      return sameName(s.slice(m.index, m.index + name.length), name) && !/^-?[A-Za-z0-9]/.test(after) && (name.includes(' ') || !/^ (?:[A-Z]|(?:an?|the|my|your|their|his|her|its|this|that|of) )/.test(after))
     })
     if (!hit) continue
     found.set(hit.name, hit.card)

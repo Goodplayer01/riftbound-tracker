@@ -7030,7 +7030,7 @@ export default function App() {
               title={t(lang, 'card.enlargeClose')}
               aria-label={t(lang, 'card.enlargeClose')}
             ><Icon name="x" size={18} /></button>
-            <div className="card-lightbox-left">
+            <div key={cardLightbox.id} className="card-lightbox-left">
             <CardTilt key={cardLightbox.id} foil={isFoilOnly(cardLightbox)}>
             <div
               className={`card-lightbox-art${artReady ? '' : ' loading'}${lbThumb ? ' has-thumb' : ''}`}
@@ -7080,7 +7080,7 @@ export default function App() {
                 </div>
               )
             })()}
-            <CardRules key={cardLightbox.id} lang={lang} card={cardLightbox} cards={cards} rulings={rulings} rules={rulesFile} onRule={openRule} openLink={openLink} />
+            <CardRules lang={lang} card={cardLightbox} cards={cards} rulings={rulings} rules={rulesFile} onRule={openRule} openLink={openLink} />
             </div>
             <div className="card-lightbox-meta">
               <div className="name-with-ban">
