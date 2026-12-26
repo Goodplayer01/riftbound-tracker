@@ -121,7 +121,7 @@ import { YearBanner, YearReviewView } from './YearReviewView'
 import { sellText, stockCsv, wantsText, type CmLine } from './cardmarket'
 import { historyPoints, loadPriceHistory, type PriceHistoryFile } from './priceHistory'
 import { ValueHistory, type InvestRow } from './ValueHistory'
-import { CONDITION_FACTOR, cardEur, cardInvest, copyGroups, fitCopyBook, lotCost, lotSource, PACK_KINDS, soldGroups, unitEur, unsourcedCopies, type CopyBook, type CopyLot, type PackSource } from './copies'
+import { CONDITION_FACTOR, cardEur, cardInvest, copyGroups, fitCopyBook, lotCost, lotSource, PACK_KINDS, soldGroups, unitEur, unsourcedCopies, type CopyBook, type CopyGroup, type CopyLot, type PackSource } from './copies'
 import { purchaseCosts, purchaseLots, type BuyLine } from './purchase'
 import { CM_FEE_PCT, defaultPicks, entryProfit, feeFor, groupKey, localDay, postageKey, saleEntries, soldTotals, takeCopies, type Postage, type SaleItem, type SoldEntry } from './soldLog'
 import { CopyEditor, MoneyInput, fmtSignedEur } from './CopyEditor'
@@ -155,6 +155,8 @@ type SoldAsk = {
   gone: number[]
   source: 'cart' | 'manual' | 'import'
   at: string
+  /** cash or swapped: no commission and no postage, whatever the fields held before */
+  inPerson: boolean
   feePct: number
   postage: Record<string, Postage>
   dupes: number
@@ -1002,6 +1004,8 @@ export default function App() {
    *  import. Per item the copies picked from the collection (`groupKey` → count) and the copies logged without
    *  touching it (`gone`, e.g. already removed by hand); commission and shipping apply to the whole batch. */
   const [soldAsk, setSoldAsk] = useState<SoldAsk | null>(null)
+  /** How the last sale from the cart was made, for the next one (this session). */
+  const soldInPerson = useRef(false)
   /** Every sale with price, cost, commission and shipping (`rb.soldLog.v1`). */
   const [soldLog, setSoldLog] = useState<SoldEntry[]>(loadSoldLog)
   /** Cart cards picked for one sale ("Mark selected as sold"), session only. */
@@ -2566,8 +2570,9 @@ export default function App() {
       gone,
       source,
       at: localDay(),
-      // A card logged from the search is usually sold outside Cardmarket (cash), so no commission there.
-      feePct: source === 'manual' ? 0 : CM_FEE_PCT,
+      // A card logged from the search is usually sold outside Cardmarket.
+      inPerson: source === 'manual' || (source === 'cart' && soldInPerson.current),
+      feePct: CM_FEE_PCT,
       postage: {},
       dupes: extra?.dupes ?? 0,
       unmatched: extra?.unmatched ?? [],
@@ -2596,7 +2601,7 @@ export default function App() {
         ],
       })
     })
-    const logged = saleEntries(items, { feePct: ask.feePct, postage: ask.postage, perShipment: ask.source === 'import', newId: () => crypto.randomUUID() })
+    const logged = saleEntries(items, { feePct: ask.inPerson ? 0 : ask.feePct, postage: ask.inPerson ? {} : ask.postage, perShipment: ask.source === 'import', newId: () => crypto.randomUUID() })
     if (!logged.length) return
     const used = new Map<string, number>()
     for (const e of logged) used.set(e.cardId!, (used.get(e.cardId!) || 0) + e.n)
@@ -6342,6 +6347,8 @@ export default function App() {
       {soldAsk && (() => {
         const ask = soldAsk
         const perShipment = ask.source === 'import'
+        const feePct = ask.inPerson ? 0 : ask.feePct
+        const postage = ask.inPerson ? {} : ask.postage
         // What each item can still take: the copies the items before it did not pick.
         const before: { lots: CopyLot[] | undefined; owned: Owned | undefined }[] = []
         // Counts and cost from what the walk really takes (picks are capped by what the earlier items left).
@@ -6359,11 +6366,11 @@ export default function App() {
         ask.items.forEach((_it, i) => { noCost += ask.gone[i] })
         const total = ask.items.reduce((s, _it, i) => s + countOf(i), 0)
         const price = ask.items.reduce((s, it, i) => s + (it.price ?? 0) * countOf(i), 0)
-        const fee = ask.items.reduce((s, it, i) => s + feeFor(it.price, countOf(i), ask.feePct), 0)
+        const fee = ask.items.reduce((s, it, i) => s + feeFor(it.price, countOf(i), feePct), 0)
         // Postage counts once per sale, or once per shipment that still sells something.
         const keys = new Set(ask.items.flatMap((it, i) => (countOf(i) > 0 ? [postageKey(it, i, perShipment)] : [])))
-        const shipIn = [...keys].reduce((s, k) => s + (ask.postage[k]?.in || 0), 0)
-        const shipOut = [...keys].reduce((s, k) => s + (ask.postage[k]?.out || 0), 0)
+        const shipIn = [...keys].reduce((s, k) => s + (postage[k]?.in || 0), 0)
+        const shipOut = [...keys].reduce((s, k) => s + (postage[k]?.out || 0), 0)
         const payout = price - fee + shipIn
         const profit = payout - shipOut - cost
         const setItem = (i: number, patch: Partial<SoldItem>) => setSoldAsk({ ...ask, items: ask.items.map((x, j) => (j === i ? { ...x, ...patch } : x)) })
@@ -6387,14 +6394,30 @@ export default function App() {
             </label>
           </>
         )
-        const line = (label: string, value: number, cls = '') => (
+        // Only what counts: a line without an amount is left out.
+        const line = (label: string, value: number, cls = '') => Math.abs(value) >= 0.005 && (
           <div className={cls}><dt>{label}</dt><dd>{fmtSignedEur(lang, value)}</dd></div>
         )
         return (
           <div className="card-lightbox" role="dialog" aria-modal="true" aria-labelledby="sold-ask-title" onClick={() => setSoldAsk(null)}>
             <div className="panel confirm-box sold-box" onClick={(e) => e.stopPropagation()}>
-              <h2 id="sold-ask-title">{t(lang, perShipment ? 'sold.importTitle' : 'sales.soldConfirmTitle')}</h2>
-              <p className="help" style={{ margin: 0 }}>{t(lang, 'sales.soldConfirmText')}</p>
+              <div className="sold-top">
+                <h2 id="sold-ask-title">{t(lang, perShipment ? 'sold.importTitle' : 'sales.soldConfirmTitle')}</h2>
+                {!perShipment && (
+                  <div className="hand-seg" role="group" aria-label={t(lang, 'sold.how')}>
+                    {[false, true].map((inPerson) => (
+                      <button
+                        key={String(inPerson)}
+                        type="button"
+                        className={ask.inPerson === inPerson ? 'active' : ''}
+                        aria-pressed={ask.inPerson === inPerson}
+                        title={inPerson ? t(lang, 'sold.inPersonHint') : undefined}
+                        onClick={() => { soldInPerson.current = inPerson; setSoldAsk({ ...ask, inPerson }) }}
+                      >{inPerson ? t(lang, 'sold.inPerson') : 'Cardmarket'}</button>
+                    ))}
+                  </div>
+                )}
+              </div>
               {(ask.dupes > 0 || ask.unmatched.length > 0) && (
                 <p className="help sold-import-note">
                   {[
@@ -6403,28 +6426,6 @@ export default function App() {
                   ].filter(Boolean).join(' ')}
                 </p>
               )}
-              <div className="sold-settings">
-                {!perShipment && (
-                  <label>
-                    {t(lang, 'sold.date')}
-                    <input type="date" className="field" value={ask.at} onChange={(e) => e.target.value && setSoldAsk({ ...ask, at: e.target.value })} />
-                  </label>
-                )}
-                <label>
-                  {t(lang, 'sold.feePct')}
-                  <input
-                    type="number"
-                    className="field"
-                    min={0}
-                    max={100}
-                    step={0.5}
-                    value={ask.feePct}
-                    onChange={(e) => setSoldAsk({ ...ask, feePct: Math.min(100, Math.max(0, Number(e.target.value) || 0)) })}
-                  />
-                </label>
-                {!perShipment && postageFields('all')}
-              </div>
-              <p className="help sold-postage-help">{t(lang, perShipment ? 'sold.postageHelpImport' : 'sold.postageHelp')}</p>
               <ul className="sold-list">
                 {ask.items.map((it, i) => {
                   const c = byId.get(it.id)
@@ -6432,6 +6433,11 @@ export default function App() {
                   const setPick = (key: string, n: number) => setSoldAsk({ ...ask, picks: ask.picks.map((p, j) => (j === i ? { ...p, [key]: n } : p)) })
                   const groups = copyGroups(before[i]?.lots, before[i]?.owned, c ? isFoilOnly(c) : false)
                   // Import: one postage block above the first item of each Cardmarket shipment.
+                  const have = groups.reduce((s, g) => s + g.n, 0)
+                  const single = have === 1 && it.n === 1
+                  const sourceOf = (g: CopyGroup) => (g.lot?.gifted ? t(lang, 'sold.gifted') : g.lot?.pulled
+                    ? (g.buy != null ? t(lang, 'sold.pulledCost', { eur: fmtEur(lang, g.buy) ?? '' }) : t(lang, 'sold.pulled'))
+                    : g.buy != null ? t(lang, 'sold.bought', { eur: fmtEur(lang, g.buy) ?? '' }) : t(lang, 'sold.noSource'))
                   const newShipment = perShipment && (i === 0 || ask.items[i - 1].shipment !== it.shipment)
                   return (
                     <li key={`${it.id}-${i}`} className="sold-card">
@@ -6446,26 +6452,26 @@ export default function App() {
                         <span className="sold-card-name">
                           {c ? displayName(c) : it.id}
                           <small>
-                            {[c?.code, it.at ? new Date(`${it.at}T12:00:00`).toLocaleDateString(lang === 'de' ? 'de-DE' : 'en-GB') : '', perShipment ? t(lang, 'sold.ordered', { n: it.n }) : ''].filter(Boolean).join(' · ')}
+                            {[c?.code, it.at ? new Date(`${it.at}T12:00:00`).toLocaleDateString(lang === 'de' ? 'de-DE' : 'en-GB') : '', perShipment ? t(lang, 'sold.ordered', { n: it.n }) : '', single ? `${t(lang, groups[0].foil ? 'qty.foil' : 'qty.normal')}, ${sourceOf(groups[0])}` : ''].filter(Boolean).join(' · ')}
                           </small>
                         </span>
                         <label className="sold-price">
                           {t(lang, 'sold.pricePer')}
-                          <MoneyInput lang={lang} value={it.price} label={t(lang, 'sold.pricePer')} placeholder="0,00" onChange={(price) => setItem(i, { price })} />
+                          <MoneyInput lang={lang} value={it.price} label={t(lang, 'sold.pricePer')} placeholder="0,00" autoFocus={i === 0} onChange={(price) => setItem(i, { price })} />
                         </label>
-                        <button type="button" className="sold-del" aria-label={t(lang, 'sold.removeItem')} title={t(lang, 'sold.removeItem')} onClick={() => removeItem(i)}>
-                          <Icon name="x" size={15} />
-                        </button>
+                        {ask.items.length > 1 && (
+                          <button type="button" className="sold-del" aria-label={t(lang, 'sold.removeItem')} title={t(lang, 'sold.removeItem')} onClick={() => removeItem(i)}>
+                            <Icon name="x" size={15} />
+                          </button>
+                        )}
                       </div>
-                      {groups.map((g) => {
+                      {!single && groups.map((g) => {
                         const key = groupKey(g)
                         const n = Math.min(picks[key] || 0, g.n)
                         return (
                           <div key={key} className="sold-group">
                             <span>
-                              {g.n}× {t(lang, g.foil ? 'qty.foil' : 'qty.normal')} · {g.lot?.gifted ? t(lang, 'sold.gifted') : g.lot?.pulled
-                                ? (g.buy != null ? t(lang, 'sold.pulledCost', { eur: fmtEur(lang, g.buy) ?? '' }) : t(lang, 'sold.pulled'))
-                                : g.buy != null ? t(lang, 'sold.bought', { eur: fmtEur(lang, g.buy) ?? '' }) : t(lang, 'sold.noSource')}
+                              {g.n}× {t(lang, g.foil ? 'qty.foil' : 'qty.normal')} · {sourceOf(g)}
                             </span>
                             <div className="qty">
                               <button type="button" disabled={n <= 0} aria-label={t(lang, 'sold.less')} onClick={() => setPick(key, n - 1)}>−</button>
@@ -6475,25 +6481,52 @@ export default function App() {
                           </div>
                         )
                       })}
-                      <div className="sold-group">
-                        <span title={t(lang, 'sold.goneHelp')}>{t(lang, 'sold.gone')}</span>
-                        <div className="qty">
-                          <button type="button" disabled={ask.gone[i] <= 0} aria-label={t(lang, 'sold.less')} onClick={() => setSoldAsk({ ...ask, gone: ask.gone.map((g, j) => (j === i ? g - 1 : g)) })}>−</button>
-                          <b>{ask.gone[i]}</b>
-                          <button type="button" aria-label={t(lang, 'sold.more')} onClick={() => setSoldAsk({ ...ask, gone: ask.gone.map((g, j) => (j === i ? g + 1 : g)) })}>+</button>
+                      {it.n > have && (
+                        <div className="sold-group">
+                          <span title={t(lang, 'sold.goneHelp')}>{t(lang, 'sold.gone')}</span>
+                          <div className="qty">
+                            <button type="button" disabled={ask.gone[i] <= 0} aria-label={t(lang, 'sold.less')} onClick={() => setSoldAsk({ ...ask, gone: ask.gone.map((g, j) => (j === i ? g - 1 : g)) })}>−</button>
+                            <b>{ask.gone[i]}</b>
+                            <button type="button" aria-label={t(lang, 'sold.more')} onClick={() => setSoldAsk({ ...ask, gone: ask.gone.map((g, j) => (j === i ? g + 1 : g)) })}>+</button>
+                          </div>
                         </div>
-                      </div>
+                      )}
                     </li>
                   )
                 })}
               </ul>
+              {/* Sold in person: no commission and no postage, only the day is left. */}
+              <div className="sold-settings">
+                {!perShipment && (
+                  <label>
+                    {t(lang, 'sold.date')}
+                    <input type="date" className="field" value={ask.at} onChange={(e) => e.target.value && setSoldAsk({ ...ask, at: e.target.value })} />
+                  </label>
+                )}
+                {!ask.inPerson && (
+                  <label>
+                    {t(lang, 'sold.feePct')}
+                    <input
+                      type="number"
+                      className="field"
+                      min={0}
+                      max={100}
+                      step={0.5}
+                      value={ask.feePct}
+                      onChange={(e) => setSoldAsk({ ...ask, feePct: Math.min(100, Math.max(0, Number(e.target.value) || 0)) })}
+                    />
+                  </label>
+                )}
+                {!ask.inPerson && !perShipment && postageFields('all')}
+              </div>
+              {perShipment && <p className="help sold-postage-help">{t(lang, 'sold.postageHelpImport')}</p>}
               {(() => {
                 // Cards that one buyer took together share the postage: the other cart cards can join this sale.
                 const more = perShipment ? [] : Object.keys(saleList).filter((id) => saleList[id] > 0 && !ask.items.some((it) => it.id === id))
                 if (!more.length) return null
                 return (
-                  <div className="sold-add">
-                    <span className="sold-add-label">{t(lang, 'sold.addCard')}</span>
+                  <details className="sold-add">
+                    <summary><Icon name="chevron-right" size={13} />{t(lang, 'sold.addCard', { n: more.length })}</summary>
                     <div className="sold-add-hits" role="list">
                       {more.map((id) => {
                         const c = byId.get(id)
@@ -6510,19 +6543,20 @@ export default function App() {
                         )
                       })}
                     </div>
-                  </div>
+                  </details>
                 )
               })()}
-              {/* The sale as a receipt: what Cardmarket pays out, then what is left after postage and cost. */}
+              {/* The sale as a receipt: what is paid out, then what is left after postage and cost. */}
               <dl className="sold-receipt">
-                {line(t(lang, 'sold.rPrice'), price)}
-                {line(t(lang, 'sold.rFee', { pct: ask.feePct }), -fee)}
+                {(fee > 0 || shipIn > 0 || shipOut > 0 || cost > 0) && line(t(lang, 'sold.rPrice'), price)}
+                {line(t(lang, 'sold.rFee', { pct: feePct }), -fee)}
                 {line(t(lang, 'sold.shipIn'), shipIn)}
-                {line(t(lang, 'sold.rPayout'), payout, 'sold-receipt-sum')}
+                {(fee > 0 || shipIn > 0) && (shipOut > 0 || cost > 0) && line(t(lang, 'sold.rPayout'), payout, 'sold-receipt-sum')}
                 {line(t(lang, 'sold.shipOut'), -shipOut)}
                 {line(t(lang, 'sold.cost'), -cost)}
+                {/* Without any known cost it is no profit yet, only what comes in. */}
                 <div className={`sold-receipt-sum sold-receipt-total ${noCost ? '' : profit >= 0 ? 'sold-up' : 'sold-down'}`}>
-                  <dt>{t(lang, 'sold.profit')}{noCost > 0 && <small>{t(lang, 'sold.rNoCost', { n: noCost })}</small>}</dt>
+                  <dt>{t(lang, noCost === total ? 'sold.rKeep' : 'sold.profit')}{noCost > 0 && noCost < total && <small>{t(lang, 'sold.rNoCost', { n: noCost })}</small>}</dt>
                   <dd>{fmtSignedEur(lang, profit)}</dd>
                 </div>
               </dl>
