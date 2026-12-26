@@ -6,6 +6,12 @@ export const RELEASES_URL = 'https://github.com/Goodplayer01/riftbound-tracker/r
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '2.3.7',
+    date: '2026-12-26',
+    de: ['„Als verkauft markieren“ ist aufgeräumt: oben wählst du „Cardmarket“ oder „Persönlich“ (bar oder getauscht, ohne Gebühr und Porto), und das Fenster zeigt nur noch, was für diesen Verkauf zählt'],
+    en: ['"Mark as sold" is tidied up: pick "Cardmarket" or "In person" at the top (cash or swapped, no fee and no postage), and the window only shows what counts for this sale'],
+  },
+  {
     version: '2.3.6',
     date: '2026-12-25',
     de: ['Der Trade-Rechner ist weg, damit die App schlank bleibt. Schon gebuchte Trades bleiben in der Verkaufsliste und in deiner Sammlung'],
