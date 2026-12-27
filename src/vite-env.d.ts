@@ -31,7 +31,6 @@ declare global {
       rbEvents: (
         req: { op: 'search'; lat: number; lng: number; distanceMeters: number; from?: string; after?: string } | { op: 'organizer'; id: string } | { op: 'event'; id: string },
       ) => Promise<{ ok: boolean; data?: unknown; error?: string }>
-      elo: (req: import('./elo').EloReq) => Promise<{ ok: boolean; data?: unknown; status?: number; error?: string }>
       riotNews: (req: { op: 'sitemap' } | { op: 'article'; path: string }) => Promise<{ ok: boolean; text?: string; error?: string }>
       savePdf: (req: { html: string; name: string }) => Promise<{ ok: boolean; path?: string; canceled?: boolean; error?: string }>
       fetchImageDataUrl: (url: string) => Promise<{ ok: boolean; dataUrl?: string; error?: string }>

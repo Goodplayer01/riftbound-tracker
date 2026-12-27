@@ -1,7 +1,8 @@
 import { cleanCopyBook, type CopyBook } from './copies.ts'
 import { cleanSoldLog, type SoldEntry } from './soldLog.ts'
 import { cleanGames, type GameEntry } from './games.ts'
-import { cleanOfficial, oldEvents, type OfficialFile, type OfficialPlayer } from './official.ts'
+import { RIOT_START, cleanOfficial, oldEvents, type OfficialFile, type OfficialPlayer } from './official.ts'
+import { cleanRecords, type RecordsFile } from './playerRecords.ts'
 import { cleanDeckVersions, type DeckVersions } from './deckHistory.ts'
 import { cleanMyEvents, type MyEventsFile } from './myEvents.ts'
 import { cleanRulings, type RulingsFile } from './rulings.ts'
@@ -171,6 +172,23 @@ export function loadDeckVersions(): DeckVersions {
 
 export function saveDeckVersions(v: DeckVersions) {
   writeExtra(DECK_VERSIONS_KEY, v)
+}
+
+/** Everybody's record at official events (`src/playerRecords.ts`): a cache under `rb.official.`, so no backup holds it. */
+const RECORDS_KEY = 'rb.official.records.v1'
+
+export function loadRecordsFile(): RecordsFile {
+  return cleanRecords(readJson<object>(RECORDS_KEY, {})) ?? { from: RIOT_START, done: [], players: {} }
+}
+
+export function saveRecordsFile(f: RecordsFile) {
+  try {
+    writeJson(RECORDS_KEY, f)
+  } catch {
+    // shortcut: storage full, so no records from now on (else every start would read all events again); move them to
+    // IndexedDB when that happens to somebody.
+    writeExtra(RECORDS_KEY, { from: '9999-01-01T00:00:00.000Z', done: [], players: {} })
+  }
 }
 
 /** Events the user is signed up for (`src/myEvents.ts`): a cache under `rb.official.`, so no backup holds it. */

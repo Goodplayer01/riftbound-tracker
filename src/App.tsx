@@ -1,7 +1,7 @@
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState, type CSSProperties, type DragEvent as ReactDragEvent, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type ReactNode, type RefObject } from 'react'
 import { fetchRemotePrices, loadBundledPrices, loadCachedPrices, newerPriceBook } from './prices'
 import type { BorrowedCard, BorrowedGroup, Card, Catalog, Deck, DeckSection, Owned, PriceBook, PriceEntry, SidePlan } from './types'
-import { backupOnce, loadAlertsSeen, loadBorrowed, loadCollection, loadCopies, loadDeckGifts, loadDecks, loadDeckVersions, loadGames, loadMyEventsFile, loadNoted, loadOfficialFile, loadOldEvents, loadPlayer, loadRulingsFile, oldPlayerName, loadSaleAsks, loadSales, loadSoldLog, loadWish, loadWishTargets, saveAlertsSeen, saveBorrowed, saveCollection, saveCopies, saveDeckGifts, saveDecks, saveDeckVersions, saveGames, saveMyEventsFile, saveNoted, saveOfficialFile, savePlayer, saveRulingsFile, saveSaleAsks, saveSales, saveSoldLog, saveWish, saveWishTargets, type Collection } from './storage'
+import { backupOnce, loadAlertsSeen, loadBorrowed, loadCollection, loadCopies, loadDeckGifts, loadDecks, loadDeckVersions, loadGames, loadMyEventsFile, loadNoted, loadOfficialFile, loadOldEvents, loadRecordsFile, saveRecordsFile, loadPlayer, loadRulingsFile, oldPlayerName, loadSaleAsks, loadSales, loadSoldLog, loadWish, loadWishTargets, saveAlertsSeen, saveBorrowed, saveCollection, saveCopies, saveDeckGifts, saveDecks, saveDeckVersions, saveGames, saveMyEventsFile, saveNoted, saveOfficialFile, savePlayer, saveRulingsFile, saveSaleAsks, saveSales, saveSoldLog, saveWish, saveWishTargets, type Collection } from './storage'
 import { ownedQty, saleSplit } from './collection'
 import { fmtEur, loadLang, saveLang, t, type Lang } from './i18n'
 import { autoBackup, BackupView, importJustDone } from './BackupView'
@@ -63,7 +63,7 @@ import {
 } from './deckHelpers'
 import { banStatus, type BanStatus } from './banlist'
 import { cardMatchesDomains, deckDropIndex, moveDeckTo } from './domainMatch.ts'
-import { ELO_SITE, loadElo, type PlayerElo } from './elo'
+import { fromTally, recordOf, toTally } from './playerRecords'
 import {
   STORE_LOCATOR_URL,
   eventUrl,
@@ -114,7 +114,7 @@ import type { SpotAction } from './quickSearch'
 import { keepCurrent, labelVersion, notePlayed, recordVersions, unpackList, type DeckVersion, type DeckVersions } from './deckHistory'
 import { DeckHistoryView } from './DeckHistoryView'
 import { PlaceNotFound, loadMyEvents, riotKey, type MyEventsFile, type MyEventsState } from './myEvents'
-import { NextEvents, OwnRecord } from './NextEvents'
+import { NextEvents, OwnRecord, TotalRecord } from './NextEvents'
 import { DeckSheetDialog } from './DeckSheetDialog'
 import { reviewYearOf, yearReview } from './yearReview'
 import { YearBanner, YearReviewView } from './YearReviewView'
@@ -136,10 +136,10 @@ const SIDEBAR = [
   ['collection', 'tab.collection', 'binder', 'sammlung collection binder ordner'],
   ['catalog', 'tab.catalog', 'cards-grid', 'karten cards'],
   ['sales', 'tab.sales', 'card-coin', 'verkaufen sell warenkorb cart cardmarket gewinn profit'],
+  ['borrowed', 'tab.borrowed', 'lend', 'verliehen verleihen ausleihen geliehen lent lend'],
   ['nav.play'],
   ['decks', 'tab.decks', 'deck', 'deckbuilder import export matchup'],
   ['games', 'tab.games', 'trophy', 'spiele games ergebnisse results winrate'],
-  ['borrowed', 'tab.borrowed', 'lend', 'verliehen verleihen ausleihen geliehen lent lend'],
   ['stores', 'tab.stores', 'calendar', 'läden stores shops turniere tournaments nexus night'],
   ['nav.more'],
   ['rules', 'tab.rules', 'book-open', 'regeln regelwerk rules rulebook faq'],
@@ -960,9 +960,6 @@ export default function App() {
   /** Event ids whose player list is open, and the loaded lists (kept while a reopen refreshes them). */
   const [playersOpen, setPlayersOpen] = useState<Record<string, boolean>>({})
   const [playersById, setPlayersById] = useState<Record<string, EventPlayer[] | 'loading' | 'error'>>({})
-  /** eloshowdown data per Riot player id (null = not tracked there) and the Elo load state per event. */
-  const [eloByPlayer, setEloByPlayer] = useState<Record<string, PlayerElo | null>>({})
-  const [eloState, setEloState] = useState<Record<string, 'loading' | 'done' | 'limited' | 'error'>>({})
   const [storeEventsOpen, setStoreEventsOpen] = useState<Record<string, boolean>>({})
   const [storeTruncated, setStoreTruncated] = useState(false)
   /** Only the newest store search may show its result; an older, slower one is dropped. */
@@ -1016,6 +1013,8 @@ export default function App() {
   /** The user's Riot ID and the official matches found so far. */
   const [player, setPlayer] = useState<OfficialPlayer | null>(loadPlayer)
   const [official, setOfficial] = useState<OfficialFile | null>(loadOfficialFile)
+  /** Everybody's record, counted along with the own matches. */
+  const [records, setRecords] = useState(loadRecordsFile)
   const [officialState, setOfficialState] = useState<OfficialState>('idle')
   const [officialProgress, setOfficialProgress] = useState<{ done: number; total: number } | null>(null)
   const officialSeq = useRef(0)
@@ -1501,6 +1500,15 @@ export default function App() {
   /** Adds new official matches; only the newest request may write its result. */
   async function refreshOfficial(p: OfficialPlayer, prev: OfficialFile | null) {
     const seq = ++officialSeq.current
+    // Written together with the own file, so both always stand at the same event.
+    const tally = toTally(records)
+    const keep = (file: OfficialFile) => {
+      setOfficial(file)
+      saveOfficialFile(file)
+      const counted = fromTally(tally)
+      setRecords(counted)
+      saveRecordsFile(counted)
+    }
     setOfficialState('busy')
     setOfficialProgress(null)
     try {
@@ -1508,11 +1516,10 @@ export default function App() {
         if (seq !== officialSeq.current) return false
         if (done % 10 === 0 || done === total) setOfficialProgress({ done, total })
         // The first run takes minutes: show and keep what is there, so closing the app loses nothing.
-        if (soFar) { setOfficial(soFar); saveOfficialFile(soFar) }
-      })
+        if (soFar) keep(soFar)
+      }, undefined, tally)
       if (seq !== officialSeq.current) return
-      setOfficial(file)
-      saveOfficialFile(file)
+      keep(file)
       setOfficialState('idle')
     } catch {
       if (seq === officialSeq.current) setOfficialState('error')
@@ -1636,6 +1643,8 @@ export default function App() {
     return matchesSharedFilters(c, query)
   }
 
+  /** Legend names by Riot's print id, which has no set size ("ven-145"). */
+  const legendNames = useMemo(() => new Map(cards.filter((c) => c.types?.includes('Legend')).map((c) => [c.id.split('-').slice(0, -1).join('-'), c.name])), [cards])
   const byId = useMemo(() => {
     const m = new Map<string, Card>()
     for (const c of cards) m.set(c.id, c)
@@ -3949,16 +3958,6 @@ export default function App() {
     eventPlayers(id).then(
       (list) => {
         setPlayersById((prev) => ({ ...prev, [id]: list }))
-        const ids = list.flatMap((p) => (p.id ? [p.id] : []))
-        if (!ids.length) return
-        setEloState((prev) => ({ ...prev, [id]: 'loading' }))
-        loadElo(ids).then(
-          ({ elo, limited }) => {
-            setEloByPlayer((prev) => ({ ...prev, ...Object.fromEntries(elo) }))
-            setEloState((prev) => ({ ...prev, [id]: limited ? 'limited' : 'done' }))
-          },
-          () => setEloState((prev) => ({ ...prev, [id]: 'error' })),
-        )
       },
       () => setPlayersById((prev) => (Array.isArray(prev[id]) ? prev : { ...prev, [id]: 'error' })),
     )
@@ -4462,6 +4461,8 @@ export default function App() {
                 file={myEvents}
                 state={myEventsState}
                 against={(name) => rivals.get(name.toLowerCase())}
+                total={(id) => recordOf(records.players, id)}
+                legends={legendNames}
                 onSetup={(what) => { if (what === 'player') goFromHome('official'); else { switchTab('stores'); setStoreView('stores'); window.setTimeout(() => document.querySelector<HTMLInputElement>('.stores-query')?.focus(), 60) } }}
                 onRefresh={() => void refreshMyEvents(true)}
                 onFresh={(ev) => setMyEvents((f) => f && { ...f, items: f.items.map((x) => (x.id === ev.id ? ev : x)) })}
@@ -6103,20 +6104,7 @@ export default function App() {
                                           {p.tag && <span className="event-player-tag">#{p.tag}</span>}
                                           {p.checkedIn && <span className="event-player-in" title={t(lang, 'stores.checkedInHint')}><Icon name="check" size={12} /></span>}
                                           <OwnRecord lang={lang} name={p.name} record={rivals.get(p.name.toLowerCase())} />
-                                          {p.id && eloByPlayer[p.id] && (() => {
-                                            const e = eloByPlayer[p.id!]!
-                                            const record = `${e.wins}-${e.losses}-${e.draws}`
-                                            return e.elo != null ? (
-                                              <span
-                                                className={`event-player-elo tier-${e.tier}`}
-                                                title={t(lang, 'stores.eloTitle', { rank: e.rank ?? '–', ranked: e.ranked ?? '–', community: e.community ?? '–', record })}
-                                              >
-                                                {e.elo} · {e.tier === 'placement' ? 'Placement' : e.tier![0].toUpperCase() + e.tier!.slice(1)}
-                                              </span>
-                                            ) : (
-                                              <span className="event-player-elo" title={t(lang, 'stores.eloUnranked', { community: e.community ?? '–', record })}>{record}</span>
-                                            )
-                                          })()}
+                                          <TotalRecord lang={lang} record={recordOf(records.players, p.id)} legends={legendNames} />
                                         </li>
                                       )
                                       return (
@@ -6136,13 +6124,7 @@ export default function App() {
                                                   <ol className="event-players-list">{wait.map(row)}</ol>
                                                 </>
                                               )}
-                                              {eloState[ev.id] && (
-                                                <div className="event-players-elo-note">
-                                                  {eloState[ev.id] !== 'done' && <span>{t(lang, `stores.elo${eloState[ev.id] === 'loading' ? 'Loading' : eloState[ev.id] === 'limited' ? 'Limited' : 'Error'}`)} · </span>}
-                                                  {/* Attribution the eloshowdown API asks for. */}
-                                                  <button type="button" className="store-stock-more" onClick={() => openLink(ELO_SITE)}>{t(lang, 'stores.eloSource')}</button>
-                                                </div>
-                                              )}
+                                              <p className="event-players-note">{t(lang, !player ? 'records.needPlayer' : officialState === 'busy' && officialProgress?.total ? 'records.busy' : 'records.note', { ...officialProgress })}</p>
                                             </>
                                           )}
                                         </div>
