@@ -6,6 +6,20 @@ export const RELEASES_URL = 'https://github.com/Goodplayer01/riftbound-tracker/r
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '2.4.2',
+    date: '2026-12-27',
+    de: [
+      'Events haben jetzt ein eigenes großes Fenster: Format, Runden, Frist für die Deckliste und alle Spieler mit Bilanz, letzter Legend und deinen Matches gegen sie, zum Sortieren und Durchsuchen. Es öffnet sich aus der Übersicht über „Spieler & Details“ und aus Local Events',
+      'Du siehst immer, ob die App gerade zählt, ob etwas fehlt oder ob es zu einem Spieler nichts gibt',
+      'Fehler behoben: Die Bilanzen aus 2.4.0 fehlten, wenn die App kurz vor dem Update offen war',
+    ],
+    en: [
+      'Events now have a big window of their own: format, rounds, the deck list deadline and all players with record, last Legend and your matches against them, sortable and searchable. It opens from the Overview with "Players & details" and from Local Events',
+      'You always see whether the app is still counting, whether something is missing or whether there is nothing about a player',
+      'Fixed: the records from 2.4.0 were missing when the app had been open shortly before the update',
+    ],
+  },
+  {
     version: '2.4.1',
     date: '2026-12-27',
     de: ['Die zuletzt gespielte Legend eines Spielers wird jetzt auch bei Legends aus Radiance angezeigt'],

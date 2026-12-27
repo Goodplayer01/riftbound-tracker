@@ -195,6 +195,10 @@ eq([myEntry(null, me, file.items[0]), myEntry({ competeTournaments: [] }, me, fi
 // ---- an opened row ----
 const live = await run(readEvent(me, file.items[0], ask))
 eq([live.mine.id, live.players.map((p) => p.name)], ['2', ['Gast 1 & Gast 2', 'Gast 3 & Testspieler']], 'live: the own entry and everybody')
+eq(live.info, { deckListDue: null, format: null, team: false, rounds: null, topCut: null, fee: null, currency: null, about: null }, 'an event that says nothing about itself')
+const told = await run(readEvent(me, file.items[0], async () => ({ competeTournaments: [{ id: '2', name: 'E', startsAt: iso(START), description: ' Hallo ', entryFee: { minorUnits: 4900, currency: 'EUR' }, tournamentRegistrants: [],
+  config: { deckSubmissionPolicy: 'REQUIRED', deckSubmissionDueAt: '2026-12-28T08:45:00Z', format: 'CONSTRUCTED', matchFormat: 'BO3', playerFormat: 'ONE_V_ONE', roundCount: 6, finalBracketStage: { participantCount: 32 } } }] })))
+eq(told.info, { deckListDue: '2026-12-28T08:45:00Z', format: 'Constructed, Bo3', team: false, rounds: 6, topCut: 32, fee: 4900, currency: 'EUR', about: 'Hallo' }, 'the facts of an event')
 world.get('2').regs.pop()
 eq([(await run(readEvent(me, file.items[0], ask))).mine, await run(readEvent(me, { ...file.items[0], id: '99' }, ask))], [null, null], 'live: signed off, gone')
 

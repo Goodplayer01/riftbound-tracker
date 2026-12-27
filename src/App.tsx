@@ -66,7 +66,6 @@ import { cardMatchesDomains, deckDropIndex, moveDeckTo } from './domainMatch.ts'
 import { fromTally, legendsByPrint, recordOf, toTally } from './playerRecords'
 import {
   STORE_LOCATOR_URL,
-  eventUrl,
   STORE_RADIUS_KM_DEFAULT,
   STORE_RADIUS_KM_MAX,
   STORE_RADIUS_KM_MIN,
@@ -77,8 +76,7 @@ import {
   EventSearchError,
   searchStoresInGermany,
   searchStoresNear,
-  eventPlayers,
-  type EventPlayer,
+  type StoreEvent,
   websiteUrl,
   type StoreHit,
   type StoreSearch,
@@ -113,8 +111,9 @@ import { Spotlight } from './Spotlight'
 import type { SpotAction } from './quickSearch'
 import { keepCurrent, labelVersion, notePlayed, recordVersions, unpackList, type DeckVersion, type DeckVersions } from './deckHistory'
 import { DeckHistoryView } from './DeckHistoryView'
-import { PlaceNotFound, loadMyEvents, riotKey, type MyEventsFile, type MyEventsState } from './myEvents'
-import { NextEvents, OwnRecord, TotalRecord } from './NextEvents'
+import { PlaceNotFound, loadMyEvents, riotKey, type MyEvent, type MyEventsFile, type MyEventsState } from './myEvents'
+import { NextEvents } from './NextEvents'
+import { EventView } from './EventView'
 import { DeckSheetDialog } from './DeckSheetDialog'
 import { reviewYearOf, yearReview } from './yearReview'
 import { YearBanner, YearReviewView } from './YearReviewView'
@@ -958,8 +957,7 @@ export default function App() {
   /** Store card under the pointer: its pin stands out on the map. */
   const [storeHoverId, setStoreHoverId] = useState<string | null>(null)
   /** Event ids whose player list is open, and the loaded lists (kept while a reopen refreshes them). */
-  const [playersOpen, setPlayersOpen] = useState<Record<string, boolean>>({})
-  const [playersById, setPlayersById] = useState<Record<string, EventPlayer[] | 'loading' | 'error'>>({})
+  const [eventOpen, setEventOpen] = useState<MyEvent | null>(null)
   const [storeEventsOpen, setStoreEventsOpen] = useState<Record<string, boolean>>({})
   const [storeTruncated, setStoreTruncated] = useState(false)
   /** Only the newest store search may show its result; an older, slower one is dropped. */
@@ -1525,6 +1523,7 @@ export default function App() {
       if (seq === officialSeq.current) setOfficialState('error')
     }
   }
+  const totalOf = useCallback((id: string | null) => recordOf(records.players, id), [records])
   /** Sets the Riot ID. The same player keeps the matches found so far. */
   function linkPlayer(next: OfficialPlayer) {
     const keep = player && official && `${player.name}#${player.tag}`.toLowerCase() === `${next.name}#${next.tag}`.toLowerCase()
@@ -1574,9 +1573,11 @@ export default function App() {
   /** The user's record against everybody met at official events, by lower case player name. */
   const rivals = useMemo(() => new Map(recordsBy(officialMatches ?? [], (m) => m.opp.toLowerCase()).map((r) => [r.key, r])), [officialMatches])
 
-  // At the start, at most once an hour.
+  /** Everybody's record is counted once; until then `from` stands at the platform's first day. */
+  const counted = records.from > RIOT_START
+  // At the start, at most once an hour, and at once while the records of all players are missing.
   useEffect(() => {
-    if (player && !(official && Date.now() - official.at < 3600000)) void refreshOfficial(player, official)
+    if (player && !(counted && official && Date.now() - official.at < 3600000)) void refreshOfficial(player, official)
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once at the start
   }, [])
   /** The sold list by month (YYYY-MM), newest first. */
@@ -1977,8 +1978,15 @@ export default function App() {
     setBinderOwnedOnly(false)
   }
 
+  /** The tournament deck list for an event, with the open deck when it is complete. */
+  const sheetForEvent = decks.length === 0 ? undefined : (ev: MyEvent) => {
+    const deck = decks.find((d) => d.id === activeDeckId && isDeckComplete(d.cards)) ?? decks.find((d) => isDeckComplete(d.cards)) ?? decks[0]
+    setSheetFor({ deckId: deck.id, event: ev.name, date: localDay(new Date(ev.startsAt)) })
+  }
+
   /** Closes the windows over the tabs, before a jump to somewhere else. */
   function leaveDialogs() {
+    setEventOpen(null)
     setCardLightbox(null)
     setMatchupDeckId(null)
     setStatsDeckId(null)
@@ -3847,7 +3855,6 @@ export default function App() {
   function showStoreResult(res: StoreSearch, center: { lat: number; lng: number }, label: string, km: number) {
     setStoreHits(res.hits)
     setStoreTruncated(res.truncated)
-    setPlayersOpen({})
     setStoreEventsOpen({})
     setStoreCenter(center)
     setStoreFetchedKm(km)
@@ -3948,18 +3955,9 @@ export default function App() {
     })
   }, [storeHits, storeAllGermany, storeKm, storeWhen, storeKind])
 
-  /** Opens or closes an event's player list; every opening loads it fresh (sign-ups change). */
-  function togglePlayers(id: string) {
-    const open = !playersOpen[id]
-    setPlayersOpen((prev) => ({ ...prev, [id]: open }))
-    if (!open) return
-    setPlayersById((prev) => (Array.isArray(prev[id]) ? prev : { ...prev, [id]: 'loading' }))
-    eventPlayers(id).then(
-      (list) => {
-        setPlayersById((prev) => ({ ...prev, [id]: list }))
-      },
-      () => setPlayersById((prev) => (Array.isArray(prev[id]) ? prev : { ...prev, [id]: 'error' })),
-    )
+  /** An event of the store list in its own window. */
+  function openStoreEvent(h: StoreHit, ev: StoreEvent) {
+    setEventOpen({ id: ev.id, name: ev.name || prettyEventType(ev.type), store: h.name, city: h.city, address: h.address, startsAt: ev.startsAt, registered: ev.registered, capacity: ev.capacity, waitlist: null, checkedIn: false })
   }
 
   /** Map tooltip under the store name: its next events with day, time and type. */
@@ -4459,18 +4457,10 @@ export default function App() {
                 home={storeHome}
                 file={myEvents}
                 state={myEventsState}
-                against={(name) => rivals.get(name.toLowerCase())}
-                total={(id) => recordOf(records.players, id)}
-                legends={legendNames}
                 onSetup={(what) => { if (what === 'player') goFromHome('official'); else { switchTab('stores'); setStoreView('stores'); window.setTimeout(() => document.querySelector<HTMLInputElement>('.stores-query')?.focus(), 60) } }}
                 onRefresh={() => void refreshMyEvents(true)}
-                onFresh={(ev) => setMyEvents((f) => f && { ...f, items: f.items.map((x) => (x.id === ev.id ? ev : x)) })}
-                onSheet={decks.length === 0 ? undefined : (ev) => {
-                  const deck = decks.find((d) => d.id === activeDeckId && isDeckComplete(d.cards)) ?? decks.find((d) => isDeckComplete(d.cards)) ?? decks[0]
-                  setSheetFor({ deckId: deck.id, event: ev.name, date: localDay(new Date(ev.startsAt)) })
-                }}
-                onFile={download}
-                openLink={openLink}
+                onOpen={setEventOpen}
+                onSheet={sheetForEvent}
               />
             }
             onOpenCard={openCardLightbox}
@@ -6067,68 +6057,17 @@ export default function App() {
                                 return (
                                   <li key={ev.id}>
                                     <div className="store-event-row">
-                                    <button type="button" className="store-event" onClick={() => openLink(eventUrl(ev.id, lang))} title={t(lang, 'stores.eventOpen')}>
+                                    <button type="button" className="store-event" onClick={() => openStoreEvent(h, ev)} title={t(lang, 'ev.openHint')}>
                                       <span className="store-event-when">
                                         {when ? when.toLocaleString(locale, { weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '–'}
                                       </span>
                                       <span className="store-event-name">{ev.name || prettyEventType(ev.type)}</span>
-                                      <span className="store-event-meta">
-                                        {ev.type ? `${prettyEventType(ev.type)} · ` : ''}{fee}
-                                        {ev.capacity ? ` · ${ev.registered}/${ev.capacity}` : ''}
-                                      </span>
+                                      <span className="store-event-meta">{ev.type ? `${prettyEventType(ev.type)} · ` : ''}{fee}</span>
                                     </button>
-                                    {ev.registered > 0 && (
-                                      <button
-                                        type="button"
-                                        className={`btn small store-players-btn${playersOpen[ev.id] ? ' on' : ''}`}
-                                        aria-expanded={!!playersOpen[ev.id]}
-                                        title={t(lang, 'stores.playersHint')}
-                                        onClick={() => togglePlayers(ev.id)}
-                                      >
-                                        <Icon name="users" size={14} />{ev.registered}
-                                      </button>
-                                    )}
+                                    <button type="button" className="btn small store-players-btn" title={t(lang, 'ev.openHint')} onClick={() => openStoreEvent(h, ev)}>
+                                      <Icon name="users" size={14} />{ev.registered > 0 ? t(lang, 'ev.playersBtn', { n: ev.capacity ? `${ev.registered} / ${ev.capacity}` : ev.registered }) : t(lang, 'ev.details')}<Icon name="chevron-right" size={12} />
+                                    </button>
                                     </div>
-                                    {playersOpen[ev.id] && (() => {
-                                      const st = playersById[ev.id]
-                                      if (!Array.isArray(st)) {
-                                        return <div className="store-unknown">{t(lang, st === 'error' ? 'stores.playersError' : 'stores.playersLoading')}</div>
-                                      }
-                                      const reg = st.filter((p) => p.waitlist == null)
-                                      const wait = st.filter((p) => p.waitlist != null)
-                                      const checked = reg.filter((p) => p.checkedIn).length
-                                      const row = (p: EventPlayer) => (
-                                        <li key={`${p.name}#${p.tag ?? ''}`}>
-                                          <span className="event-player-name">{p.name}</span>
-                                          {p.tag && <span className="event-player-tag">#{p.tag}</span>}
-                                          {p.checkedIn && <span className="event-player-in" title={t(lang, 'stores.checkedInHint')}><Icon name="check" size={12} /></span>}
-                                          <OwnRecord lang={lang} name={p.name} record={rivals.get(p.name.toLowerCase())} />
-                                          <TotalRecord lang={lang} record={recordOf(records.players, p.id)} legends={legendNames} />
-                                        </li>
-                                      )
-                                      return (
-                                        <div className="event-players">
-                                          {reg.length === 0 && wait.length === 0 ? (
-                                            <div className="store-unknown">{t(lang, 'stores.playersNone')}</div>
-                                          ) : (
-                                            <>
-                                              <div className="event-players-head">
-                                                {t(lang, 'stores.playersCount', { n: reg.length })}
-                                                {checked > 0 ? ` · ${t(lang, 'stores.checkedIn', { n: checked })}` : ''}
-                                              </div>
-                                              <ol className="event-players-list">{reg.map(row)}</ol>
-                                              {wait.length > 0 && (
-                                                <>
-                                                  <div className="event-players-head">{t(lang, 'stores.waitlist', { n: wait.length })}</div>
-                                                  <ol className="event-players-list">{wait.map(row)}</ol>
-                                                </>
-                                              )}
-                                              <p className="event-players-note">{t(lang, !player ? 'records.needPlayer' : officialState === 'busy' && officialProgress?.total ? 'records.busy' : 'records.note', { ...officialProgress })}</p>
-                                            </>
-                                          )}
-                                        </div>
-                                      )
-                                    })()}
                                   </li>
                                 )
                               })}
@@ -6210,6 +6149,26 @@ export default function App() {
         </div>
       )}
 
+      {eventOpen && (
+        <EventView
+          key={eventOpen.id}
+          lang={lang}
+          event={eventOpen}
+          me={player ? { id: official?.player ?? null, ...player } : null}
+          against={(name) => rivals.get(name.toLowerCase())}
+          total={totalOf}
+          legends={legendNames}
+          records={!player ? 'noplayer' : counted && Object.keys(records.players).length ? 'ready' : officialState === 'busy' ? 'busy' : 'error'}
+          progress={officialProgress}
+          onSetup={() => { leaveDialogs(); goFromHome('official') }}
+          onCount={() => { if (player) void refreshOfficial(player, official) }}
+          onSheet={sheetForEvent}
+          onFile={download}
+          onFresh={(ev) => setMyEvents((f) => f && { ...f, items: f.items.map((x) => (x.id === ev.id ? ev : x)) })}
+          openLink={openLink}
+          onClose={() => setEventOpen(null)}
+        />
+      )}
       {historyDeck && (
         <DeckHistoryView
           lang={lang}
