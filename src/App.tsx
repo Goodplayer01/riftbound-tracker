@@ -63,7 +63,7 @@ import {
 } from './deckHelpers'
 import { banStatus, type BanStatus } from './banlist'
 import { cardMatchesDomains, deckDropIndex, moveDeckTo } from './domainMatch.ts'
-import { fromTally, recordOf, toTally } from './playerRecords'
+import { fromTally, legendsByPrint, recordOf, toTally } from './playerRecords'
 import {
   STORE_LOCATOR_URL,
   eventUrl,
@@ -1643,8 +1643,7 @@ export default function App() {
     return matchesSharedFilters(c, query)
   }
 
-  /** Legend names by Riot's print id, which has no set size ("ven-145"). */
-  const legendNames = useMemo(() => new Map(cards.filter((c) => c.types?.includes('Legend')).map((c) => [c.id.split('-').slice(0, -1).join('-'), c.name])), [cards])
+  const legendNames = useMemo(() => legendsByPrint(cards), [cards])
   const byId = useMemo(() => {
     const m = new Map<string, Card>()
     for (const c of cards) m.set(c.id, c)

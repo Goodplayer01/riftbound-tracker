@@ -32,6 +32,11 @@ function unpack(p: Packed | undefined): PlayerRecord | null {
 
 export const recordOf = (players: Record<string, Packed>, id: string | null) => (id ? unpack(players[short(id)]) : null)
 
+/** Legend names by Riot's print id, which has no set size: "ven-145" is our "ven-145-166", while "rad-153" is the same here. */
+export function legendsByPrint(cards: { id: string; name: string; types?: string[] | null }[]) {
+  return new Map(cards.filter((c) => c.types?.includes('Legend')).map((c) => [c.id.replace(/^([a-z]+-[^-]+(?:-star)?)-\d+$/, '$1'), c.name]))
+}
+
 /** Counts one event for everybody in it. Byes and matches without a result stay out. */
 export function countEvent(tally: Tally, data: unknown) {
   const ev = (data as { competeTournaments?: RawEvent[] | null } | null)?.competeTournaments?.[0]
@@ -46,7 +51,7 @@ export function countEvent(tally: Tally, data: unknown) {
         const r = unpack(tally.players.get(short(p.id))) ?? { wins: 0, losses: 0, draws: 0 }
         r[outcome === 'WIN' ? 'wins' : outcome === 'LOSS' ? 'losses' : 'draws']++
         const legend = p.tournamentConfig?.deck?.legend
-        if (typeof legend === 'string' && /^[a-z0-9-]+$/.test(legend) && day >= (r.day ?? 0)) Object.assign(r, { legend, day })
+        if (typeof legend === 'string' && /^[a-z]+-\d[a-z0-9-]*$/.test(legend) && day >= (r.day ?? 0)) Object.assign(r, { legend, day })
         tally.players.set(short(p.id), `${r.wins} ${r.losses} ${r.draws}${r.legend ? ` ${r.legend} ${r.day}` : ''}`)
       }
     }
