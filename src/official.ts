@@ -1,7 +1,9 @@
 /** The player's official matches, straight from Riot's event platform (events.playriftbound.com). Riot shows
  *  a player's own history only after a login, but the public query of a single event returns every pairing
  *  with its games and the standings. So the app goes through all past events in Germany once, keeps those the
- *  player took part in, and later only looks at new ones. No Legends: Riot leaves them empty. */
+ *  player took part in, and later only looks at new ones. Everybody's record is counted on the way
+ *  (`playerRecords.ts`). */
+import { countEvent, type Tally } from './playerRecords.ts'
 import { EVENT_SEARCH_MAX_KM, GERMANY_CIRCLES, distanceKm, isGermanEvent, rbEvents, type EventEdge } from './stores.ts'
 
 /** Riot ID, "Name#TAG" (`rb.player.v2`; version 2.3.0 also stored an area there, which is ignored). */
@@ -171,17 +173,19 @@ const isGone = (e: unknown) => /404 Not Found/.test(String(e))
 /** Adds the player's new events to `prev`. The first run reads every past event in Germany (about 20 a second),
  *  later runs only what is new. `onProgress` also gets the file so far whenever an event was found and now and
  *  then in between, so a run that is cut off goes on where it stopped; returning false stops the run.
+ *  `tally` counts the same events for every player and is changed in place; a new one takes all events once more.
  *  Throws when Riot's event platform is not reachable. */
 export async function loadOfficial(
   player: OfficialPlayer,
   prev: OfficialFile | null,
   onProgress: (done: number, total: number, soFar: OfficialFile | null) => boolean | void = () => {},
   ask: typeof rbEvents = rbEvents,
+  tally?: Tally,
 ): Promise<OfficialFile> {
   const now = Date.now()
   const giveUp = now - GIVE_UP_DAYS * DAY
   const from = prev?.from ?? RIOT_START
-  const { found, gap } = await pastEvents(from, ask)
+  const { found, gap } = await pastEvents(tally && tally.from < from ? tally.from : from, ask)
   const done = new Set(prev?.done)
   const events = new Map((prev?.events ?? []).map((e) => [e.id, e]))
   let id = prev?.player ?? null
@@ -190,7 +194,9 @@ export async function loadOfficial(
   const file = (at: number, start: string, ids: string[]): OfficialFile => ({
     player: id, ...(riotId ? { riotId } : {}), ...(similar && !id ? { similar } : {}), at, from: start, done: ids, events: newestEvents([...events.values()]),
   })
-  const todo = found.filter((e) => !done.has(e.id))
+  const uncounted = (e: Found) => !!tally && e.at >= tally.from && !tally.done.has(e.id)
+  const todo = found.filter((e) => (e.at >= from && !done.has(e.id)) || uncounted(e))
+  let stopped = false
   const total = todo.length
   const failed: Found[] = []
   let next = 0
@@ -221,19 +227,26 @@ export async function loadOfficial(
           similar = similarId(data, player.name)
           hit = !!similar
         }
-        if (rawEvent(data)?.status === 'COMPLETED' || Date.parse(e.at) < giveUp) done.add(e.id)
+        if (rawEvent(data)?.status === 'COMPLETED' || Date.parse(e.at) < giveUp) {
+          done.add(e.id)
+          if (uncounted(e)) { countEvent(tally!, data); tally!.done.add(e.id) }
+        }
       } catch (err) {
         if (++inARow >= MAX_FAILS) { next = todo.length; throw err }
         if (!e.again) { todo.push({ ...e, again: true }); continue }
         failed.push(e)
       }
       read++
-      if (onProgress(read, total, hit || read % 200 === 0 ? file(0, from, [...done]) : null) === false) next = todo.length
+      if (onProgress(read, total, hit || read % 200 === 0 ? file(0, from, [...done]) : null) === false) { stopped = true; next = todo.length }
     }
   }))
   // What the next search has to cover: the last days, and further back only for events that did not answer.
   const start = gap ? from : new Date(Math.min(giveUp, ...failed.map((e) => Date.parse(e.at)))).toISOString()
   const old = new Set(found.filter((e) => e.at < start).map((e) => e.id))
+  if (tally && tally.from < start && !stopped && !gap) {
+    tally.from = start
+    tally.done = new Set(found.filter((e) => tally.done.has(e.id) && !old.has(e.id)).map((e) => e.id))
+  }
   return file(now, start, gap ? [...done] : found.filter((e) => done.has(e.id) && !old.has(e.id)).map((e) => e.id))
 }
 

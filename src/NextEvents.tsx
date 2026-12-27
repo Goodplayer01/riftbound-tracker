@@ -5,6 +5,7 @@ import { Icon } from './Icon'
 import { t, type Lang } from './i18n'
 import { DAYS_AHEAD, countdown, eventIcs, isOver, readEvent, riotKey, type Me, type MyEvent, type MyEventsFile, type MyEventsState } from './myEvents'
 import type { OfficialPlayer } from './official'
+import type { PlayerRecord } from './playerRecords'
 import { localDay } from './soldLog'
 import { EVENT_SEARCH_MAX_KM, eventUrl, type EventPlayer } from './stores'
 
@@ -18,6 +19,18 @@ export function OwnRecord({ lang, name, record: r }: { lang: Lang; name: string;
       {recordText(r)}
     </span>
   ) : null
+}
+
+/** A player's record at all official events in Germany and the Legend they played last, quiet beside the name. */
+export function TotalRecord({ lang, record: r, legends, short }: { lang: Lang; record: PlayerRecord | null; legends: Map<string, string>; short?: boolean }) {
+  if (!r) return null
+  const legend = r.legend && legends.get(r.legend)
+  const last = legend && t(lang, 'records.last', { legend, day: new Date(r.day! * 86400000).toLocaleDateString(lang === 'de' ? 'de-DE' : 'en-GB', { day: '2-digit', month: '2-digit', timeZone: 'UTC' }) })
+  return (
+    <span className="event-player-total" title={[t(lang, 'records.title', { w: r.wins, l: r.losses, d: r.draws }), last].filter(Boolean).join(' · ')}>
+      {r.wins}–{r.losses}{r.draws ? `–${r.draws}` : ''}{!short && legend ? ` · ${legend}` : ''}
+    </span>
+  )
 }
 
 type Live = Awaited<ReturnType<typeof readEvent>>
@@ -35,13 +48,15 @@ function liveEvent(me: Me, e: MyEvent) {
 }
 
 /** An opened event: what to do with it, and who else comes, live. */
-function EventDetails({ lang, e, me, at, against, onFresh, onSheet, onFile, openLink }: {
+function EventDetails({ lang, e, me, at, against, total, legends, onFresh, onSheet, onFile, openLink }: {
   lang: Lang
   e: MyEvent
   me: Me
   /** time of the last search: a newer one loads the list again */
   at: number
   against: (name: string) => GameRecord | undefined
+  total: (id: string | null) => PlayerRecord | null
+  legends: Map<string, string>
   onFresh: (e: MyEvent) => void
   onSheet?: (e: MyEvent) => void
   onFile: (name: string, content: string) => void
@@ -66,6 +81,7 @@ function EventDetails({ lang, e, me, at, against, onFresh, onSheet, onFile, open
       <span className="nx-name">{p.name}</span>
       {p.id && p.id === me.id && <small>{t(lang, 'myev.you')}</small>}
       {p.checkedIn && <span className="event-player-in" title={t(lang, 'stores.checkedInHint')}><Icon name="check" size={12} /></span>}
+      <TotalRecord lang={lang} record={total(p.id)} legends={legends} short />
       <OwnRecord lang={lang} name={p.name} record={against(p.name)} />
     </li>
   )
@@ -105,7 +121,7 @@ function EventDetails({ lang, e, me, at, against, onFresh, onSheet, onFile, open
 
 /** Top of the Overview's last column: the next events the user is signed up for, each opens to who else comes. One
  *  quiet line while there is nothing to show, nothing at all without a Riot ID and a place. */
-export function NextEvents({ lang, player, home, file, state, against, onSetup, onRefresh, onFresh, onSheet, onFile, openLink }: {
+export function NextEvents({ lang, player, home, file, state, against, total, legends, onSetup, onRefresh, onFresh, onSheet, onFile, openLink }: {
   lang: Lang
   player: OfficialPlayer | null
   /** home place of the event search, empty while there is none */
@@ -114,6 +130,10 @@ export function NextEvents({ lang, player, home, file, state, against, onSetup, 
   state: MyEventsState
   /** the user's record against a player of this name, from the official matches */
   against: (name: string) => GameRecord | undefined
+  /** a player's record at all official events, by Riot player id */
+  total: (id: string | null) => PlayerRecord | null
+  /** Legend names by Riot's print id */
+  legends: Map<string, string>
   /** to where the Riot ID or the home place is entered */
   onSetup: (what: 'player' | 'home') => void
   onRefresh: () => void
@@ -184,7 +204,7 @@ export function NextEvents({ lang, player, home, file, state, against, onSetup, 
               </span>
               <Icon name="chevron-right" size={14} />
             </button>
-            {isOpen && <EventDetails lang={lang} e={e} me={{ id: mine.player ?? null, ...player }} at={mine.at} against={against} onFresh={onFresh} onSheet={onSheet} onFile={onFile} openLink={openLink} />}
+            {isOpen && <EventDetails lang={lang} e={e} me={{ id: mine.player ?? null, ...player }} at={mine.at} against={against} total={total} legends={legends} onFresh={onFresh} onSheet={onSheet} onFile={onFile} openLink={openLink} />}
           </div>
         )
       })}

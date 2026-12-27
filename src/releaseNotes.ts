@@ -6,6 +6,18 @@ export const RELEASES_URL = 'https://github.com/Goodplayer01/riftbound-tracker/r
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '2.4.0',
+    date: '2026-12-27',
+    de: [
+      'Spielerlisten zeigen jetzt die Bilanz jedes Spielers aus allen offiziellen Events in Deutschland und die zuletzt gespielte Legend, wo Riot sie zeigt. Das ersetzt die Elo von eloshowdown mit ihrem Stundenlimit. Beim ersten Start geht die App dafür einmal alle Events durch, das dauert ein paar Minuten',
+      'Ausgeliehen steht in der Seitenleiste jetzt bei der Sammlung',
+    ],
+    en: [
+      'Player lists now show every player\'s record from all official events in Germany and the Legend they played last, where Riot shows it. This replaces the Elo from eloshowdown with its hourly limit. On the first start the app goes through all events once for this, which takes a few minutes',
+      'Borrowed moved up to the collection in the sidebar',
+    ],
+  },
+  {
     version: '2.3.8',
     date: '2026-12-27',
     de: [
