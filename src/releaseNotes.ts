@@ -12,11 +12,13 @@ export const RELEASE_NOTES: ReleaseNote[] = [
       'Verkauf ist neu aufgeteilt: „Zu verkaufen“ ist deine Liste, „Verkauft“ zeigt Erlös und Gewinn. Die Karten stehen in kompakten Zeilen mit Anzahl, Preis und einem Klick auf „Verkauft“',
       'Die Suche daneben zeigt zuerst die Karten, die du besitzt. Der ganze Katalog ist einen Klick entfernt',
       'Gezogen aus: Die englische Gift of the Rift steht jetzt zur Auswahl (16 Booster, Akali-Promo, 36 Foil-Runen)',
+      'Deine nächsten Events: Die App sucht jetzt in ganz Deutschland, nicht mehr nur 160 km um deinen Ort',
     ],
     en: [
       'Sales has a new layout: "For sale" is your list, "Sold" shows what came in and your profit. Cards are compact rows with count, price and one click on "Sold"',
       'The search next to it starts with the cards you own. The whole catalogue is one click away',
       'Pulled from: the English Gift of the Rift is now an option (16 boosters, Akali promo, 36 foil runes)',
+      'Your next events: the app now searches all of Germany, not only 160 km around your place',
     ],
   },
   {
