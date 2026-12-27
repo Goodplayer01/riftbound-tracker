@@ -1,8 +1,9 @@
 // Checks for src/playerRecords.ts: everybody's record out of the events read for the own matches, each event once.
 // Everybody in here is made up.
+import fs from 'node:fs'
 import { isDeepStrictEqual } from 'node:util'
 import { RIOT_START, loadOfficial } from '../src/official.ts'
-import { cleanRecords, countEvent, fromTally, recordOf, toTally } from '../src/playerRecords.ts'
+import { cleanRecords, countEvent, fromTally, legendsByPrint, recordOf, toTally } from '../src/playerRecords.ts'
 
 const eq = (a, b, what) => { if (!isDeepStrictEqual(a, b)) throw new Error(`${what}: ${JSON.stringify(a)} != ${JSON.stringify(b)}`) }
 const uid = (n) => `01a0ec81-26c0-7ad5-9cc9-${String(n).padStart(12, '0')}`
@@ -22,6 +23,10 @@ eq(rec(t, 2), { wins: 1, losses: 1, draws: 0, legend: 'ogn-249', day }, 'the oth
 eq(rec(t, 3), { wins: 0, losses: 0, draws: 1 }, 'a bye and a match without a result do not count, no Legend known')
 countEvent(t, event('2026-12-20T10:00:00Z', [match(1, 3, 'LOSS')]))
 eq(rec(t, 1), { wins: 1, losses: 2, draws: 1, legend: 'ven-145', day }, 'an event without Legends keeps the last known one')
+countEvent(t, event('2026-12-20T10:00:00Z', [match(4, 5, 'WIN', 'none')]))
+eq(rec(t, 4), { wins: 1, losses: 0, draws: 0 }, 'Riot also writes "none"')
+const legends = legendsByPrint(JSON.parse(fs.readFileSync(new URL('../public/cards.json', import.meta.url), 'utf8')).cards)
+eq(['ven-145', 'ogn-249', 'rad-143', 'rad-153'].map((id) => legends.get(id)), ['Nasus', 'Volibear', 'Mordekaiser', 'Evelynn'], 'Legends by print id, with and without a set size in ours')
 eq([rec(t, 9), recordOf({}, null)], [null, null], 'nobody')
 for (const bad of [null, {}, { competeTournaments: [null] }, { competeTournaments: [{ stages: [{ sections: null }] }] }]) countEvent(t, bad)
 const file = JSON.parse(JSON.stringify(fromTally(t)))

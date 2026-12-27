@@ -6,6 +6,12 @@ export const RELEASES_URL = 'https://github.com/Goodplayer01/riftbound-tracker/r
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '2.4.1',
+    date: '2026-12-27',
+    de: ['Die zuletzt gespielte Legend eines Spielers wird jetzt auch bei Legends aus Radiance angezeigt'],
+    en: ['The Legend a player played last now also shows for Legends from Radiance'],
+  },
+  {
     version: '2.4.0',
     date: '2026-12-27',
     de: [
