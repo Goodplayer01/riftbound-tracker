@@ -203,7 +203,7 @@ function drawLabel(ctx: CanvasRenderingContext2D, text: string, count: number | 
   ctx.textBaseline = 'alphabetic'
 }
 
-function safeFileName(name: string) {
+export function safeFileName(name: string) {
   return name.replace(/[^\w\- äöüÄÖÜß]+/gi, '_').replace(/\s+/g, '_').slice(0, 80) || 'deck'
 }
 

@@ -99,7 +99,8 @@ import {
   playTurn,
   type HandState,
 } from './handTester'
-import { downloadSharePng, renderDeckShareCanvas } from './deckScreenshot'
+import { downloadSharePng, renderDeckShareCanvas, safeFileName } from './deckScreenshot'
+import { renderEventSheet, sheetText, type EventSheet } from './eventSheet'
 import { deckFromImage } from './deckFromImage'
 import { Icon, type IconName } from './Icon'
 import { loadRules, type RulesFile } from './rules'
@@ -1065,7 +1066,7 @@ export default function App() {
   const [deckListCopied, setDeckListCopied] = useState(false)
   const [deckShotBusy, setDeckShotBusy] = useState(false)
   /** `copied`: the image is in the clipboard (copied right when the preview opens). */
-  const [sharePreview, setSharePreview] = useState<{ dataUrl: string; fileName: string; exportText: string; copied: boolean } | null>(null)
+  const [sharePreview, setSharePreview] = useState<{ dataUrl: string; fileName: string; exportText: string; copied: boolean; event?: boolean } | null>(null)
   /** Deck whose Matchup view is open. */
   const [matchupDeckId, setMatchupDeckId] = useState<string | null>(null)
   const [missingExpanded, setMissingExpanded] = useState(false)
@@ -3750,6 +3751,13 @@ export default function App() {
     }
   }
 
+  /** An event's player list in the same preview as a deck: picture in the clipboard, text one click away. */
+  async function shareEvent(s: EventSheet) {
+    const dataUrl = await renderEventSheet(lang, s).catch(() => null)
+    if (!dataUrl) return window.alert(t(lang, 'decks.shareFail'))
+    setSharePreview({ dataUrl, fileName: `${safeFileName(s.title)}.png`, exportText: sheetText(lang, s), copied: await copyShareImage(dataUrl), event: true })
+  }
+
   /** The share image into the clipboard; false when it could not be copied (the preview says so). */
   async function copyShareImage(dataUrl: string) {
     try {
@@ -6103,6 +6111,28 @@ export default function App() {
       </main>
       </div>
 
+      {/* Before the share preview, which opens on top of it. */}
+      {eventOpen && (
+        <EventView
+          key={eventOpen.id}
+          lang={lang}
+          event={eventOpen}
+          me={player ? { id: official?.player ?? null, ...player } : null}
+          against={(name) => rivals.get(name.toLowerCase())}
+          total={totalOf}
+          legends={legendNames}
+          records={!player ? 'noplayer' : counted && Object.keys(records.players).length ? 'ready' : officialState === 'busy' ? 'busy' : 'error'}
+          progress={officialProgress}
+          onSetup={() => { leaveDialogs(); goFromHome('official') }}
+          onCount={() => { if (player) void refreshOfficial(player, official) }}
+          onSheet={sheetForEvent}
+          onExport={shareEvent}
+          onFile={download}
+          onFresh={(ev) => setMyEvents((f) => f && { ...f, items: f.items.map((x) => (x.id === ev.id ? ev : x)) })}
+          openLink={openLink}
+          onClose={() => setEventOpen(null)}
+        />
+      )}
       {sharePreview && (
         <div
           className="card-lightbox deck-share-lightbox"
@@ -6122,7 +6152,7 @@ export default function App() {
                 className="btn small"
                 onClick={() => sharePreview && void copyDeckList(sharePreview.exportText)}
               >
-                <Icon name={deckListCopied ? 'check' : 'copy'} />{t(lang, deckListCopied ? 'decks.copied' : 'decks.copyList')}
+                <Icon name={deckListCopied ? 'check' : 'copy'} />{t(lang, deckListCopied ? 'decks.copied' : sharePreview.event ? 'ev.copyList' : 'decks.copyList')}
               </button>
               <button type="button" className="btn small" onClick={downloadDeckShare}>
                 <Icon name="image-down" />{t(lang, 'decks.shareSave')}
@@ -6149,26 +6179,6 @@ export default function App() {
         </div>
       )}
 
-      {eventOpen && (
-        <EventView
-          key={eventOpen.id}
-          lang={lang}
-          event={eventOpen}
-          me={player ? { id: official?.player ?? null, ...player } : null}
-          against={(name) => rivals.get(name.toLowerCase())}
-          total={totalOf}
-          legends={legendNames}
-          records={!player ? 'noplayer' : counted && Object.keys(records.players).length ? 'ready' : officialState === 'busy' ? 'busy' : 'error'}
-          progress={officialProgress}
-          onSetup={() => { leaveDialogs(); goFromHome('official') }}
-          onCount={() => { if (player) void refreshOfficial(player, official) }}
-          onSheet={sheetForEvent}
-          onFile={download}
-          onFresh={(ev) => setMyEvents((f) => f && { ...f, items: f.items.map((x) => (x.id === ev.id ? ev : x)) })}
-          openLink={openLink}
-          onClose={() => setEventOpen(null)}
-        />
-      )}
       {historyDeck && (
         <DeckHistoryView
           lang={lang}
