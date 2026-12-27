@@ -466,7 +466,3 @@ export function eventPlayersFrom(data: unknown): EventPlayer[] {
       : (a.waitlist ?? -1) - (b.waitlist ?? -1))
 }
 
-/** Players of one event, live from Riot's event API. Throws EventSearchError when it is not reachable. */
-export async function eventPlayers(id: string): Promise<EventPlayer[]> {
-  return eventPlayersFrom(await rbEvents({ op: 'event', id }))
-}

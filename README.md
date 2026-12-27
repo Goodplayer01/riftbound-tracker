@@ -21,7 +21,7 @@ Here's everything that's in it so far.
 The start page: what changed since last week and what is open.
 
 - Collection value with the change over the last week, and the cards of yours that went up or down the most
-- Your next events: once the app knows your Riot ID and a home location, it finds the events you are signed up for, in all of Germany and around you. Day, time and countdown, how many are coming, your place on the waitlist. Open one to see who else plays, with your own record against them, save the date to your calendar or print your deck list
+- Your next events: once the app knows your Riot ID and a home location, it finds the events you are signed up for, in all of Germany and around you. Day, time and countdown, how many are coming, your place on the waitlist. Open one for the big event window: format, rounds and deck list deadline, every player with record, last Legend and your own matches against them, sortable and searchable, plus the date for your calendar and your deck list as a PDF
 - Your decks with what is still missing, the sets you are closest to finishing, price alerts, your latest matches and the next official dates
 - The blocks open their tabs
 - Your Riftbound year: in December and January the Overview offers a look back, page by page, with your matches, your best finish, your Legend, your collection and how prices moved. It ends with a picture to share that holds no names and no prices

@@ -70,7 +70,50 @@ type Registrant = {
   player?: RawPlayer
   team?: { players?: RawPlayer[] | null } | null
 } | null
-type RawEvent = Tournament & { status?: string; tournamentRegistrants?: Registrant[] | null }
+type RawEvent = Tournament & {
+  status?: string
+  description?: string | null
+  entryFee?: { minorUnits?: number | null; currency?: string | null } | null
+  tournamentRegistrants?: Registrant[] | null
+}
+type RawConfig = {
+  deckSubmissionPolicy?: string
+  deckSubmissionDueAt?: string | null
+  format?: string | null
+  matchFormat?: string | null
+  playerFormat?: string | null
+  roundCount?: number | null
+  finalBracketStage?: { participantCount?: number | null } | null
+}
+
+/** What an event says about itself; everything Riot leaves out is null. */
+export type EventInfo = {
+  deckListDue: string | null
+  /** "Constructed, Bo3" */
+  format: string | null
+  team: boolean
+  rounds: number | null
+  topCut: number | null
+  fee: number | null
+  currency: string | null
+  about: string | null
+}
+
+function eventInfo(ev: RawEvent): EventInfo {
+  const c = (ev.config ?? {}) as RawConfig
+  const words = [str(c.format), str(c.matchFormat)].filter((x): x is string => !!x).map((x) => x[0] + x.slice(1).toLowerCase().replace(/_/g, ' '))
+  const due = str(c.deckSubmissionDueAt)
+  return {
+    deckListDue: c.deckSubmissionPolicy === 'REQUIRED' && due && !Number.isNaN(Date.parse(due)) ? due : null,
+    format: words.join(', ') || null,
+    team: c.playerFormat === 'TWO_V_TWO',
+    rounds: num(c.roundCount),
+    topCut: num(c.finalBracketStage?.participantCount),
+    fee: num(ev.entryFee?.minorUnits),
+    currency: str(ev.entryFee?.currency),
+    about: str(ev.description),
+  }
+}
 
 const rawEvent = (data: unknown) => (data as { competeTournaments?: RawEvent[] | null } | null)?.competeTournaments?.[0]
 
@@ -111,9 +154,10 @@ const askEvent = (id: string, ask: typeof rbEvents) => ask({ op: 'event', id }).
 
 /** One event right now: everybody on its list and the user's own entry (null: not signed up any more). Null when
  *  the event is gone. */
-export async function readEvent(who: Me, known: MyEvent, ask: typeof rbEvents = rbEvents): Promise<{ mine: MyEvent | null; players: EventPlayer[] } | null> {
+export async function readEvent(who: Me, known: MyEvent, ask: typeof rbEvents = rbEvents): Promise<{ mine: MyEvent | null; players: EventPlayer[]; info: EventInfo } | null> {
   const data = await askEvent(known.id, ask)
-  return rawEvent(data) ? { mine: myEntry(data, who, known)?.event ?? null, players: eventPlayersFrom(data) } : null
+  const ev = rawEvent(data)
+  return ev ? { mine: myEntry(data, who, known)?.event ?? null, players: eventPlayersFrom(data), info: eventInfo(ev) } : null
 }
 
 /** An event of the search; `counts` is empty while nobody signed up. */

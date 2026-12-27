@@ -32,9 +32,9 @@ function unpack(p: Packed | undefined): PlayerRecord | null {
 
 export const recordOf = (players: Record<string, Packed>, id: string | null) => (id ? unpack(players[short(id)]) : null)
 
-/** Legend names by Riot's print id, which has no set size: "ven-145" is our "ven-145-166", while "rad-153" is the same here. */
-export function legendsByPrint(cards: { id: string; name: string; types?: string[] | null }[]) {
-  return new Map(cards.filter((c) => c.types?.includes('Legend')).map((c) => [c.id.replace(/^([a-z]+-[^-]+(?:-star)?)-\d+$/, '$1'), c.name]))
+/** Legends by Riot's print id, which has no set size: "ven-145" is our "ven-145-166", while "rad-153" is the same here. */
+export function legendsByPrint<C extends { id: string; types?: string[] | null }>(cards: C[]) {
+  return new Map(cards.filter((c) => c.types?.includes('Legend')).map((c) => [c.id.replace(/^([a-z]+-[^-]+(?:-star)?)-\d+$/, '$1'), c]))
 }
 
 /** Counts one event for everybody in it. Byes and matches without a result stay out. */

@@ -26,7 +26,7 @@ eq(rec(t, 1), { wins: 1, losses: 2, draws: 1, legend: 'ven-145', day }, 'an even
 countEvent(t, event('2026-12-20T10:00:00Z', [match(4, 5, 'WIN', 'none')]))
 eq(rec(t, 4), { wins: 1, losses: 0, draws: 0 }, 'Riot also writes "none"')
 const legends = legendsByPrint(JSON.parse(fs.readFileSync(new URL('../public/cards.json', import.meta.url), 'utf8')).cards)
-eq(['ven-145', 'ogn-249', 'rad-143', 'rad-153'].map((id) => legends.get(id)), ['Nasus', 'Volibear', 'Mordekaiser', 'Evelynn'], 'Legends by print id, with and without a set size in ours')
+eq(['ven-145', 'ogn-249', 'rad-143', 'rad-153'].map((id) => legends.get(id)?.name), ['Nasus', 'Volibear', 'Mordekaiser', 'Evelynn'], 'Legends by print id, with and without a set size in ours')
 eq([rec(t, 9), recordOf({}, null)], [null, null], 'nobody')
 for (const bad of [null, {}, { competeTournaments: [null] }, { competeTournaments: [{ stages: [{ sections: null }] }] }]) countEvent(t, bad)
 const file = JSON.parse(JSON.stringify(fromTally(t)))
