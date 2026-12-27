@@ -55,14 +55,16 @@ function build(n, perDay, lists = {}, signed = () => false) {
 }
 const countsOf = (e) => Object.entries(e.regs.reduce((m, r) => ({ ...m, [r.status]: (m[r.status] ?? 0) + 1 }), {}))
   .filter(([s]) => s !== 'UNREGISTERED').map(([status, count]) => ({ status, count }))
-const place = (e) => ({ city: 'Musterstadt', formattedAddress: `Musterstraße ${e.id}, 10115 Musterstadt, Germany` })
+const place = (e) => ({ city: 'Musterstadt', formattedAddress: `Musterstraße ${e.id}, 10115 Musterstadt, ${e.abroad ? 'Schweiz' : 'Germany'}` })
 
 let log = []
 let broken = () => null
 let flying = 0
 let most = 0
 const read = () => log.filter((r) => r.op === 'event').map((r) => r.id)
-const searches = () => log.filter((r) => r.op === 'search').length
+// The circle around home; the circles over Germany are one page each in here.
+const isHome = (r) => r.lat === 52.5 && r.lng === 13.4
+const searches = () => log.filter((r) => r.op === 'search' && isHome(r)).length
 async function ask(req) {
   log.push({ ...req, at: clock })
   most = Math.max(most, ++flying)
@@ -76,7 +78,8 @@ async function ask(req) {
     return { competeTournaments: [{ id: e.id, name: e.name, startsAt: e.startsAt, status: e.status, tournamentLocation: place(e), registrantCounts: countsOf(e), config: { participantCapacity: e.cap }, tournamentRegistrants: e.regs }] }
   }
   // Like the real one: from an hour ago on, sorted by start time, 50 a page.
-  const all = [...world.values()].filter((e) => !e.hidden && Date.parse(e.startsAt) >= clock - HOUR).sort((a, b) => a.startsAt.localeCompare(b.startsAt))
+  // `far`: only the circles over Germany reach it.
+  const all = [...world.values()].filter((e) => !e.hidden && !e.far === isHome(req) && Date.parse(e.startsAt) >= clock - HOUR).sort((a, b) => a.startsAt.localeCompare(b.startsAt))
   const from = Number(req.after ?? 0)
   return { competeTournamentSearch: {
     edges: all.slice(from, from + 50).map((e) => ({ node: { organizer: { id: 'o', name: 'Kartenhaus' }, tournament: { id: e.id, name: e.name, startsAt: e.startsAt, tournamentLocation: place(e), registrantCounts: countsOf(e), config: { participantCapacity: e.cap } } } })),
@@ -127,6 +130,19 @@ eq([ids(file).includes('10'), read().length], [false, 3], 'same counts, not read
 const now = withPlayers()
 file = await run(search(file, { all: true }))
 eq([ids(file).includes('10'), read().length, new Set(read()).size], [true, now, now], 'reading all')
+
+// ---- far from home: all of Germany, abroad only around home ----
+build(6, 1, { 1: [reg('Testspieler')], 2: [reg('Testspieler')], 3: [reg('Testspieler')], 4: [reg('Testspieler')] })
+Object.assign(world.get('1'), { far: true })
+Object.assign(world.get('2'), { far: true, abroad: true })
+Object.assign(world.get('3'), { abroad: true })
+file = await run(search(null))
+eq([ids(file), read()], [['1', '3', '4'], ['1', '3', '4']], 'German events everywhere, foreign ones near home, each list once and soonest first')
+eq(log.filter((r) => r.op === 'search').length, 21, 'home and 20 circles')
+broken = (r) => (r.op === 'search' && !isHome(r) ? 'timeout' : null)
+file = await run(search({ ...file, items: [], seen: {} }).catch((e) => e))
+ok(file instanceof Error, 'without the rest of Germany the search is not complete')
+broken = () => null
 
 // ---- what happens to a sign-up ----
 const small = (lists) => build(8, 1, lists)

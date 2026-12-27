@@ -1,8 +1,8 @@
 /** The events the user is signed up for. Riot's public search knows no players, so the app reads the player lists of
- *  the events around the home place. It remembers every event's sign-up counts and reads a list again only when they
- *  changed: about 200 requests the first time in a dense area, a dozen or two later. */
+ *  the events in Germany and around the home place. It remembers every event's sign-up counts and reads a list again
+ *  only when they changed: about 100 searches each time, plus 700 lists the first time (Dec 2026). */
 import { t, type Lang } from './i18n.ts'
-import { EVENT_SEARCH_MAX_KM, eventPlayersFrom, geocodeQuery, rbEvents, type EventEdge, type EventPlayer } from './stores.ts'
+import { EVENT_SEARCH_MAX_KM, GERMANY_CIRCLES, eventPlayersFrom, geocodeQuery, isGermanEvent, rbEvents, type EventEdge, type EventPlayer } from './stores.ts'
 
 /** Riot ID, and the Riot player id once it is known (a changed name still matches). */
 export type Me = { id: string | null; name: string; tag: string }
@@ -44,7 +44,7 @@ export const DAYS_AHEAD = 45
 const HOUR = 3600000
 /** Riot has no real end time: an event its store never closes counts as over this long after its start. */
 const OVER_AFTER = 8 * HOUR
-/** 50 events a page. shortcut: later events than the first 1000 are left out, raise it when an area gets that dense. */
+/** 50 events a page. shortcut: later events than the first 1000 of a circle are left out, raise it when an area gets that dense. */
 const MAX_PAGES = 20
 /** Player lists at the same time, and how often each of them may ask: 20 requests a second at most. */
 const AT_ONCE = 4
@@ -119,7 +119,7 @@ export async function readEvent(who: Me, known: MyEvent, ask: typeof rbEvents = 
 /** An event of the search; `counts` is empty while nobody signed up. */
 type Listed = { event: MyEvent; counts: string; again?: boolean }
 
-/** Upcoming events within 160 km of `home` that have the user on their list. Reads the lists of events whose sign-up
+/** Upcoming events in Germany and within 160 km of `home` that have the user on their list. Reads the lists of events whose sign-up
  *  counts changed since `prev` (`all`: every list); events already found are always read again until they are over.
  *  `onProgress` gets the file so far when an event was found and now and then in between, so a search that was cut
  *  off goes on where it stopped; returning false stops the search. Throws when the place or Riot's platform is not
@@ -153,43 +153,54 @@ export async function loadMyEvents(
   let error: unknown
 
   const listed = new Map<string, Listed>()
-  let after: string | undefined
-  for (let page = 0, more = true; more && going && page < MAX_PAGES; page++) {
-    try {
-      const data = (await ask({ op: 'search', lat, lng, distanceMeters: EVENT_SEARCH_MAX_KM * 1000, after })) as {
-        competeTournamentSearch?: { edges?: EventEdge[]; pageInfo?: { endCursor?: string | null; hasNextPage?: boolean } }
+  /** All pages of one circle. Around home every event counts, elsewhere only the German ones. */
+  const searchCircle = async (c: { lat: number; lng: number }, atHome: boolean) => {
+    let after: string | undefined
+    for (let page = 0, more = true; more && going && page < MAX_PAGES; page++) {
+      try {
+        const data = (await ask({ op: 'search', lat: c.lat, lng: c.lng, distanceMeters: EVENT_SEARCH_MAX_KM * 1000, after })) as {
+          competeTournamentSearch?: { edges?: EventEdge[]; pageInfo?: { endCursor?: string | null; hasNextPage?: boolean } }
+        }
+        const found = data?.competeTournamentSearch
+        const end = found?.pageInfo?.hasNextPage ? found.pageInfo.endCursor : null
+        more = !!end && end !== after
+        after = end ?? undefined
+        for (const e of list(found?.edges)) {
+          const tr = e.node?.tournament
+          const start = Date.parse(tr?.startsAt ?? '')
+          if (!tr?.id || Number.isNaN(start)) continue
+          // Sorted by start time: from here on everything is too far away.
+          if (start > now + DAYS_AHEAD * 24 * HOUR) { more = false; break }
+          if (!atHome && !isGermanEvent(tr.tournamentLocation)) continue
+          listed.set(tr.id, {
+            counts: list(tr.registrantCounts).filter((c) => c.count).map((c) => `${c.status} ${c.count}`).sort().join(),
+            event: {
+              id: tr.id, name: str(tr.name) ?? 'Riftbound Event', store: str(e.node?.organizer?.name) ?? '', startsAt: tr.startsAt!,
+              city: str(tr.tournamentLocation?.city) ?? '', address: str(tr.tournamentLocation?.formattedAddress) ?? '',
+              registered: 0, capacity: num(tr.config?.participantCapacity), waitlist: null, checkedIn: false,
+            },
+          })
+        }
+      } catch (e) {
+        if (atHome && !page) throw e
+        // Events are missing: go through the ones there are, then say so.
+        error = e
+        more = false
       }
-      const found = data?.competeTournamentSearch
-      const end = found?.pageInfo?.hasNextPage ? found.pageInfo.endCursor : null
-      more = !!end && end !== after
-      after = end ?? undefined
-      for (const e of list(found?.edges)) {
-        const tr = e.node?.tournament
-        const start = Date.parse(tr?.startsAt ?? '')
-        if (!tr?.id || Number.isNaN(start)) continue
-        // Sorted by start time: from here on everything is too far away.
-        if (start > now + DAYS_AHEAD * 24 * HOUR) { more = false; break }
-        listed.set(tr.id, {
-          counts: list(tr.registrantCounts).filter((c) => c.count).map((c) => `${c.status} ${c.count}`).sort().join(),
-          event: {
-            id: tr.id, name: str(tr.name) ?? 'Riftbound Event', store: str(e.node?.organizer?.name) ?? '', startsAt: tr.startsAt!,
-            city: str(tr.tournamentLocation?.city) ?? '', address: str(tr.tournamentLocation?.formattedAddress) ?? '',
-            registered: 0, capacity: num(tr.config?.participantCapacity), waitlist: null, checkedIn: false,
-          },
-        })
-      }
-    } catch (e) {
-      if (!page) throw e
-      // The later events are missing: go through the ones there are, then say so.
-      error = e
-      more = false
+      if (onProgress(null) === false) going = false
     }
-    if (onProgress(null) === false) going = false
   }
+  // Home first: when Riot is not there, that one request says so.
+  await searchCircle({ lat, lng }, true)
+  const circles = [...GERMANY_CIRCLES]
+  await Promise.all(Array.from({ length: AT_ONCE }, async () => {
+    for (let c = circles.shift(); c && going; c = circles.shift()) await searchCircle(c, false)
+  }))
 
   // Events already found come first, then the lists that changed, soonest event first.
   // shortcut: one signs off, the user signs up, same counts: only `all` finds that, until the counts change again.
   const changed = [...listed.values()].filter(({ event, counts }) => counts && !items.has(event.id) && (all || seen[event.id] !== counts))
+    .sort((a, b) => Date.parse(a.event.startsAt) - Date.parse(b.event.startsAt))
   const todo: Listed[] = [...[...items.values()].map((event) => listed.get(event.id) ?? { event, counts: '' }), ...changed]
   let next = 0
   let read = 0

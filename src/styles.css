@@ -931,18 +931,31 @@ textarea.field { min-height: 160px; resize: vertical; font-family: ui-monospace,
 /* Card search panel hidden: main area takes the full width */
 .split.deck-split.pool-hidden { grid-template-columns: minmax(0, 1fr); }
 .split.deck-split.pool-hidden > .panel:last-child { display: none; }
-.sale-cart .row { align-items: center; }
-/* Cart tile foot: owned count and line value, then the full width "mark as sold" button. */
-.sale-foot { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
-.sale-foot b { font-variant-numeric: tabular-nums; }
-/* Sales cart tile: select for one sale, or mark this card as sold. */
-.sale-actions { display: flex; flex-wrap: wrap; gap: 6px; }
-.sale-actions .btn { flex: 1 1 auto; justify-content: center; }
-.btn.sale-select.active { background: var(--primary-soft); color: var(--accent2); }
-.card.sale-selected { box-shadow: var(--shadow), 0 0 0 2px var(--primary); }
-.flag.no-details-flag { cursor: pointer; display: inline-flex; align-items: center; gap: 4px; color: var(--warn); border-color: rgb(var(--warn-rgb) / .45); }
-.flag.no-details-flag:hover { background: rgb(var(--warn-rgb) / .15); }
-/* Sales tab: the cart panel scrolls as one (totals, cart tiles, sold list), so no part gets squeezed in window mode. */
+/* Cards for sale: one row per card. The controls go under the name when the panel is narrow. */
+.split.deck-split.sale-split:not(.pool-hidden) { grid-template-columns: 1fr 1fr; }
+@media (max-width: 960px) { .split.deck-split.sale-split:not(.pool-hidden) { grid-template-columns: 1fr; } }
+.sale-rows { display: grid; gap: 8px; container-type: inline-size; }
+.list-item.sale-row { display: grid; grid-template-columns: auto auto minmax(130px, 1fr) auto auto; gap: 10px 12px; cursor: grab; }
+.sale-row > input { width: 18px; height: 18px; margin: 0; cursor: pointer; }
+.sale-row .deck-thumb { display: block; width: 51px; height: 72px; }
+.sale-row.sale-selected { box-shadow: 0 0 0 2px var(--primary); }
+.sale-controls { display: flex; align-items: end; gap: 8px 14px; }
+.sale-field { display: grid; gap: 4px; justify-items: start; }
+.sale-field .money-input .field { width: 96px; }
+.sale-qty { display: inline-flex; align-items: center; gap: 6px; min-width: 122px; white-space: nowrap; }
+.sale-sum { min-width: 78px; justify-items: end; }
+.sale-sum b { line-height: 28px; font-variant-numeric: tabular-nums; }
+@container (max-width: 740px) {
+  .list-item.sale-row { grid-template-columns: auto auto minmax(0, 1fr) auto; }
+  .sale-row > .sale-controls { grid-row: 2; grid-column: 2 / -1; flex-wrap: wrap; }
+  .sale-row .sale-sold { margin-left: auto; }
+}
+.ban-badge.no-details-badge { cursor: pointer; gap: 4px; color: var(--warn); background: rgb(var(--warn-rgb) / .12); border-color: rgb(var(--warn-rgb) / .45); }
+.ban-badge.no-details-badge:hover { background: rgb(var(--warn-rgb) / .2); }
+.sale-split .picker-card > .grow { flex-basis: 170px; }
+.sale-paste { margin-top: 10px; }
+.sale-paste .quick-import { margin: 8px 0 0; }
+/* The panel of the cards for sale scrolls as one, so no part gets squeezed in window mode. */
 .split.deck-split > .panel.col-fill[data-remove-src="sale"] { overflow: auto; }
 .split.deck-split > .panel.col-fill[data-remove-src="sale"] > .list { flex: none; overflow: visible; }
 /* The search lists on the right are a flex column: as a grid, Chromium sized every row to its min-height (102 px)
@@ -951,8 +964,6 @@ textarea.field { min-height: 160px; resize: vertical; font-family: ui-monospace,
 .picker-card { flex-shrink: 0; flex-wrap: wrap; justify-content: flex-end; }
 /* Narrow panel (window mode): the controls wrap under the card instead of squeezing its name and prices. */
 .picker-card > .grow { flex: 1 1 220px; }
-/* Cart tiles carry prices, the listing price and two buttons (which wrap): they need about 260 px, else they get cut in window mode. */
-.sale-cart .grid { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
 /* "Mark as sold?" dialog: one line per card with the copies that leave the collection. */
 .sold-list { list-style: none; margin: 0; padding: 0; max-height: 40vh; overflow: auto; border-top: 1px solid var(--border); }
 .sold-list li { display: flex; justify-content: space-between; gap: 12px; padding: 6px 2px; border-bottom: 1px solid var(--border); font-size: 13px; }
@@ -2397,9 +2408,9 @@ input[type="checkbox"] { accent-color: var(--primary); }
 .sold-list li.sold-card { display: grid; justify-content: stretch; }
 .sold-card-head { display: grid; grid-auto-flow: column; grid-template-columns: auto minmax(0, 1fr) 130px; align-items: center; gap: 12px; }
 /* More cards of the same sale: a search field with a few hits under the list. */
-.sold-add summary { display: flex; align-items: center; gap: 6px; list-style: none; width: fit-content; font-size: 13px; color: var(--muted); cursor: pointer; }
-.sold-add summary:hover { color: var(--text); }
-.sold-add[open] summary .ico { transform: rotate(90deg); }
+.sold-add summary, .sale-paste summary { display: flex; align-items: center; gap: 6px; list-style: none; width: fit-content; font-size: 13px; color: var(--muted); cursor: pointer; }
+.sold-add summary:hover, .sale-paste summary:hover { color: var(--text); }
+.sold-add[open] summary .ico, .sale-paste[open] summary .ico { transform: rotate(90deg); }
 .sold-add-hits { margin-top: 8px; display: grid; gap: 2px; padding: 4px; border-radius: 12px; background: var(--fill); }
 .sold-add-hits button { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 6px 8px; border: 0; border-radius: 8px; background: transparent; color: var(--text); text-align: left; }
 .sold-add-hits button:hover, .sold-add-hits button:focus-visible { background: var(--fill-hover); }
@@ -2428,13 +2439,11 @@ input[type="checkbox"] { accent-color: var(--primary); }
 .sold-receipt .sold-receipt-total:only-child { border: 0; padding: 0; margin: 0; }
 .sold-receipt .sold-receipt-total.sold-up dd { color: var(--positive); }
 .sold-receipt .sold-receipt-total.sold-down dd { color: var(--danger); }
-.sold-summary { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 16px; }
+.sold-summary { display: flex; align-items: stretch; gap: 10px; flex-wrap: wrap; margin-bottom: 16px; }
 .sold-summary .deck-stat { min-width: 130px; }
 .sold-summary .btn { margin-left: auto; }
 .sold-up b, .sold-num.sold-up { color: var(--positive); }
 .sold-down b, .sold-num.sold-down { color: var(--danger); }
-.sold-history { margin-top: 24px; }
-.sold-history h3 { margin: 0 0 8px; font-size: 15px; }
 .sold-row { display: grid; grid-template-columns: 52px 36px minmax(0, 1fr) repeat(4, 96px) 36px; gap: 12px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--border); }
 .sold-row:last-child { border-bottom: 0; }
 .sold-row .deck-thumb { width: 36px; height: 50px; }
