@@ -35,12 +35,14 @@ export const DEFAULT_COND: Condition = 'NM'
 /** Tracked cards per product, so each pulled card carries its share of the price. Plain runes are not
  *  tracked, so they are left out. Sources: retailer / Asmodee listings and the published deck lists.
  *  Pre-Rift kit: 5 boosters + 15 card mini precon + 1 promo. Box set (Proving Grounds): 4 decks of
- *  40 + Legend + Battlefield. Vault: 6 boosters + 3 tokens (36 basic runes). Precon: Legend + 40 + 3 Battlefields. */
+ *  40 + Legend + Battlefield. Vault: 6 boosters + 3 tokens (36 basic runes). Precon: Legend + 40 + 3 Battlefields.
+ *  Gift of the Rift (English): 16 boosters + Akali promo + 36 foil runes (tracked, unlike plain ones). */
 export const PACK_CARDS = {
   booster: CARDS_PER_BOOSTER,
   display: BOOSTERS_PER_DISPLAY * CARDS_PER_BOOSTER,
   prerift: 5 * CARDS_PER_BOOSTER + 15 + 1,
   boxset: 4 * 42,
+  giftrift: 16 * CARDS_PER_BOOSTER + 1 + 36,
   vault: 6 * CARDS_PER_BOOSTER + 3,
   precon: 44,
 } as const

@@ -735,21 +735,14 @@ function CardTile({
   onOpen,
   onBump,
   children,
-  qtyRow,
   errata,
   inDecks,
   onOpenDeck,
   spare,
   dragProps,
   borrowedFrom,
-  className,
-  artFlag,
 }: {
   children?: ReactNode
-  /** Extra class on the tile (sales cart: selected for one sale). */
-  className?: string
-  /** One more flag in the art's top right (sales cart: copies without details). */
-  artFlag?: ReactNode
   /** Copies no deck needs (shown with the Not needed in decks filter). */
   spare?: number
   /** Jumps to a deck from the deck pills or the deck badge on the art. */
@@ -762,8 +755,6 @@ function CardTile({
   inDecks?: DeckUse[]
   /** Card has official errata (shows the errata pill next to the name). */
   errata?: boolean
-  /** Replaces the owned counters (sales cart uses its own stepper). */
-  qtyRow?: ReactNode
   c: Card
   o: { qty: number; foil: number }
   lang: Lang
@@ -777,7 +768,7 @@ function CardTile({
   const ownedClass = variant === 'binder' ? (n ? 'owned' : 'missing') : (n ? 'owned' : '')
   return (
     <article
-      className={`card ${ownedClass}${c.signed || c.overnumbered ? ' shimmer' : ''}${className ? ` ${className}` : ''}`}
+      className={`card ${ownedClass}${c.signed || c.overnumbered ? ' shimmer' : ''}`}
       data-card-id={c.id}
       onClick={(e) => { if (!isControlClick(e)) onOpen(c) }}
       {...dragProps}
@@ -801,7 +792,6 @@ function CardTile({
         <div className="flags">
           {/* Rift Atlas style marker: this print only exists as a foil. */}
           {foilOnly && <span className="flag foil-flag" title={t(lang, 'card.foilOnlyHint')}>Foil</span>}
-          {artFlag}
           {/* One badge per deck, stacked: deck name and copies, click opens that deck. More than three decks:
               two badges and "+N decks", which opens the card detail with every deck. */}
           {(inDecks && inDecks.length > 3 ? inDecks.slice(0, 2) : inDecks)?.map((u) => (
@@ -853,7 +843,7 @@ function CardTile({
         {/* Prices and counters sit at the bottom, so they line up across a grid row. */}
         <div className="tile-foot">
         <PriceBits entry={priceEntry} lang={lang} foilOnly={foilOnly} />
-        {qtyRow ?? (foilOnly ? (
+        {foilOnly ? (
           <div className="qty-group qty-group-single">
             <div className="qty-col">
               <span className="qty-label">{t(lang, 'qty.foil')}<Icon name="sparkle" size={10} className="foil-star" /></span>
@@ -886,7 +876,7 @@ function CardTile({
             </div>
           </div>
         </div>
-        ))}
+        )}
         {children}
         </div>
       </div>
@@ -999,7 +989,7 @@ export default function App() {
   /** Cardmarket listing price per copy of a cart card, as entered by the user. */
   const [saleAsks, setSaleAsks] = useState<Record<string, number>>(loadSaleAsks)
   /** Sales search: all catalogue cards, or only owned ones. */
-  const [saleOwnedOnly, setSaleOwnedOnly] = useState(false)
+  const [saleOwnedOnly, setSaleOwnedOnly] = useState(true)
   /** Sales waiting for the "mark as sold?" confirmation: from the cart, one card from the search or a Cardmarket
    *  import. Per item the copies picked from the collection (`groupKey` → count) and the copies logged without
    *  touching it (`gone`, e.g. already removed by hand); commission and shipping apply to the whole batch. */
@@ -1018,8 +1008,8 @@ export default function App() {
   const [saleQ, setSaleQ] = useState('')
   const [salePaste, setSalePaste] = useState('')
   const [saleReport, setSaleReport] = useState<string | null>(null)
-  /** Sales tab: the cart, or the source review stack (bought or pulled, one card at a time). */
-  const [salesView, setSalesView] = useState<'cart' | 'review'>('cart')
+  /** Sales tab: cards for sale, the sold list, or the source review stack (bought or pulled, one card at a time). */
+  const [salesView, setSalesView] = useState<'cart' | 'sold' | 'review'>('cart')
   const [games, setGames] = useState<GameEntry[]>(loadGames)
   /** Deck preselected in the Matches form ("Log a match" in the deck header). */
   const [gamesView, setGamesView] = useState<'official' | 'own'>('official')
@@ -1958,7 +1948,7 @@ export default function App() {
     setOwnedBorrowedOnly(false)
     setOwnedNotInDeck(false)
     setSaleQ('')
-    setSaleOwnedOnly(false)
+    setSaleOwnedOnly(true)
     setDeckOwnedOnly(false)
   }
 
@@ -2412,17 +2402,6 @@ export default function App() {
       const have = ownedQty(collection[id])
       const cur = prev[id] || 0
       const nextQty = Math.max(0, Math.min(have, cur + delta))
-      const copy = { ...prev }
-      if (nextQty <= 0) delete copy[id]
-      else copy[id] = nextQty
-      return copy
-    })
-  }
-
-  function setSaleQty(id: string, raw: number) {
-    const have = ownedQty(collection[id])
-    const nextQty = Math.max(0, Math.min(have, Math.floor(raw) || 0))
-    setSaleList((prev) => {
       const copy = { ...prev }
       if (nextQty <= 0) delete copy[id]
       else copy[id] = nextQty
@@ -3651,10 +3630,13 @@ export default function App() {
             <b className={o.inDeck > 0 ? 'in-deck' : 'none'}>{o.inDeck}</b>
           </div>
         )}
-        <div className="row-stat">
-          <span className="qty-label">{t(lang, 'decks.ownsLabel')}</span>
-          <b className={o.owns > 0 ? 'have' : 'short'}>{o.owns}</b>
-        </div>
+        {/* The steppers show the owned copies already. */}
+        {!o.coll && (
+          <div className="row-stat">
+            <span className="qty-label">{t(lang, 'decks.ownsLabel')}</span>
+            <b className={o.owns > 0 ? 'have' : 'short'}>{o.owns}</b>
+          </div>
+        )}
         {o.extra}
         <button
           type="button"
@@ -4091,7 +4073,7 @@ export default function App() {
    * data-card-id, and the list is the closest ancestor that holds more than one.
    */
   useEffect(() => {
-    // Browsing only makes sense in the card grids: a set binder, the catalogue and the sales cart.
+    // Browsing only makes sense in a set binder, the catalogue and the cards for sale.
     const browsable = tab === 'catalog' || (tab === 'collection' && binderView != null) || (tab === 'sales' && salesView === 'cart')
     if (!cardLightbox || !browsable) return setLbNav({})
     // The search lists on the right are not part of the grid.
@@ -4952,7 +4934,7 @@ export default function App() {
 
         {tab === 'sales' && (
           <div className="stores-view-switch" role="tablist">
-            {(['cart', 'review'] as const).map((v) => (
+            {(['cart', 'sold', 'review'] as const).map((v) => (
               <button
                 key={v}
                 type="button"
@@ -4961,8 +4943,8 @@ export default function App() {
                 className={`chip${salesView === v ? ' active' : ''}`}
                 onClick={() => setSalesView(v)}
               >
-                <Icon name={v === 'cart' ? 'shopping-cart' : 'tag'} />
-                {t(lang, v === 'cart' ? 'sales.viewCart' : 'sales.viewReview')}
+                <Icon name={v === 'cart' ? 'card-coin' : v === 'sold' ? 'sold' : 'tag'} />
+                {t(lang, v === 'cart' ? 'sales.viewCart' : v === 'sold' ? 'sold.history' : 'sales.viewReview')}
                 {v === 'review' && reviewStack.length > 0 && <span className="review-badge">{reviewStack.length}</span>}
               </button>
             ))}
@@ -5051,11 +5033,13 @@ export default function App() {
         )}
 
         {tab === 'sales' && salesView === 'cart' && (
-          <div className={`split deck-split${poolHidden ? ' pool-hidden' : ''}`}>
+          <div className={`split deck-split sale-split${poolHidden ? ' pool-hidden' : ''}`}>
             <section className="panel col-fill" data-remove-src="sale">
               <div className="toolbar">
-                <h2 style={{ margin: 0 }}>{t(lang, 'sales.cart')}</h2>
-                <span className="deck-list-count">{t(lang, 'wish.total', { eur: fmtEur(lang, Object.entries(saleList).reduce((sum, [id, n]) => sum + (byId.has(id) ? saleLineEur(id, n) : 0), 0)) ?? '' })}</span>
+                <h2 style={{ margin: 0 }}>{t(lang, 'sales.viewCart')}</h2>
+                {Object.keys(saleList).length > 0 && (
+                  <span className="deck-list-count">{t(lang, 'wish.total', { eur: fmtEur(lang, Object.entries(saleList).reduce((sum, [id, n]) => sum + (byId.has(id) ? saleLineEur(id, n) : 0), 0)) ?? '' })}</span>
+                )}
                 <span style={{ flex: 1 }} />
                 {saleSelected.length > 0 && (
                   <button
@@ -5065,176 +5049,104 @@ export default function App() {
                     <Icon name="sold" />{t(lang, 'sales.markSelectedSold', { n: saleSelected.length })}
                   </button>
                 )}
-                <button type="button" className="btn" disabled={Object.keys(saleList).length === 0} onClick={openSellExport}><Icon name="file-down" />{t(lang, 'cm.sellBtn')}</button>
+                {Object.keys(saleList).length > 0 && (
+                  <button type="button" className="btn" title={t(lang, 'sales.exportHint')} onClick={openSellExport}><Icon name="file-down" />{t(lang, 'cm.sellBtn')}</button>
+                )}
                 {poolToggle()}
               </div>
-              {saleReport && <p className="help">{saleReport}</p>}
-              {(() => {
-                const tot = soldTotals(soldLog)
-                return (
-                  <div className="sold-summary">
-                    <div className="deck-stat"><span>{t(lang, 'sold.revenue')}</span><b>{fmtEur(lang, tot.revenue)}</b></div>
-                    <div className="deck-stat" title={t(lang, 'sold.feesHelp')}><span>{t(lang, 'sold.fees')}</span><b>{fmtSignedEur(lang, -(tot.fees + tot.postage))}</b></div>
-                    <div className="deck-stat"><span>{t(lang, 'sold.paid')}</span><b>{fmtEur(lang, tot.paid)}</b></div>
-                    <div className={`deck-stat ${tot.profit >= 0 ? 'sold-up' : 'sold-down'}`}>
-                      <span>{t(lang, 'sold.profit')}</span>
-                      <b>{fmtSignedEur(lang, tot.profit)}</b>
-                      {tot.open > 0 && <small>{t(lang, 'sold.open', { n: tot.open })}</small>}
-                    </div>
-                  </div>
-                )
-              })()}
+              <p className="help">{t(lang, 'sales.intro')}</p>
+              {saleReport && <p className="help" role="status">{saleReport}</p>}
               <div {...cartDrop('sale', (id) => ownedQty(collection[id]) > 0 && saleRemaining(id) > 0, (id) => addToSale(id, 1))}>
                 {Object.keys(saleList).length === 0 && (
                   <div className="empty">{t(lang, 'sales.emptyCart')}</div>
                 )}
-                <div className="grid">
+                <div className="sale-rows">
                   {Object.entries(saleList).map(([id, qty]) => {
                     const c = byId.get(id)
                     if (!c) return null
                     const have = ownedQty(collection[id])
-                    const line = saleLineEur(id, qty)
                     const selected = saleSel.includes(id)
+                    const foils = isFoilOnly(c) ? 0 : saleSplit(collection[id], qty).foil
+                    const market = ownedLineEur(saleSplit(collection[id], qty), priceBook?.cards[id]) / qty
                     // Copies without a lot, or bought without a price: the sale would book them without cost.
                     const noDetails = copyGroups(copies[id], collection[id], isFoilOnly(c)).some((g) => !g.lot || (lotSource(g.lot) === 'bought' && g.buy == null))
                     return (
-                      <CardTile
+                      <div
                         key={id}
-                        className={selected ? 'sale-selected' : undefined}
-                        artFlag={noDetails ? (
-                          <button
-                            type="button"
-                            className="flag no-details-flag"
-                            title={t(lang, 'sales.noDetailsHint')}
-                            onClick={(e) => { e.stopPropagation(); openCardLightbox(c) }}
-                          >
-                            <Icon name="tag" size={12} />{t(lang, 'sales.noDetails')}
-                          </button>
-                        ) : undefined}
-                        c={c}
-                        o={collection[id] || { qty: 0, foil: 0 }}
-                        lang={lang}
-                        priceEntry={priceBook?.cards[id]}
-                        variant="catalog"
-                        errata={!!errataFor(c)}
-                        onOpen={openCardLightbox}
-                        onBump={() => {}}
-                        dragProps={removeDragProps('sale', () => bumpSale(id, -1))}
-                        qtyRow={
-                          <div className="row row-center">
-                            <div className="qty">
-                              <button type="button" onClick={() => bumpSale(id, -1)}>-</button>
-                              <input
-                                className="field"
-                                style={{ width: 44, textAlign: 'center', padding: '2px 4px' }}
-                                value={qty}
-                                onChange={(e) => setSaleQty(id, Number(e.target.value))}
-                              />
-                              <button type="button" onClick={() => bumpSale(id, 1)} disabled={qty >= have}>+</button>
-                            </div>
-                          </div>
-                        }
+                        className={`list-item sale-row${selected ? ' sale-selected' : ''}`}
+                        onClick={(e) => { if (!isControlClick(e)) openCardLightbox(c) }}
+                        {...removeDragProps('sale', () => bumpSale(id, -1))}
                       >
-                        {/* Same bar as the wishlist price alert (wish-alert look on purpose). */}
-                        <div className="wish-alert">
-                          <span className="wish-alert-label"><Icon name="tag" size={13} />{t(lang, 'sales.listedFor')}</span>
-                          <MoneyInput
-                            lang={lang}
-                            value={saleAsks[id] ?? null}
-                            label={t(lang, 'sales.listedForHint')}
-                            placeholder={t(lang, 'alert.targetPh')}
-                            onChange={(v) => setSaleAsks((p) => {
-                              const n = { ...p }
-                              if (v == null) delete n[id]
-                              else n[id] = v
-                              return n
-                            })}
-                          />
-                        </div>
-                        <div className="sale-foot">
-                          <span className="sub">{t(lang, 'decks.owns', { have })}</span>
-                          <b>{fmtEur(lang, line)}</b>
-                        </div>
-                        <div className="sale-actions">
+                        <input
+                          type="checkbox"
+                          checked={selected}
+                          aria-label={`${t(lang, 'sales.select')}: ${displayName(c)}`}
+                          title={t(lang, 'sales.selectHint')}
+                          onChange={() => setSaleSel((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]))}
+                        />
+                        <span onMouseEnter={(e) => showCardPreview(e, c.image)} onMouseMove={(e) => showCardPreview(e, c.image)} onMouseLeave={hideCardPreview}>
+                          <DeckThumb cardId={id} src={c.image} onOpen={() => { hideCardPreview(); openCardLightbox(c) }} openTitle={t(lang, 'card.enlarge')} />
+                        </span>
+                        <div className="grow">
                           <button
                             type="button"
-                            className={`btn small sale-select${selected ? ' active' : ''}`}
-                            aria-pressed={selected}
-                            title={t(lang, 'sales.selectHint')}
-                            onClick={() => setSaleSel((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]))}
-                          >
-                            <Icon name={selected ? 'check' : 'plus'} />{t(lang, selected ? 'sales.selected' : 'sales.select')}
-                          </button>
-                          <button type="button" className="btn small positive sale-sold" onClick={() => openSoldAsk([{ id, n: qty, price: saleAsks[id] ?? null }], 'cart')}>
-                            <Icon name="sold" />{t(lang, 'sales.markSold')}
+                            className="name name-link"
+                            title={t(lang, 'price.openCm')}
+                            disabled={!priceBook?.cards[id]?.cmUrl}
+                            onClick={() => openCm(priceBook?.cards[id], lang)}
+                          >{displayName(c)}</button>
+                          <div className="card-tags">
+                            <SetBadge c={c} />
+                            {noDetails && (
+                              <button type="button" className="ban-badge no-details-badge" title={t(lang, 'sales.noDetailsHint')} onClick={() => openCardLightbox(c)}>
+                                <Icon name="tag" size={11} />{t(lang, 'sales.noDetails')}
+                              </button>
+                            )}
+                          </div>
+                          <div className="sub">{c.code}{foils > 0 ? ` · ${foils}× ${t(lang, 'qty.foil')}` : ''}{market > 0 ? ` · Cardmarket\u00a0${fmtEur(lang, market)}` : ''}</div>
+                        </div>
+                        <div className="sale-controls">
+                          <div className="sale-field">
+                            <span className="qty-label">{t(lang, 'copies.count')}</span>
+                            <span className="sale-qty">
+                              <span className="qty">
+                                <button type="button" aria-label={t(lang, 'sold.less')} disabled={qty <= 1} onClick={() => bumpSale(id, -1)}>−</button>
+                                <b>{qty}</b>
+                                <button type="button" aria-label={t(lang, 'sold.more')} disabled={qty >= have} onClick={() => bumpSale(id, 1)}>+</button>
+                              </span>
+                              <small className="muted">{t(lang, 'sales.of', { n: have })}</small>
+                            </span>
+                          </div>
+                          <div className="sale-field">
+                            <span className="qty-label">{t(lang, 'sales.listedFor')}</span>
+                            <MoneyInput
+                              lang={lang}
+                              value={saleAsks[id] ?? null}
+                              label={t(lang, 'sales.listedForHint')}
+                              placeholder={market > 0 ? fmtEur(lang, market)?.replace(/[^\d.,]/g, '') : undefined}
+                              onChange={(v) => setSaleAsks((p) => {
+                                const n = { ...p }
+                                if (v == null) delete n[id]
+                                else n[id] = v
+                                return n
+                              })}
+                            />
+                          </div>
+                          <div className="sale-field sale-sum">
+                            <span className="qty-label">{t(lang, 'sales.sum')}</span>
+                            <b>{fmtEur(lang, saleLineEur(id, qty))}</b>
+                          </div>
+                          <button type="button" className="btn small positive sale-sold" title={t(lang, 'sales.markSold')} onClick={() => openSoldAsk([{ id, n: qty, price: saleAsks[id] ?? null }], 'cart')}>
+                            <Icon name="sold" />{t(lang, 'sold.history')}
                           </button>
                         </div>
-                      </CardTile>
+                        <button type="button" className="sold-del" title={t(lang, 'sales.remove')} aria-label={t(lang, 'sales.remove')} onClick={() => bumpSale(id, -qty)}>
+                          <Icon name="x" size={14} />
+                        </button>
+                      </div>
                     )
                   })}
                 </div>
-              </div>
-              <div className="sold-history">
-                <h3>{t(lang, 'sold.history')}</h3>
-                {soldUndo && (
-                  <p className="help sold-undo">
-                    {t(lang, 'sold.deleted', { name: soldUndo.name })}
-                    <button type="button" className="btn small" onClick={() => { setSoldLog((prev) => [soldUndo, ...prev]); setSoldUndo(null) }}>
-                      <Icon name="undo" />{t(lang, 'sold.undo')}
-                    </button>
-                  </p>
-                )}
-                {soldLog.length === 0 ? (
-                  <p className="help">{t(lang, 'sold.empty')}</p>
-                ) : (
-                  // One block per month: column heads once, with that month's totals.
-                  soldMonths.map(([month, entries]) => {
-                    const sum = soldTotals(entries)
-                    return (
-                      <section key={month} className="sold-month" aria-label={month}>
-                        <div className="sold-row sold-head">
-                          <b className="sold-month-name">{new Date(`${month}-15T12:00:00`).toLocaleDateString(lang === 'de' ? 'de-DE' : 'en-GB', { month: 'long', year: 'numeric' })}</b>
-                          <span className="sold-num">{t(lang, 'sold.eur')}<b>{fmtEur(lang, sum.revenue)}</b></span>
-                          <span className="sold-num sold-detail">{t(lang, 'sold.feesRow')}<b>{fmtSignedEur(lang, -(sum.fees + sum.postage))}</b></span>
-                          <span className="sold-num sold-detail">{t(lang, 'sold.cost')}<b>{fmtEur(lang, sum.paid)}</b></span>
-                          <span className={`sold-num ${sum.profit >= 0 ? 'sold-up' : 'sold-down'}`}>{t(lang, 'sold.profit')}<b>{fmtSignedEur(lang, sum.profit)}</b></span>
-                          <span />
-                        </div>
-                        {entries.map((e) => {
-                          const profit = entryProfit(e)
-                          const card = e.cardId ? byId.get(e.cardId) : undefined
-                          // Effect on the profit: commission and own postage take, the buyer's postage adds.
-                          const costs = (e.shipIn || 0) - (e.fee || 0) - (e.ship || 0)
-                          return (
-                            <div key={e.id} className="sold-row">
-                              <span className="sold-at">{new Date(`${e.at}T12:00:00`).toLocaleDateString(lang === 'de' ? 'de-DE' : 'en-GB', { day: '2-digit', month: '2-digit' })}</span>
-                              {card ? <DeckThumb cardId={card.id} src={card.image} onOpen={() => openCardLightbox(card)} openTitle={t(lang, 'card.enlarge')} /> : <span />}
-                              <span className="sold-name">
-                                <b title={`${e.n}× ${e.name}`}>{e.n}× {e.name}</b>
-                                <small>
-                                  {[e.foil ? t(lang, 'qty.foil') : t(lang, 'qty.normal'), e.pulled ? t(lang, 'sold.pulled') : e.gifted ? t(lang, 'sold.gifted') : '', e.ref?.startsWith('cm:') ? 'Cardmarket' : '', e.note ?? ''].filter(Boolean).join(' · ')}
-                                </small>
-                              </span>
-                              <span className="sold-num">{fmtEur(lang, e.eur) ?? '—'}</span>
-                              <span className="sold-num sold-detail">{costs ? fmtSignedEur(lang, costs) : '—'}</span>
-                              <span className="sold-num sold-detail">{fmtEur(lang, e.cost) ?? '—'}</span>
-                              <span className={`sold-num ${profit == null ? 'sold-open' : profit >= 0 ? 'sold-up' : 'sold-down'}`} title={profit == null ? t(lang, 'sold.openRow') : undefined}>
-                                {profit == null ? '—' : fmtSignedEur(lang, profit)}
-                              </span>
-                              <button
-                                type="button"
-                                className="sold-del"
-                                aria-label={t(lang, 'sold.delete')}
-                                title={t(lang, 'sold.delete')}
-                                onClick={() => { setSoldLog((prev) => prev.filter((x) => x.id !== e.id)); setSoldUndo(e) }}
-                              ><Icon name="trash" size={15} /></button>
-                            </div>
-                          )
-                        })}
-                      </section>
-                    )
-                  })
-                )}
               </div>
             </section>
             <section className="panel col-fill">
@@ -5271,43 +5183,121 @@ export default function App() {
                     draggable: room > 0,
                     note: room < have ? t(lang, 'sales.inCart', { n: have - room }) : undefined,
                     coll: true,
-                    add: { onClick: () => addToSale(c.id, 1), disabled: room <= 0, title: t(lang, 'sales.toCart'), icon: 'shopping-cart', label: '' },
+                    add: { onClick: () => addToSale(c.id, 1), disabled: room <= 0, label: t(lang, 'sales.toCart') },
                     extra: (
                       <button
                         type="button"
                         className="btn small"
                         title={t(lang, 'sold.logOne')}
-                        aria-label={t(lang, 'sold.logOne')}
                         onClick={() => openSoldAsk([{ id: c.id, n: 1, price: saleAsks[c.id] ?? null }], 'manual')}
-                      ><Icon name="sold" /></button>
+                      ><Icon name="sold" />{t(lang, 'sold.history')}</button>
                     ),
                   })
                 })}
-                {saleOwnedOnly && ownedCards.length === 0 && (
-                  <div className="empty">{t(lang, 'sales.noOwned')}</div>
-                )}
-                {saleHits.length === 0 && (!saleOwnedOnly || ownedCards.length > 0) && (
-                  <div className="empty">{t(lang, 'sales.noHits', { q: saleQ.trim() })}</div>
+                {saleHits.length === 0 && (
+                  <div className="empty">
+                    {ownedCards.length === 0 && saleOwnedOnly ? t(lang, 'sales.noOwned') : t(lang, 'sales.noHits', { q: saleQ.trim() })}
+                    {saleOwnedOnly && <p><button type="button" className="btn small" onClick={() => setSaleOwnedOnly(false)}>{t(lang, 'sales.searchAll')}</button></p>}
+                  </div>
                 )}
               </div>
-              <div className="quick-import" style={{ margin: '10px 0 0' }}>
-                <span className="quick-import-label">{t(lang, 'sales.pasteTitle')}</span>
-                <textarea
-                  className="field"
-                  rows={2}
-                  value={salePaste}
-                  onChange={(e) => setSalePaste(e.target.value)}
-                  placeholder={t(lang, 'sales.pastePh')}
-                />
-                <button className="btn primary small" disabled={!salePaste.trim()} onClick={applySalePaste}>
-                  <Icon name="shopping-cart" />{t(lang, 'sales.toCart')}
-                </button>
-                <button className="btn small" disabled={!salePaste.trim()} onClick={() => setSalePaste('')}>
-                  <Icon name="eraser" />{t(lang, 'sales.clear')}
-                </button>
-              </div>
+              <details className="sale-paste">
+                <summary><Icon name="chevron-right" size={14} />{t(lang, 'sales.pasteTitle')}</summary>
+                <div className="quick-import">
+                  <textarea
+                    className="field"
+                    rows={2}
+                    aria-label={t(lang, 'sales.pasteTitle')}
+                    value={salePaste}
+                    onChange={(e) => setSalePaste(e.target.value)}
+                    placeholder={t(lang, 'sales.pastePh')}
+                  />
+                  <button className="btn primary small" disabled={!salePaste.trim()} onClick={applySalePaste}>
+                    <Icon name="plus" />{t(lang, 'sales.toCart')}
+                  </button>
+                </div>
+              </details>
             </section>
           </div>
+        )}
+
+        {tab === 'sales' && salesView === 'sold' && (
+          <section className="panel">
+            {(() => {
+              const tot = soldTotals(soldLog)
+              return (
+                <div className="sold-summary">
+                  <div className="deck-stat"><span>{t(lang, 'sold.revenue')}</span><b>{fmtEur(lang, tot.revenue)}</b></div>
+                  <div className="deck-stat" title={t(lang, 'sold.feesHelp')}><span>{t(lang, 'sold.fees')}</span><b>{fmtSignedEur(lang, -(tot.fees + tot.postage))}</b></div>
+                  <div className="deck-stat"><span>{t(lang, 'sold.paid')}</span><b>{fmtEur(lang, tot.paid)}</b></div>
+                  <div className={`deck-stat ${tot.profit >= 0 ? 'sold-up' : 'sold-down'}`}>
+                    <span>{t(lang, 'sold.profit')}</span>
+                    <b>{fmtSignedEur(lang, tot.profit)}</b>
+                    {tot.open > 0 && <small>{t(lang, 'sold.open', { n: tot.open })}</small>}
+                  </div>
+                </div>
+              )
+            })()}
+            {soldUndo && (
+              <p className="help sold-undo">
+                {t(lang, 'sold.deleted', { name: soldUndo.name })}
+                <button type="button" className="btn small" onClick={() => { setSoldLog((prev) => [soldUndo, ...prev]); setSoldUndo(null) }}>
+                  <Icon name="undo" />{t(lang, 'sold.undo')}
+                </button>
+              </p>
+            )}
+            {soldLog.length === 0 ? (
+              <p className="help">{t(lang, 'sold.empty')}</p>
+            ) : (
+              // One block per month: column heads once, with that month's totals.
+              soldMonths.map(([month, entries]) => {
+                const sum = soldTotals(entries)
+                return (
+                  <section key={month} className="sold-month" aria-label={month}>
+                    <div className="sold-row sold-head">
+                      <b className="sold-month-name">{new Date(`${month}-15T12:00:00`).toLocaleDateString(lang === 'de' ? 'de-DE' : 'en-GB', { month: 'long', year: 'numeric' })}</b>
+                      <span className="sold-num">{t(lang, 'sold.eur')}<b>{fmtEur(lang, sum.revenue)}</b></span>
+                      <span className="sold-num sold-detail">{t(lang, 'sold.feesRow')}<b>{fmtSignedEur(lang, -(sum.fees + sum.postage))}</b></span>
+                      <span className="sold-num sold-detail">{t(lang, 'sold.cost')}<b>{fmtEur(lang, sum.paid)}</b></span>
+                      <span className={`sold-num ${sum.profit >= 0 ? 'sold-up' : 'sold-down'}`}>{t(lang, 'sold.profit')}<b>{fmtSignedEur(lang, sum.profit)}</b></span>
+                      <span />
+                    </div>
+                    {entries.map((e) => {
+                      const profit = entryProfit(e)
+                      const card = e.cardId ? byId.get(e.cardId) : undefined
+                      // Effect on the profit: commission and own postage take, the buyer's postage adds.
+                      const costs = (e.shipIn || 0) - (e.fee || 0) - (e.ship || 0)
+                      return (
+                        <div key={e.id} className="sold-row">
+                          <span className="sold-at">{new Date(`${e.at}T12:00:00`).toLocaleDateString(lang === 'de' ? 'de-DE' : 'en-GB', { day: '2-digit', month: '2-digit' })}</span>
+                          {card ? <DeckThumb cardId={card.id} src={card.image} onOpen={() => openCardLightbox(card)} openTitle={t(lang, 'card.enlarge')} /> : <span />}
+                          <span className="sold-name">
+                            <b title={`${e.n}× ${e.name}`}>{e.n}× {e.name}</b>
+                            <small>
+                              {[e.foil ? t(lang, 'qty.foil') : t(lang, 'qty.normal'), e.pulled ? t(lang, 'sold.pulled') : e.gifted ? t(lang, 'sold.gifted') : '', e.ref?.startsWith('cm:') ? 'Cardmarket' : '', e.note ?? ''].filter(Boolean).join(' · ')}
+                            </small>
+                          </span>
+                          <span className="sold-num">{fmtEur(lang, e.eur) ?? '—'}</span>
+                          <span className="sold-num sold-detail">{costs ? fmtSignedEur(lang, costs) : '—'}</span>
+                          <span className="sold-num sold-detail">{fmtEur(lang, e.cost) ?? '—'}</span>
+                          <span className={`sold-num ${profit == null ? 'sold-open' : profit >= 0 ? 'sold-up' : 'sold-down'}`} title={profit == null ? t(lang, 'sold.openRow') : undefined}>
+                            {profit == null ? '—' : fmtSignedEur(lang, profit)}
+                          </span>
+                          <button
+                            type="button"
+                            className="sold-del"
+                            aria-label={t(lang, 'sold.delete')}
+                            title={t(lang, 'sold.delete')}
+                            onClick={() => { setSoldLog((prev) => prev.filter((x) => x.id !== e.id)); setSoldUndo(e) }}
+                          ><Icon name="trash" size={15} /></button>
+                        </div>
+                      )
+                    })}
+                  </section>
+                )
+              })
+            )}
+          </section>
         )}
 
         {tab === 'decks' && (

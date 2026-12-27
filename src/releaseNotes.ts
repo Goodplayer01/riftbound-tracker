@@ -6,6 +6,20 @@ export const RELEASES_URL = 'https://github.com/Goodplayer01/riftbound-tracker/r
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '2.3.8',
+    date: '2026-12-27',
+    de: [
+      'Verkauf ist neu aufgeteilt: „Zu verkaufen“ ist deine Liste, „Verkauft“ zeigt Erlös und Gewinn. Die Karten stehen in kompakten Zeilen mit Anzahl, Preis und einem Klick auf „Verkauft“',
+      'Die Suche daneben zeigt zuerst die Karten, die du besitzt. Der ganze Katalog ist einen Klick entfernt',
+      'Gezogen aus: Die englische Gift of the Rift steht jetzt zur Auswahl (16 Booster, Akali-Promo, 36 Foil-Runen)',
+    ],
+    en: [
+      'Sales has a new layout: "For sale" is your list, "Sold" shows what came in and your profit. Cards are compact rows with count, price and one click on "Sold"',
+      'The search next to it starts with the cards you own. The whole catalogue is one click away',
+      'Pulled from: the English Gift of the Rift is now an option (16 boosters, Akali promo, 36 foil runes)',
+    ],
+  },
+  {
     version: '2.3.7',
     date: '2026-12-26',
     de: ['„Als verkauft markieren“ ist aufgeräumt: oben wählst du „Cardmarket“ oder „Persönlich“ (bar oder getauscht, ohne Gebühr und Porto), und das Fenster zeigt nur noch, was für diesen Verkauf zählt'],
