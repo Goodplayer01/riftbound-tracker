@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import type { EventSheet } from './eventSheet'
 import { gameResult, type GameRecord } from './games'
 import { recordText } from './GamesView'
 import { Icon } from './Icon'
@@ -23,7 +24,7 @@ const matches = (r: PlayerRecord | null) => (r ? r.wins + r.losses + r.draws : 0
 
 /** One event in a big window, from the Overview and from Local Events: the facts, what to do with it, and who
  *  plays, with record and last Legend. The list comes live from Riot on every opening. */
-export function EventView({ lang, event, me, against, total, legends, records, progress, onSetup, onCount, onSheet, onFile, onFresh, openLink, onClose }: {
+export function EventView({ lang, event, me, against, total, legends, records, progress, onSetup, onCount, onSheet, onExport, onFile, onFresh, openLink, onClose }: {
   lang: Lang
   /** what is known before the live answer is there */
   event: MyEvent
@@ -41,6 +42,8 @@ export function EventView({ lang, event, me, against, total, legends, records, p
   /** counts the records (again) */
   onCount: () => void
   onSheet?: (e: MyEvent) => void
+  /** shares the list as it is shown right now, as a picture and as text */
+  onExport: (s: EventSheet) => Promise<void>
   onFile: (name: string, content: string) => void
   onFresh: (e: MyEvent) => void
   openLink: (url: string) => void
@@ -51,7 +54,10 @@ export function EventView({ lang, event, me, against, total, legends, records, p
   const [q, setQ] = useState('')
   const [legend, setLegend] = useState<string | null>(null)
   const [sort, setSort] = useState<SortBy>('name')
+  const [exporting, setExporting] = useState(false)
   const closeButton = useRef<HTMLButtonElement>(null)
+  const close = useRef(onClose)
+  close.current = onClose
 
   useEffect(() => {
     let alive = true
@@ -69,13 +75,14 @@ export function EventView({ lang, event, me, against, total, legends, records, p
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once per opening and reload, `onFresh` changes `event`
   }, [event.id, asked])
 
+  // Listens once and so before every window that opens on top later: the one key press never closes both.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && document.querySelectorAll('.card-lightbox').length <= 1) onClose()
+      if (e.key === 'Escape' && document.querySelectorAll('.card-lightbox').length <= 1) close.current()
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [onClose])
+  }, [])
   useEffect(() => closeButton.current?.focus(), [])
 
   const got = live === 'loading' || live === 'error' ? null : live
@@ -115,6 +122,37 @@ export function EventView({ lang, event, me, against, total, legends, records, p
   )
   const due = info?.deckListDue ?? null
   const fee = info ? formatEntryFee(info.fee, info.currency, locale) ?? t(lang, 'stores.eventFree') : null
+
+  const share = async () => {
+    const wordsOf = (p: EventPlayer) => {
+      const r = total(p.id)
+      const c = lastLegend(p)
+      const wr = winRate(r)
+      return {
+        name: p.name,
+        tag: p.tag,
+        record: r ? `${r.wins}–${r.losses}${r.draws ? `–${r.draws}` : ''}` : '',
+        rate: r ? pct(wr) : '',
+        rating: (matches(r) < FEW_GAMES ? 'few' : wrClass(wr).trim() || 'few') as EventSheet['rows'][number]['rating'],
+        ...(c ? { legend: { name: c.name, image: c.image }, day: day(r!.day! * 86400000) } : {}),
+        waiting: p.waitlist != null,
+        me: !!p.id && p.id === me?.id,
+      }
+    }
+    setExporting(true)
+    await onExport({
+      title: e.name,
+      when: [`${new Date(e.startsAt).toLocaleDateString(locale, { weekday: 'long', day: 'numeric', month: 'long' })}, ${time(e.startsAt)}`, e.store, e.address || e.city].filter(Boolean).join(' · '),
+      facts: [
+        shown.length < everybody.length ? t(lang, 'ev.someOf', { n: shown.length, of: everybody.length }) : t(lang, 'ev.playersBtn', { n: shown.length }),
+        info?.format,
+        info?.rounds != null && `${info.rounds} ${t(lang, 'ev.rounds')}${info.topCut ? `, ${t(lang, 'ev.topCut', { n: info.topCut })}` : ''}`,
+        due && `${t(lang, 'ev.deckList')} ${t(lang, 'ev.until', { time: `${day(due)} ${time(due)}` })}`,
+      ].filter((x): x is string => !!x),
+      rows: shown.map(wordsOf),
+      asOf: `${day(Date.now())} ${time(new Date().toISOString())}`,
+    }).finally(() => setExporting(false))
+  }
 
   /** What the list is doing right now, always in the same place. */
   const status = () => {
@@ -209,7 +247,12 @@ export function EventView({ lang, event, me, against, total, legends, records, p
 
           {everybody.length > 0 && (
             <>
-              {everybody.length > 12 && <SearchInput lang={lang} value={q} onChange={setQ} placeholder={t(lang, 'ev.search')} aria-label={t(lang, 'ev.search')} />}
+              <div className="ev-tools">
+                {everybody.length > 12 && <SearchInput lang={lang} wrapClassName="grow" value={q} onChange={setQ} placeholder={t(lang, 'ev.search')} aria-label={t(lang, 'ev.search')} />}
+                <button type="button" className="btn primary" disabled={exporting || !shown.length || records === 'busy'} title={t(lang, records === 'busy' ? 'ev.exportLater' : 'ev.exportHint')} onClick={() => void share()}>
+                  <Icon name="image-down" />{t(lang, exporting ? 'ev.exporting' : 'ev.export')}
+                </button>
+              </div>
               <table className="ev-table">
                 <thead><tr>{head('name', t(lang, 'ev.player'))}{head('record', t(lang, 'ev.record'))}{head('legend', t(lang, 'ev.lastLegend'))}{me && head('own', t(lang, 'ev.against'))}</tr></thead>
                 <tbody>
