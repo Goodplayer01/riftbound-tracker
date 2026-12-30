@@ -1,4 +1,4 @@
-# Deakrix Riftbound Tracker
+# Deakrix
 
 A free Windows app for Riftbound players. It keeps track of your cards and what they're worth, your decks and your matches.
 
@@ -34,4 +34,4 @@ Prices and rules come from this repository, events and match results from Riot. 
 
 The cat on the icon is Dante, my Bengal. All icons were drawn for this app and aren't Riot's artwork.
 
-Deakrix Riftbound Tracker isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, Riftbound and all associated properties are trademarks or registered trademarks of Riot Games, Inc. It's not affiliated with UVS Games either.
+Deakrix isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, Riftbound and all associated properties are trademarks or registered trademarks of Riot Games, Inc. It's not affiliated with UVS Games either.

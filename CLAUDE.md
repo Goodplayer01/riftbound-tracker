@@ -4,7 +4,8 @@ Notes for Claude Code working in this repo. The README is a short introduction f
 
 ## Project
 
-- Deakrix Riftbound Tracker: Windows desktop app for the Riftbound TCG (collection, wishlist, decks, prices, sales, borrowed cards, matches, local events).
+- Deakrix: Windows desktop app for the Riftbound TCG (collection, wishlist, decks, prices, sales, borrowed cards, matches, local events).
+- Called "Deakrix Riftbound Tracker" up to 2.4.6 (renamed by Stefan, Dec 2026). What the name does not touch, because users' data and updates hang on it: `name` in package.json (the data folder `%APPDATA%\riftbound-tracker` and the updater's), `appId`, `BACKUP_APP`, the backup folder in Documents, the calendar `UID` and the GitHub repo (its Pages address holds `riot.txt`, and Pages does not redirect). Lent lists with the old first line still import (`isLentList`).
 - Made by Stefan (GitHub `Goodplayer01`). The app icon is his Bengal cat Dante.
 - Riftbound only. Don't add other card games or make things generic for other TCGs.
 - No bloat (Stefan, Dec 2026): make the features there are better and more beautiful, add a new one only when Stefan asks for it. The trade calculator, booster features, display prices and the Dopamin tab were removed for that reason; trades booked before stay in the sold log as ordinary entries.

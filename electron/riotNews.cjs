@@ -12,7 +12,7 @@ async function fetchRiotNews(req, version) {
   else return { ok: false, error: 'invalid request' }
   try {
     const res = await fetch(HOST + path, {
-      headers: { 'User-Agent': 'DeakrixRiftboundTracker/' + version + ' (rules FAQ)' },
+      headers: { 'User-Agent': 'Deakrix/' + version + ' (rules FAQ)' },
       signal: AbortSignal.timeout(20000),
     })
     if (!res.ok) return { ok: false, error: 'HTTP ' + res.status }

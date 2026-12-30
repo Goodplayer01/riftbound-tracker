@@ -25,7 +25,7 @@ import {
   type CardKeywordBook,
 } from './keywords'
 import { parseBulkTokens, resolveToken } from './parseBulk'
-import { LENT_HEADER, formatBorrowList, parseBorrowList, settleBorrowed } from './borrowList'
+import { formatBorrowList, isLentList, parseBorrowList, settleBorrowed } from './borrowList'
 import {
   SECTION_CAPS,
   SECTION_LABEL,
@@ -2894,7 +2894,7 @@ export default function App() {
     const result = parseBorrowList(text, cards)
     const flat = result.cards
     // Someone else's lent list pasted into an empty entry: these are cards borrowed from them.
-    const fromList = text.trim().startsWith(LENT_HEADER)
+    const fromList = isLentList(text)
     updateBorrowed((g) => {
       const m = new Map(g.cards.map((c) => [c.id, c.qty]))
       for (const c of flat) {
@@ -4439,7 +4439,6 @@ export default function App() {
           <SantaHat />
           <div className="brand-text">
             <div className="brand-title">Deakrix</div>
-            <div className="brand-sub">Riftbound Tracker</div>
           </div>
         </div>
         <button type="button" className="side-search no-drag" onClick={() => setSpotOpen(true)}>

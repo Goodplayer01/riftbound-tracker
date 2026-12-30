@@ -4,7 +4,7 @@ import { t, type Lang } from './i18n'
 import { RELEASES_URL, RELEASE_NOTES } from './releaseNotes'
 
 /** Riot asks apps on its API to show this statement (Legal Jibber Jabber, section 6), in English. */
-const LEGAL = "Deakrix Riftbound Tracker isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, Riftbound and all associated properties are trademarks or registered trademarks of Riot Games, Inc."
+const LEGAL = "Deakrix isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, Riftbound and all associated properties are trademarks or registered trademarks of Riot Games, Inc."
 
 /** What changed per version, opened from the bottom of the sidebar. */
 export function ReleaseNotes({ lang, version, onClose, openLink }: { lang: Lang; version: string; onClose: () => void; openLink: (url: string) => void }) {

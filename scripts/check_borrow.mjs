@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs'
-import { LENT_HEADER, formatBorrowList, parseBorrowList, settleBorrowed } from '../src/borrowList.ts'
+import { LENT_HEADER, formatBorrowList, isLentList, parseBorrowList, settleBorrowed } from '../src/borrowList.ts'
 
 function assert(cond, msg) {
   if (!cond) throw new Error(msg)
@@ -15,7 +15,9 @@ const base = cards.find((c) => c.id === 'ogn-202-298')
 assert(alt && base, 'test cards exist')
 const list = [{ id: alt.id, qty: 2 }, { id: base.id, qty: 1 }]
 const text = formatBorrowList(list, byId, 'Max', true)
-assert(text.startsWith(LENT_HEADER), 'lent export starts with the header')
+assert(text.startsWith(LENT_HEADER) && isLentList(text), 'lent export starts with the header')
+assert(isLentList('\n# Deakrix Riftbound Tracker: lent cards\n# Max\n1 OGN-001'), 'lists from versions up to 2.4.6 still count as lent')
+assert(!isLentList(formatBorrowList(list, byId, 'Max', false)), 'a borrowed list is not a lent one')
 let back = parseBorrowList(text, cards)
 assert(back.unmatched.length === 0, 'header and name lines are not unmatched')
 assert(back.cards.length === 2 && back.cards.find((c) => c.id === alt.id)?.qty === 2 && back.cards.find((c) => c.id === base.id)?.qty === 1, 'round trip keeps prints and counts')

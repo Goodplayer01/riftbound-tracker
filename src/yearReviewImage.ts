@@ -147,7 +147,7 @@ export async function renderYearImage(review: YearReview, lang: Lang): Promise<s
   }
   ctx.fillStyle = '#fff'
   ctx.font = `600 26px ${FONT}`
-  ctx.fillText('Deakrix Riftbound Tracker', PAD + (icon ? 70 : 0), foot - 11)
+  ctx.fillText('Deakrix', PAD + (icon ? 70 : 0), foot - 11)
   ctx.fillStyle = MUTED
   ctx.font = `500 24px ${FONT}`
   ctx.textAlign = 'right'

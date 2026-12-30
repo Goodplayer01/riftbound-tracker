@@ -2,7 +2,7 @@
   "name": "riftbound-tracker",
   "private": true,
   "version": "2.4.6",
-  "description": "Deakrix Riftbound Tracker: collection and deck tracker for Windows",
+  "description": "Deakrix: Riftbound collection and deck tracker for Windows",
   "author": "Goodplayer01",
   "main": "electron/main.cjs",
   "type": "module",
@@ -43,7 +43,7 @@
   },
   "build": {
     "appId": "com.goodplayer01.riftboundtracker",
-    "productName": "Deakrix Riftbound Tracker",
+    "productName": "Deakrix",
     "directories": {
       "output": "release"
     },
@@ -70,7 +70,7 @@
           ]
         }
       ],
-      "artifactName": "RiftboundTracker-Setup-${version}.${ext}",
+      "artifactName": "Deakrix-Setup-${version}.${ext}",
       "icon": "build/icon.ico"
     },
     "nsis": {
@@ -79,7 +79,7 @@
       "include": "build/installer.nsh",
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "shortcutName": "Deakrix Riftbound Tracker",
+      "shortcutName": "Deakrix",
       "installerIcon": "build/icon.ico",
       "uninstallerIcon": "build/icon.ico",
       "installerHeaderIcon": "build/icon.ico",

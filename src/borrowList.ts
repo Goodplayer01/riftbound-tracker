@@ -3,11 +3,14 @@ import { subtractOwnedCopies } from './collection.ts'
 import { displayCardName, parseDeckImport } from './deckHelpers.ts'
 
 /** First line of an exported lent list; importing it into an empty entry marks that entry as borrowed from someone. */
-export const LENT_HEADER = '# Deakrix Riftbound Tracker: lent cards'
+export const LENT_HEADER = '# Deakrix: lent cards'
+/** The same line from versions up to 2.4.6. */
+const OLD_LENT_HEADER = '# Deakrix Riftbound Tracker: lent cards'
+export const isLentList = (text: string) => [LENT_HEADER, OLD_LENT_HEADER].some((h) => text.trim().startsWith(h))
 
 /** One line per card, `qty code name`, so the import gets the exact print back. */
 export function formatBorrowList(cards: BorrowedCard[], byId: Map<string, Card>, name: string, lent: boolean): string {
-  const lines = [lent ? LENT_HEADER : '# Deakrix Riftbound Tracker: borrowed cards', `# ${name}`]
+  const lines = [lent ? LENT_HEADER : '# Deakrix: borrowed cards', `# ${name}`]
   for (const bc of cards) {
     const c = byId.get(bc.id)
     lines.push(c ? `${bc.qty} ${c.code} ${displayCardName(c)}` : `${bc.qty} ${bc.id}`)
