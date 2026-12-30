@@ -4163,7 +4163,7 @@ export default function App() {
                         rows={10}
                       />
                       <div className="toolbar" style={{ marginBottom: 0 }}>
-                        <button className="btn primary" disabled={!deckImportText.trim()} onClick={() => runDeckImport(deckImportText)}><Icon name="upload" />{t(lang, 'decks.importBtn')}</button>
+                        <button className="btn primary" disabled={!deckImportText.trim()} onClick={() => runDeckImport(deckImportText)}><Icon name="download" />{t(lang, 'decks.importBtn')}</button>
                         <button className="btn" disabled={deckImageBusy} title={t(lang, 'decks.imageHint')} onClick={() => deckImageInput.current?.click()}>
                           {deckImageBusy ? t(lang, 'decks.imageBusy') : t(lang, 'decks.imageBtn')}
                         </button>
@@ -4208,7 +4208,7 @@ export default function App() {
                         <div className="toolbar deck-warn-tools">
                           <h3 className="deck-warn-title"><Icon name="card-missing" />{t(lang, 'decks.missingTitle')}</h3>
                           <button type="button" className="btn small" disabled={!under.length} onClick={() => openDeckMissingExport(activeDeck)}>
-                            <Icon name="download" />{t(lang, 'cm.wantsBtn')}
+                            <Icon name="upload" />{t(lang, 'cm.wantsBtn')}
                           </button>
                         </div>
                         {!under.length && <p className="muted">{t(lang, 'decks.nothingMissing')}</p>}
@@ -4538,7 +4538,7 @@ export default function App() {
                   onChange={(e) => setBulkText(e.target.value)}
                   placeholder={t(lang, quickMode === 'codes' ? 'collection.quickPhCodes' : 'collection.quickPhList')}
                 />
-                <button className="btn primary small" disabled={!bulkText.trim()} onClick={runQuickImport}><Icon name="upload" />{t(lang, 'decks.importBtn')}</button>
+                <button className="btn primary small" disabled={!bulkText.trim()} onClick={runQuickImport}><Icon name="download" />{t(lang, 'decks.importBtn')}</button>
                 <button type="button" className="btn small" onClick={() => setQuickOpen(false)}><Icon name="x" />{t(lang, 'decks.exportClose')}</button>
                 {bulkReport && <p className="help">{bulkReport}</p>}
               </div>
@@ -5384,7 +5384,7 @@ export default function App() {
                                     aria-expanded={exportMenuOpen}
                                     onClick={() => setExportMenuOpen((o) => !o)}
                                   >
-                                    <Icon name={deckListCopied ? 'check' : 'download'} />{t(lang, deckListCopied ? 'decks.copied' : 'decks.export')}
+                                    <Icon name={deckListCopied ? 'check' : 'upload'} />{t(lang, deckListCopied ? 'decks.copied' : 'decks.export')}
                                   </button>
                                   {exportMenuOpen && (
                                     <div className="lang-dropdown" role="menu" aria-label={t(lang, 'decks.export')} style={{ left: 'auto', right: 0, minWidth: 200, width: 'max-content' }}>
@@ -5418,7 +5418,7 @@ export default function App() {
                                     setDeckImportText('')
                                   }}
                                 >
-                                  <Icon name="upload" />{t(lang, 'decks.import')}
+                                  <Icon name="download" />{t(lang, 'decks.import')}
                                 </button>
                                 <button
                                   type="button"
@@ -5585,7 +5585,7 @@ export default function App() {
                     setBorrowImportOpen((v) => !v)
                     setBorrowImportText('')
                   }}
-                ><Icon name="upload" />{t(lang, 'borrowed.import')}</button>
+                ><Icon name="download" />{t(lang, 'borrowed.import')}</button>
                 <button className="btn primary" onClick={newBorrowedGroup}><Icon name="plus" />{t(lang, 'borrowed.new')}</button>
                 {poolToggle()}
               </div>
@@ -5678,7 +5678,7 @@ export default function App() {
                                 setExportTitleKey('borrowed.exportTitle')
                                 setDeckExportText(formatBorrowList(g.cards, byId, g.name, g.direction !== 'from'))
                               }}
-                            ><Icon name="download" />{t(lang, 'borrowed.export')}</button>
+                            ><Icon name="upload" />{t(lang, 'borrowed.export')}</button>
                             <button
                               type="button"
                               className="btn"
@@ -5715,7 +5715,7 @@ export default function App() {
                                   className="btn primary"
                                   disabled={!borrowImportText.trim()}
                                   onClick={() => runBorrowImport(borrowImportText)}
-                                ><Icon name="upload" />{t(lang, 'borrowed.importBtn')}</button>
+                                ><Icon name="download" />{t(lang, 'borrowed.importBtn')}</button>
                               </div>
                             </div>
                           )}
