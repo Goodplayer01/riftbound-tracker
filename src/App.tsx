@@ -1,4 +1,4 @@
-import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState, type CSSProperties, type DragEvent as ReactDragEvent, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type ReactNode, type RefObject } from 'react'
+import { memo, useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type DragEvent as ReactDragEvent, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type ReactNode, type RefObject } from 'react'
 import { fetchRemotePrices, loadBundledPrices, loadCachedPrices, newerPriceBook } from './prices'
 import type { BorrowedCard, BorrowedGroup, Card, Catalog, Deck, DeckSection, Owned, PriceBook, PriceEntry, SidePlan } from './types'
 import { backupOnce, loadAlertsSeen, loadBorrowed, loadCollection, loadCopies, loadDeckGifts, loadDecks, loadDeckVersions, loadGames, loadMyEventsFile, loadNoted, loadOfficialFile, loadOldEvents, loadRecordsFile, saveRecordsFile, loadPlayer, loadRulingsFile, oldPlayerName, loadSaleAsks, loadSales, loadSoldLog, loadWish, loadWishTargets, saveAlertsSeen, saveBorrowed, saveCollection, saveCopies, saveDeckGifts, saveDecks, saveDeckVersions, saveGames, saveMyEventsFile, saveNoted, saveOfficialFile, savePlayer, saveRulingsFile, saveSaleAsks, saveSales, saveSoldLog, saveWish, saveWishTargets, type Collection } from './storage'
@@ -107,6 +107,7 @@ import { loadRules, type RulesFile } from './rules'
 import { keywordRules, loadRulings, type RulesTarget, type RulingsFile } from './rulings'
 import { CardRules, RuleRef } from './CardRules'
 import { CardTilt } from './CardTilt'
+import { artOnPage, canFly, Count, fly, land, RollingSum } from './motion'
 import { SantaHat } from './SantaHat'
 import { Spotlight } from './Spotlight'
 import type { SpotAction } from './quickSearch'
@@ -726,7 +727,18 @@ function DeckUses({ uses, lang, onOpenDeck }: { uses?: DeckUse[]; lang: Lang; on
   )
 }
 
-function CardTile({
+/** Not owned: one object for all, so a tile that did not change is not drawn again. */
+const NONE: Owned = { qty: 0, foil: 0 }
+
+/** The same function on every render, always running the newest code. Keeps memoized tiles from drawing again. */
+function useStable<A extends unknown[]>(fn: (...args: A) => void) {
+  const newest = useRef(fn)
+  newest.current = fn
+  return useCallback((...args: A) => newest.current(...args), [])
+}
+
+/** Memoized: the catalogue holds every card, and a click on + changes one of them. */
+const CardTile = memo(function CardTile({
   c,
   o,
   lang,
@@ -788,7 +800,7 @@ function CardTile({
         }}
       >
         <ArtImg src={cardThumb(c)} />
-        {n > 0 && <div className="badge">x{n}</div>}
+        {n > 0 && <div className="badge">×<Count n={n} /></div>}
         <div className="flags">
           {/* Rift Atlas style marker: this print only exists as a foil. */}
           {foilOnly && <span className="flag foil-flag" title={t(lang, 'card.foilOnlyHint')}>Foil</span>}
@@ -849,7 +861,7 @@ function CardTile({
               <span className="qty-label">{t(lang, 'qty.foil')}<Icon name="sparkle" size={10} className="foil-star" /></span>
               <div className="qty">
                 <button aria-label={`${t(lang, 'qty.foil')} −1`} onClick={() => onBump(c.id, 'foil', -1)}>−</button>
-                <b className={o.foil + o.qty > 0 ? 'have' : undefined}>{o.foil + o.qty}</b>
+                <Count n={o.foil + o.qty} className={o.foil + o.qty > 0 ? 'have' : undefined} />
                 <button aria-label={`${t(lang, 'qty.foil')} +1`} onClick={() => onBump(c.id, 'foil', 1)}>+</button>
               </div>
             </div>
@@ -863,7 +875,7 @@ function CardTile({
             <span className="qty-label">{t(lang, 'qty.normal')}</span>
             <div className="qty">
               <button aria-label={`${t(lang, 'qty.normal')} −1`} onClick={() => onBump(c.id, 'qty', -1)}>−</button>
-              <b className={o.qty > 0 ? 'have' : undefined}>{o.qty}</b>
+              <Count n={o.qty} className={o.qty > 0 ? 'have' : undefined} />
               <button aria-label={`${t(lang, 'qty.normal')} +1`} onClick={() => onBump(c.id, 'qty', 1)}>+</button>
             </div>
           </div>
@@ -871,7 +883,7 @@ function CardTile({
             <span className="qty-label">{t(lang, 'qty.foil')}</span>
             <div className="qty">
               <button aria-label={`${t(lang, 'qty.foil')} −1`} onClick={() => onBump(c.id, 'foil', -1)}>−</button>
-              <b className={o.foil > 0 ? 'have' : undefined}>{o.foil}</b>
+              <Count n={o.foil} className={o.foil > 0 ? 'have' : undefined} />
               <button aria-label={`${t(lang, 'qty.foil')} +1`} onClick={() => onBump(c.id, 'foil', 1)}>+</button>
             </div>
           </div>
@@ -882,7 +894,7 @@ function CardTile({
       </div>
     </article>
   )
-}
+})
 
 /** NEXUS_NIGHT -> Nexus Night (event types from the official event search). */
 function prettyEventType(type: string | null) {
@@ -1093,6 +1105,9 @@ export default function App() {
   /** Lightbox art is hidden until fully loaded, so a half drawn PNG never shows. */
   const [artReady, setArtReady] = useState(false)
   const [lbNav, setLbNav] = useState<{ prev?: Card; next?: Card }>({})
+  /** How the open card came: out of its picture on the page, or as the one before / after. */
+  const [lbFrom, setLbFrom] = useState<'tile' | 'prev' | 'next' | null>(null)
+  const lbTake = useRef<DOMRect | null>(null)
   const [clearSec, setClearSec] = useState<DeckSection | null>(null)
   const [deckUndoOn, setDeckUndoOn] = useState(false)
   const [borrowUndoOn, setBorrowUndoOn] = useState(false)
@@ -1967,6 +1982,68 @@ export default function App() {
     setTab(next)
   }
 
+  /** The open tab's own entry leads back to its start: out of a binder to the sets, else to the top. */
+  function clickTab(next: Tab) {
+    if (next !== tab) return switchTab(next)
+    if (inSets) return leaveSet()
+    document.querySelector('.main')?.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+
+  /** A binder, the wishlist or the value history is open over the list of sets. */
+  const inSets = tab === 'collection' && (binderView != null || wishOpen || valueOpen)
+  function leaveSet() {
+    setBinderView(null)
+    setWishOpen(false)
+    setValueOpen(false)
+    resetFilters()
+  }
+
+  /** Mouse back button: closes the window on top (as Escape does), leaves the binder, then goes to the tab before. */
+  const trail = useRef<Tab[]>([])
+  useEffect(() => { if (trail.current.at(-1) !== tab) trail.current = [...trail.current.slice(-19), tab] }, [tab])
+  const goBack = useStable(() => {
+    if (document.querySelector('.card-lightbox:not(.leaving)')) {
+      (document.activeElement ?? document.body).dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
+    } else if (inSets) leaveSet()
+    else if (trail.current.length > 1) {
+      trail.current.pop()
+      switchTab(trail.current.at(-1)!)
+    }
+  })
+  /** Ctrl+F: into the search field of the open view; a view without one gets the quick search. */
+  const findHere = useStable(() => {
+    const field = [...document.querySelectorAll<HTMLInputElement>('.main .search-wrap input')].find((el) => el.getClientRects().length)
+    if (!field) return setSpotOpen(true)
+    field.focus()
+    field.select()
+  })
+  useEffect(() => {
+    const onMouse = (e: MouseEvent) => {
+      if (e.button !== 3) return
+      e.preventDefault()
+      goBack()
+    }
+    const onKey = (e: KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey || e.key.toLowerCase() !== 'f') return
+      if (document.querySelector('.card-lightbox:not(.leaving)')) return
+      e.preventDefault()
+      if (!e.repeat) findHere()
+    }
+    window.addEventListener('mouseup', onMouse)
+    window.addEventListener('keydown', onKey, true)
+    return () => {
+      window.removeEventListener('mouseup', onMouse)
+      window.removeEventListener('keydown', onKey, true)
+    }
+  }, [goBack, findHere])
+
+  /** The list of sets keeps its place while a binder is open. */
+  const setsAt = useRef(0)
+  useLayoutEffect(() => {
+    if (tab !== 'collection') setsAt.current = 0
+    else if (!inSets) document.querySelector('.main')!.scrollTop = setsAt.current
+  }, [tab, inSets])
+
   function openWish() { setTab('collection'); setBinderView(null); setValueOpen(false); setWishOpen(true) }
   function openValue() { setTab('collection'); setBinderView(null); setWishOpen(false); setValueOpen(true) }
   function openSet(id: string | null) {
@@ -2160,22 +2237,27 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- spareCopies reads the decks and the borrowed copies listed here
   }, [filtered, ownedOnly, ownedBorrowedOnly, ownedNotInDeck, ownedSort, collection, borrowedInTotals, borrowedTotals, decksByCard, priceBook])
 
+  const openTile = useStable(openCardLightbox)
+  const bumpTile = useStable((id: string, field: 'qty' | 'foil', delta: number) => bump(id, field, delta))
+  const openTileDeck = useStable(openDeck)
+  /** The catalogue opens with its first rows; the other tiles follow in the background, so the click never waits. */
+  const catalogAll = useDeferredValue(tab === 'catalog')
   const catalogGrid = useMemo(() => catalogCards.map((c) => (
     <CardTile
       key={c.id}
       c={c}
-      o={collection[c.id] || { qty: 0, foil: 0 }}
+      o={collection[c.id] || NONE}
       lang={lang}
       priceEntry={priceBook?.cards[c.id]}
       variant="catalog"
       errata={!!errataFor(c)}
       inDecks={decksByCard.get(c.id)}
-      onOpenDeck={openDeck}
+      onOpenDeck={openTileDeck}
       // With Borrowed only, only borrowed copies can go back: never more than you borrowed.
       spare={ownedNotInDeck ? (ownedBorrowedOnly ? Math.min(spareCopies(c.id), borrowedInTotals.get(c.id) || 0) : spareCopies(c.id)) : undefined}
       borrowedFrom={borrowedInFrom.get(c.id)}
-      onOpen={openCardLightbox}
-      onBump={bump}
+      onOpen={openTile}
+      onBump={bumpTile}
     />
     // eslint-disable-next-line react-hooks/exhaustive-deps -- catalogCards already follows the owned filters
   )), [catalogCards, collection, lang, priceBook, errata, decksByCard, borrowedInFrom])
@@ -3260,7 +3342,7 @@ export default function App() {
                       disabled={n === 0}
                       onClick={removeOne}
                     >−</button>
-                    <b>{n}</b>
+                    <Count n={n} />
                     <button
                       type="button"
                       aria-label={`${d} +`}
@@ -3339,7 +3421,7 @@ export default function App() {
                 {!isPlainRune(c) && (
                   <div className="row-stat">
                     <span className="qty-label">{t(lang, 'decks.ownsLabel')}</span>
-                    <b className={short ? 'short' : 'have'}>{have}</b>
+                    <Count n={have} className={short ? 'short' : 'have'} />
                     {otherCopies > 0 && (
                       // Hover or keyboard focus shows the other prints; each one jumps to the catalogue.
                       // The row's floating card preview follows the mouse and would stack on this popover: no preview
@@ -3419,7 +3501,7 @@ export default function App() {
                     <span className="qty-label">{t(lang, 'decks.needLabel')}</span>
                     <div className="qty" onClick={(e) => e.stopPropagation()}>
                       <button type="button" onClick={() => bumpDeckCard(dc.id, sec, -1)}>−</button>
-                      <b>{dc.qty}</b>
+                      <Count n={dc.qty} />
                       <button type="button" disabled={atCap || locked} title={locked ? t(lang, 'decks.legendLocked') : atCap ? t(lang, 'decks.limit', { cap }) : undefined} onClick={() => bumpDeckCard(dc.id, sec, 1)}>+</button>
                     </div>
                   </div>
@@ -3566,7 +3648,7 @@ export default function App() {
                   disabled={n === 0}
                   onClick={() => bump(id, f, -1)}
                 >−</button>
-                <b className={n ? 'have' : ''}>{n}</b>
+                <Count n={n} className={n ? 'have' : ''} />
                 <button
                   type="button"
                   title={t(lang, f === 'foil' ? 'decks.addFoilCopy' : 'decks.addCopy')}
@@ -3640,20 +3722,24 @@ export default function App() {
           </div>
           <PriceBits entry={priceBook?.cards[c.id]} lang={lang} foilOnly={isFoilOnly(c)} />
         </div>
+        <div className={`picker-end${o.coll ? ' coll' : ''}`}>
+        <div className="picker-stats">
         {o.coll && collectionButtons(c.id)}
         {o.inDeck != null && (
           <div className="row-stat">
             <span className="qty-label">{t(lang, 'decks.inDeckLabel')}</span>
-            <b className={o.inDeck > 0 ? 'in-deck' : 'none'}>{o.inDeck}</b>
+            <Count n={o.inDeck} className={o.inDeck > 0 ? 'in-deck' : 'none'} />
           </div>
         )}
         {/* The steppers show the owned copies already. */}
         {!o.coll && (
           <div className="row-stat">
             <span className="qty-label">{t(lang, 'decks.ownsLabel')}</span>
-            <b className={o.owns > 0 ? 'have' : 'short'}>{o.owns}</b>
+            <Count n={o.owns} className={o.owns > 0 ? 'have' : 'short'} />
           </div>
         )}
+        </div>
+        <div className="picker-actions">
         {o.extra}
         <button
           type="button"
@@ -3665,6 +3751,8 @@ export default function App() {
         >
           <Icon name={o.add.icon || 'plus'} />{o.add.label ?? t(lang, 'decks.add')}
         </button>
+        </div>
+        </div>
       </div>
     )
   }
@@ -4001,14 +4089,14 @@ export default function App() {
         if ((e.target as HTMLElement)?.closest?.('input, textarea, select')) return
         e.preventDefault()
         const to = lbNav[dir]
-        if (to) openCardLightbox(to)
+        if (to) openCardLightbox(to, dir)
         return
       }
       if (e.key !== 'Escape') return
       // The questions open above nothing, the card detail (also from the quick search) above every window.
       if (deckConfirm) setDeckConfirm(null)
       else if (clearSec) setClearSec(null)
-      else if (cardLightbox) setCardLightbox(null)
+      else if (cardLightbox) closeCardLightbox()
       else if (cmExport) setCmExport(null)
       else if (sharePreview) setSharePreview(null)
       else if (deckExportText != null) setDeckExportText(null)
@@ -4065,12 +4153,33 @@ export default function App() {
     }))
   }
 
-  function openCardLightbox(c: Card) {
+  /** Battlefields lie on their side in the detail, so they never fly; nor does a card opened out of another window,
+   *  because its tile is behind that. `windows`: how many are open when nothing is in the way. */
+  const flies = (c: Card, windows: number) =>
+    canFly() && !!c.image && !c.types?.includes('Battlefield') && document.querySelectorAll('.card-lightbox:not(.leaving)').length === windows
+
+  function openCardLightbox(c: Card, dir?: 'prev' | 'next') {
+    land()
+    // Out of the picture that was clicked; over an open card (a link in its rules) it just changes.
+    lbTake.current = flies(c, 0) ? artOnPage(c.id) : null
+    setLbFrom(dir ?? (lbTake.current ? 'tile' : null))
     setCardPreview(null)
     setBfTurn(false)
     setArtReady(false)
     setCardLightbox(c)
   }
+
+  // The picture flies from its tile into the detail; the real one waits hidden until it lands.
+  useLayoutEffect(() => {
+    const from = lbTake.current
+    lbTake.current = null
+    const tilt = document.querySelector<HTMLElement>('.card-lightbox:not(.leaving) .card-tilt')
+    const to = tilt?.querySelector('img')?.getBoundingClientRect()
+    const src = cardLightbox && cardThumb(cardLightbox)
+    if (!from || !tilt || !to?.width || !src) return
+    tilt.style.visibility = 'hidden'
+    return fly(src, from, to, 420, () => { tilt.style.visibility = '' })
+  }, [cardLightbox])
 
   /**
    * Previous/next card of the list the open card sits in: every card opener carries
@@ -4083,6 +4192,8 @@ export default function App() {
     // The search lists on the right are not part of the grid.
     const outside = (el: Element) => !el.closest('.card-lightbox, .picker-card')
     const self = [...document.querySelectorAll(`[data-card-id="${CSS.escape(cardLightbox.id)}"]`)].find(outside)
+    // The page follows while browsing, so closing lands on the card that was open last.
+    if (lbFrom === 'prev' || lbFrom === 'next') self?.scrollIntoView({ block: 'nearest' })
     let box = self?.parentElement
     while (box && box.querySelectorAll('[data-card-id]').length < 2) box = box.parentElement
     if (!box) return setLbNav({})
@@ -4114,7 +4225,17 @@ export default function App() {
     setCardLots(id, lots)
   }
 
+  /** Back onto its tile, when that is in sight. */
   function closeCardLightbox() {
+    land()
+    const box = document.querySelector<HTMLElement>('.card-lightbox:not(.leaving):has(.card-tilt)')
+    const from = box?.querySelector('.card-tilt img')?.getBoundingClientRect()
+    const src = cardLightbox && cardThumb(cardLightbox)
+    const to = cardLightbox && flies(cardLightbox, 1) ? artOnPage(cardLightbox.id) : null
+    if (box && src && to && from?.width && from.bottom > 0) {
+      box.dataset.flown = ''
+      fly(src, from, to, 340)
+    }
     setCardLightbox(null)
   }
 
@@ -4326,7 +4447,7 @@ export default function App() {
         </button>
         <nav className="side-nav no-drag" aria-label="Navigation">
           {SIDEBAR.map(([id, key, icon]) => key === undefined ? <div key={id} className="side-heading">{t(lang, id)}</div> : (
-            <button key={id} type="button" className={`side-item ${tab === id ? 'active' : ''}`} aria-current={tab === id ? 'page' : undefined} onClick={() => switchTab(id)}>
+            <button key={id} type="button" className={`side-item ${tab === id ? 'active' : ''}`} aria-current={tab === id ? 'page' : undefined} onClick={() => clickTab(id)}>
               <Icon name={icon} />
               <span className="side-label">{t(lang, key)}</span>
               {id === 'collection' && newWishHits.length > 0 && (
@@ -4343,7 +4464,7 @@ export default function App() {
                 className="side-value"
                 title={`${t(lang, 'stats.valueTitle')} · ${t(lang, 'value.open')}`}
                 onClick={openValue}
-              >~{fmtEur(lang, collectionValue.sum)}</button>
+              >~<RollingSum value={collectionValue.sum} format={(n) => fmtEur(lang, n) ?? ''} /></button>
             )}
             <div>{t(lang, 'stats.line1', { unique: totals.unique, copies: totals.copies })}</div>
             <div>{t(lang, 'stats.line2', { catalog: totals.catalog })}</div>
@@ -4428,7 +4549,7 @@ export default function App() {
         </header>
 
       {/* key: a new tab starts at the top and fades in (.main animation). */}
-      <main key={tab} className={`main${tab === 'stores' ? ' main-stores' : ''}${tab === 'collection' && binderView != null ? ' main-binder' : ''}`}>
+      <main key={tab} onScroll={(e) => { if (tab === 'collection' && !inSets && e.target === e.currentTarget) setsAt.current = e.currentTarget.scrollTop }} className={`main${tab === 'stores' ? ' main-stores' : ''}${tab === 'collection' && binderView != null ? ' main-binder' : ''}`}>
         {tab === 'home' && catalog && (
           <HomeView
             lang={lang}
@@ -4841,7 +4962,7 @@ export default function App() {
 
             <div className="grid">
               {binderCards.map((c) => {
-                const o = collection[c.id] || { qty: 0, foil: 0 }
+                const o = collection[c.id] || NONE
                 return (
                   <CardTile
                     key={c.id}
@@ -4852,9 +4973,9 @@ export default function App() {
                     variant="binder"
                     errata={!!errataFor(c)}
                     inDecks={decksByCard.get(c.id)}
-                    onOpenDeck={openDeck}
-                    onOpen={openCardLightbox}
-                    onBump={bump}
+                    onOpenDeck={openTileDeck}
+                    onOpen={openTile}
+                    onBump={bumpTile}
                   />
                 )
               })}
@@ -4926,7 +5047,7 @@ export default function App() {
             </div>
 
             {catalogCards.length === 0 && <div className="empty">{t(lang, ownedOnly && !totals.unique ? 'collection.emptyNone' : 'collection.emptyFilter')}</div>}
-            <div className="grid">{catalogGrid}</div>
+            <div className="grid">{catalogAll ? catalogGrid : catalogGrid.slice(0, 36)}</div>
           </>
         )}
 
@@ -5109,7 +5230,7 @@ export default function App() {
                             <span className="sale-qty">
                               <span className="qty">
                                 <button type="button" aria-label={t(lang, 'sold.less')} disabled={qty <= 1} onClick={() => bumpSale(id, -1)}>−</button>
-                                <b>{qty}</b>
+                                <Count n={qty} />
                                 <button type="button" aria-label={t(lang, 'sold.more')} disabled={qty >= have} onClick={() => bumpSale(id, 1)}>+</button>
                               </span>
                               <small className="muted">{t(lang, 'sales.of', { n: have })}</small>
@@ -5308,8 +5429,8 @@ export default function App() {
                 {deckUndoOn && (
                   <button type="button" className="btn" onClick={restoreDecks}><Icon name="undo" />{t(lang, 'decks.restore')}</button>
                 )}
-                <button type="button" className="btn deck-trash" disabled={decks.length === 0} onClick={() => setDeckConfirm({ kind: 'all' })}>
-                  <Icon name="trash" />{t(lang, 'decks.deleteAll')}
+                <button type="button" className="btn icon ghost wipe" disabled={decks.length === 0} title={t(lang, 'decks.deleteAll')} aria-label={t(lang, 'decks.deleteAll')} onClick={() => setDeckConfirm({ kind: 'all' })}>
+                  <Icon name="trash" />
                 </button>
                 <button className="btn primary" onClick={newDeck}><Icon name="plus" />{t(lang, 'decks.new')}</button>
                 {poolToggle()}
@@ -5570,13 +5691,13 @@ export default function App() {
             <section className="panel deck-list-panel" data-remove-src="borrow">
               <div className="toolbar">
                 <h2 style={{ margin: 0 }}>{t(lang, 'borrowed.title')}</h2>
-                <span className="deck-list-count">{t(lang, 'borrowed.count', { n: borrowed.length })}</span>
+                <span className="deck-list-count">{t(lang, borrowed.length === 1 ? 'borrowed.countOne' : 'borrowed.count', { n: borrowed.length })}</span>
                 <span style={{ flex: 1 }} />
                 {borrowUndoOn && (
                   <button type="button" className="btn" onClick={restoreBorrowed}><Icon name="undo" />{t(lang, 'decks.restore')}</button>
                 )}
-                <button type="button" className="btn deck-trash" disabled={borrowed.length === 0} onClick={() => setDeckConfirm({ kind: 'borrowAll' })}>
-                  <Icon name="trash" />{t(lang, 'borrowed.deleteAll')}
+                <button type="button" className="btn icon ghost wipe" disabled={borrowed.length === 0} title={t(lang, 'borrowed.deleteAll')} aria-label={t(lang, 'borrowed.deleteAll')} onClick={() => setDeckConfirm({ kind: 'borrowAll' })}>
+                  <Icon name="trash" />
                 </button>
                 <button
                   className="btn"
@@ -5635,7 +5756,6 @@ export default function App() {
                           <span className="deck-acc-count">· {t(lang, 'borrowed.cardCount', { n: groupCardCount(g) })}</span>
                           {!expanded && g.direction === 'from' && <span className="pill">{t(lang, 'borrowed.dirFrom')}</span>}
                         </div>
-                        {expanded && <span className="pill ok">{t(lang, 'borrowed.active')}</span>}
                         {!expanded && (
                           <button
                             type="button"
@@ -5654,7 +5774,7 @@ export default function App() {
                       {expanded && (
                         <div className="deck-acc-body">
                           <div className="deck-acc-summary-row">
-                            <div className="grow borrow-direction" role="tablist">
+                            <div className="grow"><div className="stores-view-switch borrow-direction" role="tablist">
                               {([undefined, 'from'] as const).map((d) => (
                                 <button
                                   key={d ?? 'lent'}
@@ -5668,7 +5788,7 @@ export default function App() {
                                   {t(lang, d ? 'borrowed.dirFrom' : 'borrowed.dirLent')}
                                 </button>
                               ))}
-                            </div>
+                            </div></div>
                             <button
                               type="button"
                               className="btn"
@@ -5767,7 +5887,7 @@ export default function App() {
                                   </div>
                                   <div className="qty" onClick={(e) => e.stopPropagation()}>
                                     <button type="button" onClick={() => bumpBorrowedCard(bc.id, -1)}>−</button>
-                                    <b>{bc.qty}</b>
+                                    <Count n={bc.qty} />
                                     <button
                                       type="button"
                                       disabled={room <= 0}
@@ -6764,6 +6884,7 @@ export default function App() {
                           onMouseMove={(e) => c?.image && showCardPreview(e, c.image)}
                           onMouseLeave={hideCardPreview}
                           title={affordable ? `${name} · ${t(lang, 'hand.affordable')}` : name}
+                          style={mulliganOpen && idx != null ? { animationDelay: `${idx * 70}ms` } : undefined}
                         >
                           <div className="art"><ArtImg src={cardThumb(c)} /></div>
                           <div className="meta">
@@ -6926,7 +7047,7 @@ export default function App() {
               onClick={(e) => {
                 e.stopPropagation()
                 const to = lbNav[dir]
-                if (to) openCardLightbox(to)
+                if (to) openCardLightbox(to, dir)
               }}
             ><Icon name={dir === 'prev' ? 'chevron-left' : 'chevron-right'} size={22} /></button>
           ))}
@@ -6939,7 +7060,7 @@ export default function App() {
               title={t(lang, 'card.enlargeClose')}
               aria-label={t(lang, 'card.enlargeClose')}
             ><Icon name="x" size={18} /></button>
-            <div key={cardLightbox.id} className="card-lightbox-left">
+            <div key={cardLightbox.id} className={`card-lightbox-left${lbFrom ? ` from-${lbFrom}` : ''}`}>
             <CardTilt key={cardLightbox.id} foil={isFoilOnly(cardLightbox)}>
             <div
               className={`card-lightbox-art${artReady ? '' : ' loading'}${lbThumb ? ' has-thumb' : ''}`}

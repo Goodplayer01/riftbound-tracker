@@ -202,16 +202,16 @@ export function BackupView({ lang, skip }: { lang: Lang; skip: (id: string) => b
         <>
           <div className="backup-actions">
             <div className="panel backup-action">
-              <Icon name="download" size={22} />
+              <Icon name="upload" size={22} />
               <h3>{t(lang, 'backup.exportTitle')}</h3>
               <p className="help">{t(lang, 'backup.exportHelp')}</p>
-              <button type="button" className="btn primary" disabled={busy} onClick={exportAs}><Icon name="file-down" />{t(lang, 'backup.export')}</button>
+              <button type="button" className="btn primary" disabled={busy} onClick={exportAs}><Icon name="file-up" />{t(lang, 'backup.export')}</button>
             </div>
             <div className="panel backup-action replace">
-              <Icon name="upload" size={22} />
+              <Icon name="download" size={22} />
               <h3>{t(lang, 'backup.importTitle')}</h3>
               <p className="help">{t(lang, 'backup.importHelp')}</p>
-              <button type="button" className="btn danger" disabled={busy} onClick={importFile}><Icon name="file-up" />{t(lang, 'backup.import')}</button>
+              <button type="button" className="btn danger" disabled={busy} onClick={importFile}><Icon name="file-down" />{t(lang, 'backup.import')}</button>
             </div>
             <div className="panel backup-action">
               <Icon name="database" size={22} />
@@ -322,7 +322,7 @@ export function BackupView({ lang, skip }: { lang: Lang; skip: (id: string) => b
                 disabled={busy || picked.size === 0}
                 title={picked.size === 0 ? t(lang, 'backup.pickFirst') : undefined}
                 onClick={applyRestore}
-              ><Icon name="file-up" />{t(lang, 'backup.confirmReplace', { n: picked.size })}</button>
+              ><Icon name="file-down" />{t(lang, 'backup.confirmReplace', { n: picked.size })}</button>
             </div>
           </div>
         </div>

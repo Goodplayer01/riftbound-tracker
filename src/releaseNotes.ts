@@ -6,6 +6,26 @@ export const RELEASES_URL = 'https://github.com/Goodplayer01/riftbound-tracker/r
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '2.4.6',
+    date: '2026-12-31',
+    de: [
+      'Eine Karte fliegt beim Öffnen aus ihrer Kachel ins große Bild und beim Schließen zurück. Beim Blättern läuft die Seite dahinter mit, Fenster blenden sanft aus und Zahlen rollen beim Zählen',
+      'Der Katalog öffnet schneller, und + und − reagieren dort sofort',
+      'Zurück mit der Maus: Die Zurück-Taste schließt das Fenster, verlässt den Binder und geht dann zum vorigen Bereich. Ein Klick auf den offenen Bereich links führt an seinen Anfang, und die Set-Liste merkt sich die Stelle, an der du warst',
+      'Strg+F springt ins Suchfeld der Ansicht',
+      'Mehr Übersicht: ruhigere Suchlisten, eine dunkle Karte bei Local Events, Balken der Sets auf einer Höhe, und „Alle löschen“ ist nur noch ein kleines Symbol',
+      'Bei 150 % Skalierung wird in Decks und Ausgeliehen nichts mehr abgeschnitten',
+    ],
+    en: [
+      'A card flies out of its tile into the big picture when you open it, and back when you close it. The page behind follows while you browse, windows fade out and numbers roll as you count',
+      'The catalogue opens faster, and + and − react at once there',
+      'Back with the mouse: the back button closes the window, leaves the binder and then goes to the tab before. A click on the open tab on the left leads to its start, and the list of sets remembers where you were',
+      'Ctrl+F jumps into the search field of the view',
+      'Easier to read: calmer search lists, a dark map in Local Events, the bars of the sets at one height, and "Delete all" is only a small icon now',
+      'At 150 % scaling nothing is cut off in Decks and Borrowed any more',
+    ],
+  },
+  {
     version: '2.4.5',
     date: '2026-12-30',
     de: ['Turnier-Deckliste: Der Hinweis auf die App unten auf der Seite ist weg, lange Decklisten haben dafür etwas mehr Platz'],
