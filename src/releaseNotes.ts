@@ -6,6 +6,12 @@ export const RELEASES_URL = 'https://github.com/Goodplayer01/riftbound-tracker/r
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '2.4.4',
+    date: '2026-12-30',
+    de: ['Die Pfeile bei Export und Import sind jetzt richtig herum: Export zeigt nach oben, Import nach unten'],
+    en: ['The arrows on Export and Import are the right way round now: Export points up, Import points down'],
+  },
+  {
     version: '2.4.3',
     date: '2026-12-27',
     de: ['Event-Fenster: „Exportieren“ macht aus der Spielerliste ein Bild für Discord, WhatsApp & Co. oder Text für eine Tabelle, so sortiert und gefiltert, wie du sie gerade siehst'],
