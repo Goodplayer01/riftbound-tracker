@@ -14,7 +14,7 @@ const HEAD = `<head>
 <title>`
 const START = ['de', 'en'].map((lang) => `<!doctype html>\n<html lang="${lang}">\n${HEAD}`)
 /** The sheet's own tags. Typed text arrives escaped, so any other "<" (link, image, frame, form, script) is not ours. */
-const TAG = /<\/?(?:html|head|title|style|body|header|main|section|footer|div|span|h[1-3]|ul|li|dl|dt|dd|b|i|small)(?=[\s>])/g
+const TAG = /<\/?(?:html|head|title|style|body|header|main|section|div|span|h[1-3]|ul|li|dl|dt|dd|b|i|small)(?=[\s>])/g
 
 /** The request with a clean file name, or null when it is not a sheet the app built. */
 function cleanRequest(req) {

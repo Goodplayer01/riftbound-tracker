@@ -120,7 +120,7 @@ function measure(html) {
   const count = (s, x) => s.split(x).length - 1
   const columns = html.split('<main>')[1].split('</main>')[0].split('\n</div>\n<div>\n')
     .map((c) => count(c, '<h2>') * h('h2') + count(c.split('<section class="judges">')[0], '<h3>') * h('h3') + count(c, '<li>') * row + (count(c, '<section') - 1) * gap + count(c, 'class="judges"') * h('.judges'))
-  return { row, columns, main: h('main'), header: h('header'), inHeader: h('h1') + 2 * h('dl div'), page: top + h('header') + h('main') + h('footer') + bottom, body: h('body') }
+  return { row, columns, main: h('main'), header: h('header'), inHeader: h('h1') + 2 * h('dl div'), page: top + h('header') + h('main') + bottom, body: h('body') }
 }
 const many = (section, n, name) => Array.from({ length: n }, (_, i) => card(`${section}${i}`, `${name} ${i}`, [['Unit', 'Spell', 'Gear'][i % 3]]))
 const long = 'Prophet of the Very Great and Never Ending Kraken Number'
