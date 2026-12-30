@@ -115,7 +115,7 @@ export function sheetIssues(deck: Deck, byId: Map<string, Card>, legends: string
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
 
 // Heights in mm. Every part has a fixed one and the rows share what is left, so the page never breaks.
-const COLUMN = 227
+const COLUMN = 233
 const HEAD = 8
 const SUB = 6
 const GAP = 4
@@ -149,7 +149,6 @@ li small { margin-left: auto; font-size: 7.5pt; color: #444 }
 .judges h3 { grid-column: 1 / -1; border: 0 }
 .judges span { height: 10mm; padding-bottom: 1mm; border-bottom: .2mm solid #000; display: flex; align-items: flex-end }
 .judges span:last-child { grid-column: 1 / -1 }
-footer { height: 6mm; display: flex; align-items: flex-end; font-size: 7.5pt; color: #444 }
 `
 
 const TYPE_LABEL = { Unit: 'Units', Spell: 'Spells', Gear: 'Gear' }
@@ -228,7 +227,6 @@ ${right.map((p) => `<section><h2>${esc(p.title)}<b>${sum(p.lines)}</b></h2>${p.l
 <section class="judges"><h3>${t(lang, 'sheet.p.judges')}</h3><span>${t(lang, 'sheet.p.round')}</span><span>${t(lang, 'sheet.p.judge')}</span><span>${t(lang, 'sheet.p.note')}</span></section>
 </div>
 </main>
-<footer>${t(lang, 'sheet.p.foot')}</footer>
 </body>
 </html>
 `

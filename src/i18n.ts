@@ -813,7 +813,6 @@ const de: Record<string, string> = {
   'sheet.p.round': 'Runde',
   'sheet.p.judge': 'Judge',
   'sheet.p.note': 'Notiz',
-  'sheet.p.foot': 'Erstellt mit Deakrix Riftbound Tracker. Kein offizielles Formular von Riot Games.',
 
   'decks.exportClose': 'Schließen',
   'decks.new': 'Neues Deck',
@@ -1993,7 +1992,6 @@ const en: Record<string, string> = {
   'sheet.p.round': 'Round',
   'sheet.p.judge': 'Judge',
   'sheet.p.note': 'Note',
-  'sheet.p.foot': 'Made with Deakrix Riftbound Tracker. Not an official Riot Games form.',
 
   'decks.exportClose': 'Close',
   'decks.new': 'New deck',

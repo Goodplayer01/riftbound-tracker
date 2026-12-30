@@ -6,6 +6,12 @@ export const RELEASES_URL = 'https://github.com/Goodplayer01/riftbound-tracker/r
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '2.4.5',
+    date: '2026-12-30',
+    de: ['Turnier-Deckliste: Der Hinweis auf die App unten auf der Seite ist weg, lange Decklisten haben dafür etwas mehr Platz'],
+    en: ['Tournament deck list: the note about the app at the bottom of the page is gone, which leaves long deck lists a little more room'],
+  },
+  {
     version: '2.4.4',
     date: '2026-12-30',
     de: ['Die Pfeile bei Export und Import sind jetzt richtig herum: Export zeigt nach oben, Import nach unten'],
