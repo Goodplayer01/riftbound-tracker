@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Notes for Claude Code working in this repo. The README is the user-facing feature list; this file is how the code and the release process fit together.
+Notes for Claude Code working in this repo. The README is a short introduction for players; this file is how the code and the release process fit together.
 
 ## Project
 
@@ -9,6 +9,7 @@ Notes for Claude Code working in this repo. The README is the user-facing featur
 - Riftbound only. Don't add other card games or make things generic for other TCGs.
 - No bloat (Stefan, Dec 2026): make the features there are better and more beautiful, add a new one only when Stefan asks for it. The trade calculator, booster features, display prices and the Dopamin tab were removed for that reason; trades booked before stay in the sold log as ordinary entries.
 - Stefan writes German. Answer him in German. Code, comments, commit messages and the README stay in English. The app UI is German and English (`src/i18n.ts`, German is the default). German texts keep Riftbound game terms in English, the way German players say them: Battlefield, Unit, Spell, Gear, Legend, Champion, Rune, Might, Energy, Trash, Showdown, keywords, and so on.
+- README and the GitHub description stay short and sound like Stefan wrote them (Stefan, Dec 2026: the long feature list read like AI). One line per area, no list of every button; details belong in the release notes. Only touch them when a whole area comes or goes.
 
 ## Stack
 
