@@ -1,7 +1,7 @@
 {
   "name": "riftbound-tracker",
   "private": true,
-  "version": "2.4.7",
+  "version": "2.4.8",
   "description": "Deakrix: Riftbound collection and deck tracker for Windows",
   "author": "Goodplayer01",
   "main": "electron/main.cjs",
