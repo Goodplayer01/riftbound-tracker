@@ -29,7 +29,7 @@ export function DeckSheetDialog({ lang, deck, decks, byId, rules, defaults, onDe
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && document.querySelectorAll('.card-lightbox:not(.ev-view)').length <= 1) onClose()
+      if (e.key === 'Escape' && document.querySelectorAll('.card-lightbox:not(.ev-view, .leaving)').length <= 1) onClose()
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)

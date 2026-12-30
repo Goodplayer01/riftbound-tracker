@@ -78,7 +78,7 @@ export function EventView({ lang, event, me, against, total, legends, records, p
   // Listens once and so before every window that opens on top later: the one key press never closes both.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && document.querySelectorAll('.card-lightbox').length <= 1) close.current()
+      if (e.key === 'Escape' && document.querySelectorAll('.card-lightbox:not(.leaving)').length <= 1) close.current()
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)

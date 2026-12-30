@@ -193,7 +193,7 @@ export function MatchupView({
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape' || document.querySelectorAll('.card-lightbox').length > 1) return
+      if (e.key !== 'Escape' || document.querySelectorAll('.card-lightbox:not(.leaving)').length > 1) return
       onClose()
     }
     window.addEventListener('keydown', onKey)

@@ -44,7 +44,7 @@ export function DeckHistoryView({ lang, deck, versions, byId, games, onRestore, 
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && document.querySelectorAll('.card-lightbox').length <= 1) onClose()
+      if (e.key === 'Escape' && document.querySelectorAll('.card-lightbox:not(.leaving)').length <= 1) onClose()
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)

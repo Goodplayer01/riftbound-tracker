@@ -114,7 +114,14 @@ a { color: var(--accent2); }
   background: #222;
   box-shadow: 0 0 0 1px rgb(255 255 255 / .18), 0 4px 12px rgba(0,0,0,.35);
 }
-.side-nav { display: flex; flex-direction: column; gap: 2px; flex: 1 1 auto; min-height: 0; overflow: auto; }
+.side-nav { display: flex; flex-direction: column; gap: 2px; flex: 1 1 auto; min-height: 0; overflow: auto; position: relative; isolation: isolate; anchor-scope: --side-open; }
+/* One highlight for the list: it is anchored to the open tab and slides there. Same trick in .hand-seg. */
+.side-nav:has(> .side-item.active)::before {
+  content: ""; position: absolute; z-index: -1; position-anchor: --side-open;
+  inset: anchor(top) anchor(right) anchor(bottom) anchor(left);
+  border-radius: 8px; background: rgb(255 255 255 / .1); box-shadow: inset 0 1px 0 rgb(255 255 255 / .06);
+  transition: inset .38s var(--spring);
+}
 .side-item {
   display: flex; align-items: center; gap: 10px;
   width: 100%; min-height: 32px; padding: 0 10px;
@@ -122,11 +129,12 @@ a { color: var(--accent2); }
   color: var(--text); font-size: 13.5px; font-weight: 500; text-align: left;
   transition: background-color .15s var(--ease);
 }
+.side-item:active .ico { transform: scale(.88); }
 /* Grey icons, amber only on the open tab: one accent shows where you are. */
-.side-item .ico { width: 18px; height: 18px; color: var(--muted); transition: color .15s var(--ease); }
+.side-item .ico { width: 18px; height: 18px; color: var(--muted); transition: color .15s var(--ease), transform .3s var(--spring); }
 .side-item:hover { background: rgb(255 255 255 / .06); }
 .side-item:hover .ico { color: var(--text); }
-.side-item.active { background: rgb(255 255 255 / .1); font-weight: 600; box-shadow: inset 0 1px 0 rgb(255 255 255 / .06); }
+.side-item.active { anchor-name: --side-open; background: transparent; font-weight: 600; }
 .side-item.active .ico { color: var(--primary); }
 .side-heading { padding: 14px 10px 4px; font-size: 11px; font-weight: 600; color: var(--muted); }
 .side-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
@@ -180,7 +188,9 @@ button.side-value:hover { color: var(--primary); }
 
 .main { padding: 4px 32px 32px; width: 100%; margin: 0 auto; min-height: 0; overflow: auto; animation: view-in .32s var(--spring); }
 @keyframes view-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
-@media (prefers-reduced-motion: reduce) { .main { animation: none; } }
+/* A binder and the views under a switch come in the same way. */
+.binder-view, .stores-view-switch[role="tablist"] ~ * { animation: view-in .32s var(--spring); }
+@media (prefers-reduced-motion: reduce) { .main, .binder-view, .stores-view-switch[role="tablist"] ~ * { animation: none; } }
 .main.main-binder {
   display: flex;
   flex-direction: column;
@@ -255,7 +265,8 @@ button.side-value:hover { color: var(--primary); }
 
 /* Backup tab */
 .backup-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin: 16px 0; }
-.backup-action { display: grid; align-content: start; justify-items: start; gap: 6px; }
+.backup-action { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+.backup-action > .btn { margin-top: auto; }
 .backup-action > .ico { color: var(--accent2); }
 .backup-action.replace > .ico { color: var(--danger); }
 .backup-action h3 { margin: 0; font-size: 16px; }
@@ -320,11 +331,13 @@ button.side-value:hover { color: var(--primary); }
 .art {
   aspect-ratio: 744 / 1039; background: var(--bg-deep) center/cover no-repeat; position: relative;
 }
+/* Bottom left: the top corners hold the card's cost and Might, down here is only the small print. */
 .badge {
-  position: absolute; top: 8px; left: 8px; background: rgb(28 28 30 / .7); backdrop-filter: var(--blur);
-  padding: 2px 9px; border-radius: 999px; font-size: 12px; font-weight: 600; color: var(--positive); z-index: 2;
+  position: absolute; bottom: 8px; left: 8px; background: rgb(28 28 30 / .78); backdrop-filter: var(--blur);
+  padding: 3px 10px; border-radius: 999px; font-size: 13px; font-weight: 600; color: var(--positive); z-index: 2;
   font-variant-numeric: tabular-nums; box-shadow: inset 0 0 0 1px rgb(255 255 255 / .1);
 }
+.badge b { display: inline-block; font-weight: inherit; }
 .meta { padding: 10px 12px 12px; display: grid; gap: 6px; align-content: start; }
 .name { font-weight: 600; font-size: 14px; line-height: 1.25; letter-spacing: -.01em; }
 .sub { color: var(--muted); font-size: 12px; }
@@ -335,10 +348,12 @@ button.side-value:hover { color: var(--primary); }
   width: 26px; height: 26px; border-radius: 999px; border: 0; background: transparent;
   display: inline-flex; align-items: center; justify-content: center; padding: 0; line-height: 1;
   font-size: 15px; color: var(--text);
+  transition: background-color .15s var(--ease), color .15s var(--ease), transform .25s var(--spring);
 }
+.qty button:active:not(:disabled) { transform: scale(.82); }
 .qty button:hover:not(:disabled) { background: rgb(255 255 255 / .1); color: var(--accent2); }
 .qty button:disabled { opacity: .35; cursor: default; }
-.qty b { min-width: 24px; text-align: center; font-variant-numeric: tabular-nums; color: var(--muted); font-weight: 600; }
+.qty b { display: inline-block; min-width: 24px; text-align: center; font-variant-numeric: tabular-nums; color: var(--muted); font-weight: 600; }
 .qty b.have { color: var(--positive); }
 /* Card tile counters: labelled Normal / Foil steppers side by side. */
 .qty-group { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 2px; }
@@ -378,7 +393,7 @@ textarea.field { min-height: 160px; resize: vertical; font-family: ui-monospace,
 .name-link:hover:not(:disabled) { color: var(--accent); text-decoration: underline; }
 .name-link:disabled { cursor: default; opacity: 0.95; }
 .rarity-block {
-  margin-top: 8px; display: grid; gap: 4px;
+  margin-top: 8px; display: grid; gap: 4px; align-content: start;
 }
 .rarity-heading {
   font-size: 11px; letter-spacing: .1em; text-transform: uppercase;
@@ -536,7 +551,9 @@ textarea.field { min-height: 160px; resize: vertical; font-family: ui-monospace,
 .binder-tile-head {
   display: flex; align-items: flex-start; justify-content: space-between; gap: 10px;
 }
-.binder-tile-meta { min-width: 0; flex: 1; display: grid; gap: 4px; }
+.binder-tile-meta { min-width: 0; flex: 1; display: grid; gap: 4px; align-content: start; }
+/* Head, bars and rarities line up across a row, however many lines a name takes. */
+@supports (grid-template-rows: subgrid) { .binder-tile { grid-row: span 3; grid-template-rows: subgrid; } }
 .binder-set-art {
   flex: 0 0 auto;
   width: auto; height: auto;
@@ -952,7 +969,7 @@ textarea.field { min-height: 160px; resize: vertical; font-family: ui-monospace,
 }
 .ban-badge.no-details-badge { cursor: pointer; gap: 4px; color: var(--warn); background: rgb(var(--warn-rgb) / .12); border-color: rgb(var(--warn-rgb) / .45); }
 .ban-badge.no-details-badge:hover { background: rgb(var(--warn-rgb) / .2); }
-.sale-split .picker-card > .grow { flex-basis: 170px; }
+.sale-split .picker-card > .grow { flex-basis: 160px; }
 .sale-paste { margin-top: 10px; }
 .sale-paste .quick-import { margin: 8px 0 0; }
 /* The panel of the cards for sale scrolls as one, so no part gets squeezed in window mode. */
@@ -961,7 +978,12 @@ textarea.field { min-height: 160px; resize: vertical; font-family: ui-monospace,
 /* The search lists on the right are a flex column: as a grid, Chromium sized every row to its min-height (102 px)
    while a narrow row's text needed more, so it ran into the next row. */
 .split.deck-split > .panel.col-fill > .list { display: flex; flex-direction: column; }
-.picker-card { flex-shrink: 0; flex-wrap: wrap; justify-content: flex-end; }
+.picker-card { flex-shrink: 0; flex-wrap: wrap; }
+/* Numbers on top, the buttons under them (beside the taller steppers in the sales search). */
+.picker-end { margin-left: auto; display: grid; gap: 8px; justify-items: end; align-content: center; }
+.picker-end.coll { display: flex; align-items: center; gap: 12px; }
+.picker-stats { display: flex; gap: 14px; }
+.picker-actions { display: grid; gap: 6px; }
 /* Narrow panel (window mode): the controls wrap under the card instead of squeezing its name and prices. */
 .picker-card > .grow { flex: 1 1 220px; }
 /* "Mark as sold?" dialog: one line per card with the copies that leave the collection. */
@@ -1188,6 +1210,8 @@ body[data-removing] .deck-split > section:not([data-remove-src]) {
   background: rgb(var(--danger-rgb) / .08);
 }
 .btn.icon.deck-trash { font-size: 16px; }
+/* "Delete all": grey until the pointer is on it. */
+.btn.ghost.wipe:hover:not(:disabled) { color: var(--danger); background: rgb(var(--danger-rgb) / .14); }
 .btn.deck-trash:hover {
   border-color: var(--danger);
   background: rgb(var(--danger-rgb) / .16);
@@ -1260,16 +1284,25 @@ body[data-removing] .deck-split > section:not([data-remove-src]) {
 .hand-toolbar-label { font-size: 12.5px; color: var(--muted); }
 .hand-left { margin-left: auto; }
 /* Segmented control: one of a few views or values (.stores-view-switch: the views of a tab, bigger). */
-.hand-seg, .stores-view-switch { display: inline-flex; padding: 3px; gap: 2px; border-radius: 11px; background: var(--fill); }
+.hand-seg, .stores-view-switch { display: inline-flex; padding: 3px; gap: 2px; border-radius: 11px; background: var(--fill); position: relative; isolation: isolate; anchor-scope: --seg-on; }
+/* The thumb: one element anchored to the active button, so it slides over instead of jumping. */
+.hand-seg:has(button.active)::before, .stores-view-switch:has(.chip.active)::before {
+  content: ""; position: absolute; z-index: -1; position-anchor: --seg-on;
+  inset: anchor(top) anchor(right) anchor(bottom) anchor(left);
+  border-radius: 8px; background: #636368;
+  box-shadow: 0 1px 3px rgb(0 0 0 / .3), 0 3px 8px rgb(0 0 0 / .15), inset 0 1px 0 rgb(255 255 255 / .1);
+  transition: inset .38s var(--spring);
+}
+@media (prefers-reduced-motion: reduce) { .side-nav::before, .hand-seg::before, .stores-view-switch::before { transition: none !important; } }
 .hand-seg button, .stores-view-switch .chip {
   border: 0; background: transparent; color: var(--muted); font: inherit; font-size: 12.5px; font-weight: 600;
   padding: 5px 12px; border-radius: 8px; cursor: pointer;
-  transition: background-color .25s var(--spring), color .15s var(--ease), box-shadow .25s var(--spring);
+  transition: color .15s var(--ease);
 }
 .stores-view-switch .chip { min-height: 32px; padding: 0 16px; font-size: 13.5px; }
 .hand-seg button:hover, .stores-view-switch .chip:hover { background: transparent; color: var(--text); }
 .hand-seg button.active, .stores-view-switch .chip.active {
-  background: #636368; color: #fff; box-shadow: 0 1px 3px rgb(0 0 0 / .3), 0 3px 8px rgb(0 0 0 / .15), inset 0 1px 0 rgb(255 255 255 / .1);
+  anchor-name: --seg-on; background: transparent; color: #fff;
 }
 .stores-view-switch .chip.active .ico { color: var(--accent2); }
 /* The current step and its buttons. */
@@ -1317,6 +1350,10 @@ body[data-removing] .deck-split > section:not([data-remove-src]) {
   text-align: left;
   transition: border-color .15s, box-shadow .15s, transform .12s;
 }
+/* Dealt from the deck on the right; in the opening hand one after the other. */
+.hand-zone-hand .hand-card { animation: hand-deal .5s var(--spring) backwards; }
+@keyframes hand-deal { from { opacity: 0; transform: translateX(120px) translateY(-14px) rotate(7deg); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .hand-zone-hand .hand-card { animation: none; } }
 .hand-card:hover {
   border-color: rgb(var(--primary-rgb) / .55);
   transform: translateY(-1px);
@@ -1413,7 +1450,7 @@ body[data-removing] .deck-split > section:not([data-remove-src]) {
   color: #c9a0ff;
 }
 /* Borrowed entry: lent to / borrowed from switch. */
-.borrow-direction { display: flex; gap: 6px; flex-wrap: wrap; }
+.stores-view-switch.borrow-direction { margin: 0; }
 .name-with-ban {
   display: flex;
   flex-wrap: wrap;
@@ -1556,16 +1593,17 @@ body[data-removing] .deck-split > section:not([data-remove-src]) {
 }
 .stores-map-empty {
   position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 24px;
+  inset: auto 16px 32px;
+  width: fit-content;
+  margin: 0 auto;
+  padding: 8px 16px;
+  border-radius: 999px;
+  background: rgb(var(--bg-rgb) / .92);
+  box-shadow: var(--shadow), var(--edge);
   text-align: center;
-  color: var(--muted);
+  color: var(--text);
   font-size: 13px;
   pointer-events: none;
-  background: linear-gradient(180deg, rgb(var(--bg-rgb) / .15), rgb(var(--bg-rgb) / .45));
   z-index: 400;
 }
 .stores-radius-row {
@@ -1663,6 +1701,9 @@ body[data-removing] .deck-split > section:not([data-remove-src]) {
   font-size: 10px;
 }
 .leaflet-control-attribution a { color: var(--muted); }
+/* The free map only comes in white: turned dark here, the pins and labels on top keep their colours. */
+.stores-map .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) saturate(.55) brightness(.92) contrast(.88); }
+.leaflet-bar { border: 0 !important; border-radius: 10px; overflow: hidden; box-shadow: var(--shadow); }
 .leaflet-bar a {
   background: var(--material);
   backdrop-filter: var(--blur);
@@ -1698,6 +1739,9 @@ body[data-removing] .deck-split > section:not([data-remove-src]) {
   padding: 0;
   cursor: pointer;
 }
+/* On tiles only under the pointer or with the keyboard: a click on the picture does the same. */
+.card .art-zoom-btn { opacity: 0; transform: scale(.8); transition: opacity .15s var(--ease), transform .3s var(--spring); }
+.card:hover .art-zoom-btn, .card .art:focus-visible .art-zoom-btn, .card .art-zoom-btn:focus-visible { opacity: 1; transform: none; }
 .art-zoom-btn:hover {
   background: rgb(28 28 30 / .85);
   color: var(--accent2);
@@ -1722,13 +1766,24 @@ body[data-removing] .deck-split > section:not([data-remove-src]) {
   animation: sheet-fade .18s var(--ease);
 }
 .card-lightbox > * { animation: sheet-pop .38s var(--spring); }
+/* The picture flies in from its tile (motion.tsx): the panel only fades, so the landing place holds still. */
+.card-lightbox:has(> .card-lightbox-inner > .from-tile) > * { animation-name: sheet-fade; }
+.card-lightbox-left.from-next { animation: art-next .34s var(--spring); }
+.card-lightbox-left.from-prev { animation: art-prev .34s var(--spring); }
+@keyframes art-next { from { opacity: 0; transform: translateX(36px); } to { opacity: 1; transform: none; } }
+@keyframes art-prev { from { opacity: 0; transform: translateX(-36px); } to { opacity: 1; transform: none; } }
+.art-flight { position: fixed; z-index: 12600; object-fit: cover; border-radius: 12px; transform-origin: 0 0; pointer-events: none; box-shadow: 0 18px 50px rgb(0 0 0 / .5); }
+/* A closed window on its way out: no entrance again, and its picture is already flying. */
+.card-lightbox.leaving, .card-lightbox.leaving * { animation: none !important; }
+.card-lightbox.leaving { pointer-events: none; }
+.card-lightbox[data-flown] .card-tilt { visibility: hidden; }
 /* The card's art, blurred, lights the panel it belongs to (Ambient in App.tsx). */
 .ambient { position: absolute; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; border-radius: inherit; background: center 30% / 0 no-repeat; }
 .ambient::before { content: ""; position: absolute; inset: -40px; background: inherit; background-size: cover; filter: blur(48px) saturate(170%); opacity: .34; }
 .card-lightbox .confirm-box { background: var(--material); backdrop-filter: var(--blur); box-shadow: var(--shadow-lg); border-radius: 20px; padding: 22px; }
 @keyframes sheet-fade { from { opacity: 0; } to { opacity: 1; } }
 @keyframes sheet-pop { from { opacity: 0; transform: scale(.96) translateY(6px); } to { opacity: 1; transform: none; } }
-@media (prefers-reduced-motion: reduce) { .card-lightbox, .card-lightbox > * { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .card-lightbox, .card-lightbox > *, .card-lightbox-left.from-next, .card-lightbox-left.from-prev { animation: none; } }
 .card-lightbox-inner {
   position: relative;
   display: grid;
@@ -2570,13 +2625,15 @@ textarea.field.mu-note { width: 100%; min-height: 64px; font-family: inherit; re
 }
 /* Stores tab, "Dates" view: Riot's official dates by month. */
 /* The Stores tab's main does not scroll (map view), so the dates list scrolls itself. */
-.roadmap-page { flex: 1; min-height: 0; overflow-y: auto; padding-right: 2px; }
+.main > .rules-page.roadmap-page { flex: 1; min-height: 0; max-width: none; overflow-y: auto; margin-right: -32px; padding-right: max(20px, 100% - 1112px); }
 .roadmap-page .help { margin: 0 0 14px; }
 .roadmap-month { display: grid; gap: 2px; padding: 14px 18px; margin-bottom: 14px; }
 .roadmap-month h3 { margin: 0 0 6px; font-size: 15px; }
 .roadmap-row { display: grid; grid-template-columns: 120px 150px minmax(0, 1fr) auto; gap: 14px; align-items: center; padding: 9px 10px; border-radius: 10px; }
-.roadmap-row + .roadmap-row { border-top: 1px solid var(--border); }
-.roadmap-row.roadmap-home { background: var(--primary-soft); border-top-color: transparent; }
+.roadmap-row { position: relative; }
+.roadmap-row + .roadmap-row::before { content: ""; position: absolute; inset: -1px 10px auto; height: 1px; background: var(--border); }
+.roadmap-row.roadmap-home { background: var(--primary-soft); }
+.roadmap-row.roadmap-home::before, .roadmap-row.roadmap-home + .roadmap-row::before { display: none; }
 .roadmap-date { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 13px; }
 .roadmap-kind { justify-self: start; padding: 2px 9px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--fill); color: var(--text); }
 .roadmap-kind.roadmap-release, .roadmap-kind.roadmap-prerift { color: var(--accent2); background: var(--primary-soft); }
@@ -3140,3 +3197,19 @@ button.ds-bar:disabled { cursor: default; }
 .side-search .ico { width: 18px; height: 18px; }
 /* Full HD at 150 % leaves 672 px: closer rows, so the last tabs stay in view below the search field. */
 @media (max-height: 712px) { .side-item { min-height: 30px; } .side-heading { padding-top: 6px; } }
+
+.stores-view-switch .chip, .hand-seg button { white-space: nowrap; }
+.deck-acc-summary-row { flex-wrap: wrap; }
+.deck-acc-summary-row > .grow { flex: 1 0 auto; }
+
+/* Full HD at 150 % is only 1280 px wide: the list gets more of the room and nothing in it is cut off. */
+@media (min-width: 961px) and (max-width: 1400px) {
+  .split.deck-split:not(.pool-hidden, .sale-split) { grid-template-columns: minmax(0, 1.6fr) minmax(0, .9fr); }
+  .deck-card-row { grid-template-columns: auto minmax(6.5rem, 1fr) auto auto auto; column-gap: 10px; }
+  .deck-card-row .grow { min-width: 6.5rem; }
+  .deck-stat { min-width: 126px; }
+  .deck-acc-summary-row { justify-content: flex-end; }
+  .deck-acc-summary-row > .grow { flex-basis: 100%; }
+  .picker-card > .grow { flex-basis: 150px; }
+  .picker-end { display: flex; align-items: center; gap: 14px; }
+}

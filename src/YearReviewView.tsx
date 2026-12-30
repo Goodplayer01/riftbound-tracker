@@ -311,7 +311,7 @@ export function YearReviewView({ lang, review, onOpenCard, onClose }: {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.ctrlKey || e.metaKey || e.altKey || document.querySelectorAll('.card-lightbox').length > 1) return
+      if (e.ctrlKey || e.metaKey || e.altKey || document.querySelectorAll('.card-lightbox:not(.leaving)').length > 1) return
       const step = { ArrowRight: 1, d: 1, ArrowLeft: -1, a: -1 }[e.key.length === 1 ? e.key.toLowerCase() : e.key]
       if (e.key === 'Escape') onClose()
       else if (step) setAt(Math.max(0, Math.min(last, here + step)))
