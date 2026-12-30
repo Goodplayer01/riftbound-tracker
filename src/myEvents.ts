@@ -316,7 +316,7 @@ export function eventIcs(e: MyEvent, url: string, now = Date.now()) {
   return [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
-    'PRODID:-//Deakrix Riftbound Tracker//EN',
+    'PRODID:-//Deakrix//EN',
     'BEGIN:VEVENT',
     `UID:${e.id}@deakrix-riftbound-tracker`,
     `DTSTAMP:${utc(now)}`,

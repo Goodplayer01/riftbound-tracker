@@ -121,7 +121,7 @@ function createWindow() {
     resizable: false,
     maximizable: false,
     fullscreenable: false,
-    title: 'Deakrix Riftbound Tracker',
+    title: 'Deakrix',
     backgroundColor: '#1c1c1e',
     frame: false,
     autoHideMenuBar: true,
@@ -310,7 +310,7 @@ ipcMain.handle('net:rbEvents', async (_e, req) => {
         // The endpoint rejects requests without Apollo client headers.
         'apollographql-client-name': 'Esports Web',
         'apollographql-client-version': app.getVersion(),
-        'User-Agent': 'DeakrixRiftboundTracker/' + app.getVersion() + ' (events and own matches)',
+        'User-Agent': 'Deakrix/' + app.getVersion() + ' (events and own matches)',
       },
       body: JSON.stringify({
         operationName: op.name,
@@ -352,7 +352,7 @@ ipcMain.handle('net:fetchJson', async (_e, url) => {
     const res = await fetch(url, {
       headers: {
         Accept: 'application/json',
-        'User-Agent': 'DeakrixRiftboundTracker/' + app.getVersion() + ' (store locator)',
+        'User-Agent': 'Deakrix/' + app.getVersion() + ' (store locator)',
       },
       signal: AbortSignal.timeout(12000),
     })
@@ -425,7 +425,7 @@ async function cachedCardImage(url) {
       const res = await net.fetch(url, {
         headers: {
           Accept: 'image/*,*/*',
-          'User-Agent': 'DeakrixRiftboundTracker/' + app.getVersion() + ' (card images)',
+          'User-Agent': 'Deakrix/' + app.getVersion() + ' (card images)',
         },
         signal: AbortSignal.timeout(20000),
       })
@@ -518,6 +518,7 @@ function backupDir() {
       backupDirOverride = null
     }
   }
+  // The app's name until 2.4.6. The folder keeps it, so everybody's earlier backups stay in the list.
   return backupDirOverride || path.join(app.getPath('documents'), 'Deakrix Riftbound Tracker', 'Backups')
 }
 

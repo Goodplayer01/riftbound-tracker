@@ -208,7 +208,7 @@ try {
   same(await fetchRiotNews({ op: 'sitemap' }, '1.2.3'), { ok: true, text: 'hi ü' }, 'site map request')
   same(await fetchRiotNews({ op: 'article', path: A }, '1.2.3'), { ok: true, text: 'hi ü' }, 'article request')
   same(sent.map(([url]) => url), ['https://playriftbound.com/en-us/sitemap_loc.xml', `https://playriftbound.com${A}`], 'addresses')
-  assert(sent.every(([, i]) => i.headers['User-Agent'] === 'DeakrixRiftboundTracker/1.2.3 (rules FAQ)' && i.signal instanceof AbortSignal), 'user agent and timeout')
+  assert(sent.every(([, i]) => i.headers['User-Agent'] === 'Deakrix/1.2.3 (rules FAQ)' && i.signal instanceof AbortSignal), 'user agent and timeout')
   sent = []
   for (const req of [undefined, null, 'sitemap', {}, { op: 'get', path: A }, { op: 'article' }, { op: 'article', path: [A] }, ...[
     `https://example.com${A}`, `//example.com${A}`, `@example.com${A}`, '/en-us/news/rules/', '/en-us/news/rules/../../admin/', '/en-us/news/Rules/alpha-faq/', '/de-de/news/rules/alpha-faq/', `${A}?x=1`, `${A}#x`, `${A}\n`, '/en-us/news/a/b/c/', '/en-us/news/%2e/b/',

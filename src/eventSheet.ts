@@ -162,7 +162,7 @@ export async function renderEventSheet(lang: Lang, s: EventSheet): Promise<strin
   })
 
   const foot = height - 26
-  const right = write(`${t(lang, 'ev.asOf', { time: s.asOf })} · Deakrix Riftbound Tracker`, width - PAD, foot, '500 13.5px', MUTED, inner / 2, 'right')
+  const right = write(`${t(lang, 'ev.asOf', { time: s.asOf })} · Deakrix`, width - PAD, foot, '500 13.5px', MUTED, inner / 2, 'right')
   write(t(lang, 'ev.sheetNote'), PAD, foot, '500 13.5px', MUTED, inner - right - 24)
   return canvas.toDataURL('image/png')
 }

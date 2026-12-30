@@ -95,6 +95,6 @@ jobs:
             --target "$GITHUB_SHA" \
             --title "v$VERSION" \
             --notes "${NOTES:-v$VERSION}" \
-            "release/RiftboundTracker-Setup-$VERSION.exe" \
-            "release/RiftboundTracker-Setup-$VERSION.exe.blockmap" \
+            "release/Deakrix-Setup-$VERSION.exe" \
+            "release/Deakrix-Setup-$VERSION.exe.blockmap" \
             release/latest.yml

@@ -6,6 +6,12 @@ export const RELEASES_URL = 'https://github.com/Goodplayer01/riftbound-tracker/r
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '2.4.7',
+    date: '2026-12-31',
+    de: ['Die App heißt jetzt einfach Deakrix. Deine Sammlung, Decks und Backups bleiben, wo sie sind. War die App an die Taskleiste angeheftet, heftest du sie einmal neu an'],
+    en: ['The app is now simply called Deakrix. Your collection, decks and backups stay where they are. If you had the app pinned to the taskbar, pin it once more'],
+  },
+  {
     version: '2.4.6',
     date: '2026-12-31',
     de: [
