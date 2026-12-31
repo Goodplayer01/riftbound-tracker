@@ -247,22 +247,26 @@ export function slideBeside(split: HTMLElement | null, change: () => void) {
   // Also in the middle of the last time, from which it goes on.
   const wide = list.getBoundingClientRect().width
   const before = beside.offsetWidth
-  const rows = [...list.querySelectorAll<HTMLElement>('.deck-sec, [data-row]:not(.expanded)')]
+  const last = [list, beside].flatMap((el) => el.getAnimations().filter((a) => a.id === 'beside'))
+  const parts = '[data-row], .deck-sec, .deck-card-row'
+  const rows = [...list.querySelectorAll<HTMLElement>(parts)]
   const pane = rows.length ? paneOf(rows[0]) : list
   const { top, bottom } = pane.getBoundingClientRect()
-  /** Where something is laid out in the window, whatever moves it at the moment. */
-  const spot = (el: HTMLElement) => {
+  /** Where everything is laid out in the window, whatever moves it at the moment. */
+  const look = () => rows.map((el) => {
     let [x, y] = [0, -pane.scrollTop]
     for (let e: HTMLElement | null = el; e; e = e.offsetParent as HTMLElement | null) { x += e.offsetLeft; y += e.offsetTop }
-    return [x, y]
-  }
+    return { x, y, end: y + el.offsetHeight }
+  })
+  let places = look()
+  const heads = rows.map((el) => (el.querySelector<HTMLElement>(':scope > :is(.deck-group-head, .deck-acc-head, .deck-sec-head)') ?? el).offsetHeight)
   // What stands first in sight stays there, whatever changes its height above it. The browser would see to that too, but
   // not while something in the list moves.
-  const first = pane.scrollTop > 0 ? rows.find((el) => spot(el)[1] >= top) : undefined
-  const stays = first && spot(first)[1]
-  pane.animate([{ overflowAnchor: 'none' }, { overflowAnchor: 'none' }], { id: 'beside', duration: 400 })
+  let first = pane.scrollTop > 0 ? rows.find((el) => el.getBoundingClientRect().top >= top) : undefined
+  const stays = first?.getBoundingClientRect().top ?? 0
+  const hold = pane.animate([{ overflowAnchor: 'none' }, { overflowAnchor: 'none' }], { id: 'beside', duration: 450 })
   flushSync(change)
-  for (const el of [list, beside]) for (const move of el.getAnimations()) if (move.id === 'beside') move.cancel()
+  for (const move of last) move.cancel()
   const hides = split.classList.contains('pool-hidden')
   const width = hides ? before : beside.offsetWidth
   const room = width + parseFloat(getComputedStyle(split).columnGap)
@@ -277,24 +281,44 @@ export function slideBeside(split: HTMLElement | null, change: () => void) {
   // The outline offset keeps it in step with the list: a movement alone runs some frames ahead of the page.
   const move = beside.animate([at, to].map((p, i) => ({ translate: `${room * p}px`, opacity: 1 - p, outlineOffset: `${i}px` })), timing)
   // On its way the list gets room for one more column, or for rows on a single line: what would jump then glides there.
-  const parts = rows.filter((el) => !el.parentElement!.closest('.deck-sec'))
-  const places = new Map<HTMLElement, number[]>()
+  // A row that goes to another column fades in, a second time only half.
+  const faded = new Set<Element>()
   const watch = new ResizeObserver(() => {
-    if (first) pane.scrollTop += spot(first)[1] - stays!
-    for (const el of parts) {
-      const [x, y] = spot(el)
-      const was = places.get(el)
-      places.set(el, [x, y])
-      if (!was || Math.abs(was[1] - y) < 3 || Math.max(was[1], y) + el.offsetHeight < top || Math.min(was[1], y) > bottom) continue
-      const beyond = !el.matches('.deck-sec') && Math.abs(was[0] - x) > el.offsetWidth / 2
-      el.animate(beyond ? [{ opacity: 0 }, { opacity: 1 }] : [{ translate: `${was[0] - x}px ${was[1] - y}px` }, { translate: '0 0' }], { duration: 300, easing: beyond ? 'ease-out' : SPRING, composite: beyond ? 'replace' : 'add' })
+    if (first?.isConnected) {
+      pane.scrollTop += first.getBoundingClientRect().top - stays
+      // At its end the list may be too short for that: then everything glides.
+      if (Math.abs(first.getBoundingClientRect().top - stays) > 2) first = undefined
     }
+    const now = look()
+    const jumps = new Map<Element | null, number[]>()
+    rows.forEach((el, i) => {
+      if (!el.isConnected) return
+      const [was, at] = [places[i], now[i]]
+      // What it stands in takes it along. Once its head is out of sight, its end counts.
+      const along = jumps.get(el.parentElement!.closest(parts)) ?? [0, 0]
+      const from = Math.max(was.y, at.y) + heads[i] < top ? 'end' : 'y'
+      const [x, y] = [was.x - at.x - along[0], was[from] - at[from] - along[1]]
+      const still = Math.abs(y) < 3 || Math.max(was.end, at.end) < top || Math.min(was.y, at.y) > bottom || (first && el.contains(first))
+      jumps.set(el, still ? along : [along[0] + x, along[1] + y])
+      if (still) return
+      const beyond = !el.matches('.deck-sec') && Math.abs(x) > el.offsetWidth / 2
+      if (beyond) el.animate([{ opacity: faded.has(el) ? 0.5 : 0 }, { opacity: 1 }], { duration: 300, easing: 'ease-out' })
+      else el.animate([{ translate: `${x}px ${y}px` }, { translate: '0 0' }], { duration: 300, easing: SPRING, composite: 'add' })
+      if (beyond) faded.add(el)
+    })
+    places = now
   })
   watch.observe(list)
-  move.onfinish = move.oncancel = () => {
-    watch.disconnect()
-    if (hides) for (const name of ['display', 'position', 'inset', 'width']) beside.style.removeProperty(name)
-  }
+  // An open entry that gets shorter does not cut off what is still on its way up.
+  const uncut = { overflow: 'visible', clipPath: 'inset(0 0 -999px round 14px)' }
+  for (const el of rows) if (el.matches('.expanded')) el.animate([uncut, uncut], 700)
+  // Whoever turns the wheel meanwhile wants to go on.
+  pane.addEventListener('wheel', () => watch.disconnect(), { once: true, passive: true })
+  const over = () => { if (hides) for (const name of ['display', 'position', 'inset', 'width']) beside.style.removeProperty(name) }
+  move.onfinish = over
+  move.oncancel = () => { over(); watch.disconnect() }
+  // Later than the movement: the list has its last width only in the frame after it.
+  hold.onfinish = () => watch.disconnect()
 }
 
 /** What closes goes its way instead of vanishing: windows fade, menus go back into their button, a notification leaves

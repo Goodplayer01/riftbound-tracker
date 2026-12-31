@@ -3287,6 +3287,7 @@ export default function App() {
   function showPool(on: boolean) {
     if (on !== poolHidden) return
     localStorage.setItem('rb.poolHidden', on ? '0' : '1')
+    restFold()
     slideBeside(document.querySelector('.deck-split'), () => setPoolHidden(!on))
   }
 
