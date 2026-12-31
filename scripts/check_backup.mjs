@@ -83,6 +83,13 @@ restoreBackup(withHistory, parsed, new Set(['decks']))
 assert(withHistory.getItem('rb.deckVersions.v1') === '{"d1":[1]}', 'an old file does not delete the history')
 restoreBackup(withHistory, { ...parsed, data: { ...parsed.data, 'rb.deckVersions.v1': '{"d2":[2]}' } }, new Set(['decks']))
 assert(withHistory.getItem('rb.deckVersions.v1') === '{"d2":[2]}', 'a history in the file comes along')
+// The same for the categories of the deck list.
+const withGroups = store({ ...user, 'rb.deckGroups.v1': '[{"id":"a","name":"Ready"}]' })
+assert(backupGroup('rb.deckGroups.v1') === 'decks' && sameGroup(withGroups, parsed, 'decks'), 'categories belong to the decks and are no difference to an old file')
+restoreBackup(withGroups, parsed, new Set(['decks']))
+assert(withGroups.getItem('rb.deckGroups.v1') === '[{"id":"a","name":"Ready"}]', 'an old file does not delete the categories')
+restoreBackup(withGroups, { ...parsed, data: { ...parsed.data, 'rb.deckGroups.v1': '[]' } }, new Set(['decks']))
+assert(withGroups.getItem('rb.deckGroups.v1') === '[]', 'categories in the file come along')
 
 // The app reads stored values the same way: a wrong shape gives an empty list or map, never a crash.
 const broken = { 'rb.decks.v1': 'null', 'rb.collection.v1': '[1,2]' }

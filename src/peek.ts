@@ -175,7 +175,8 @@ export function startPeek() {
   document.addEventListener('pointerover', over)
   document.addEventListener('pointermove', over)
   document.addEventListener('scrollend', lookAgain, true)
-  document.documentElement.addEventListener('pointerleave', () => hidePeek())
+  // Every drag starts with this event too: Chromium takes the pointer away from the page. The picture stays then.
+  document.documentElement.addEventListener('pointerleave', () => { if (!carried) hidePeek() })
   document.addEventListener('dragover', (e) => {
     if (!carried || (!e.clientX && !e.clientY)) return
     pointer = { x: e.clientX, y: e.clientY }

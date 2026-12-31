@@ -85,7 +85,6 @@ const PATHS = {
   'minus': line('M5 12h14'),
   'check': line('m5 12.8 4.6 4.7L19.3 7'),
   'x': line('m6.5 6.5 11 11M17.5 6.5l-11 11'),
-  'grip': dot(9, 5.5, 1.7) + dot(15, 5.5, 1.7) + dot(9, 12, 1.7) + dot(15, 12, 1.7) + dot(9, 18.5, 1.7) + dot(15, 18.5, 1.7),
   'chevron-down': line('m6 9.2 6 6 6-6'),
   'chevron-up': line('m6 14.8 6-6 6 6'),
   'chevron-left': line('m14.8 6-6 6 6 6'),

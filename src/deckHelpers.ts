@@ -33,6 +33,11 @@ export const SECTION_LABEL: Record<DeckSection, string> = {
   rune: 'Runes',
 }
 
+/** Where work on an opened deck goes on: what the rest waits for first, else the Main Deck. */
+export function startSection(cards: DeckCard[]): DeckSection {
+  return (['legend', 'champion'] as const).find((s) => sectionCount(cards, s) < SECTION_CAPS[s]) ?? 'main'
+}
+
 const SECTION_HEADER: Record<string, DeckSection> = {
   legend: 'legend',
   legende: 'legend',

@@ -1,7 +1,8 @@
 import { memo, useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type DragEvent as ReactDragEvent, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type ReactNode, type RefObject } from 'react'
 import { fetchRemotePrices, loadBundledPrices, loadCachedPrices, newerPriceBook } from './prices'
 import type { BorrowedCard, BorrowedGroup, Card, Catalog, Deck, DeckSection, Owned, PriceBook, PriceEntry, SidePlan } from './types'
-import { backupOnce, loadAlertsSeen, loadBorrowed, loadCollection, loadCopies, loadDeckGifts, loadBanner, loadDecks, loadDeckVersions, loadMyEventsFile, loadNoted, loadOfficialFile, loadOldEvents, loadRecordsFile, saveRecordsFile, loadPlayer, loadRulingsFile, oldPlayerName, loadSaleAsks, loadSales, loadSoldLog, loadWish, loadWishTargets, saveAlertsSeen, saveBanner, saveBorrowed, saveCollection, saveCopies, saveDeckGifts, saveDecks, saveDeckVersions, saveMyEventsFile, saveNoted, saveOfficialFile, savePlayer, saveRulingsFile, saveSaleAsks, saveSales, saveSoldLog, saveWish, saveWishTargets, type Collection } from './storage'
+import { flushSync } from 'react-dom'
+import { backupOnce, loadAlertsSeen, loadBorrowed, loadCollection, loadCopies, loadDeckGifts, loadBanner, loadDecks, loadDeckGroups, loadDeckVersions, loadMyEventsFile, loadNoted, loadOfficialFile, loadOldEvents, loadRecordsFile, saveRecordsFile, loadPlayer, loadRulingsFile, oldPlayerName, loadSaleAsks, loadSales, loadSoldLog, loadWish, loadWishTargets, saveAlertsSeen, saveBanner, saveBorrowed, saveCollection, saveCopies, saveDeckGifts, saveDeckGroups, saveDecks, saveDeckVersions, saveMyEventsFile, saveNoted, saveOfficialFile, savePlayer, saveRulingsFile, saveSaleAsks, saveSales, saveSoldLog, saveWish, saveWishTargets, type Collection } from './storage'
 import { ownedQty, saleSplit } from './collection'
 import { fmtEur, loadLang, saveLang, t, type Lang } from './i18n'
 import { autoBackup, BackupView, importJustDone } from './BackupView'
@@ -64,9 +65,15 @@ import {
   givenCopies,
   type DeckGift,
   printScore,
+  startSection,
 } from './deckHelpers'
 import { banStatus, type BanStatus } from './banlist'
-import { cardMatchesDomains, deckDropIndex, moveDeckTo } from './domainMatch.ts'
+import { cardMatchesDomains, moveDeckTo } from './domainMatch.ts'
+import { dropDeck, groupDecks, inListOrder, withGroup, type DeckGroup } from './deckGroups'
+import { Grip, GroupHead, GroupMenu } from './GroupHead'
+import { HoverPop } from './HoverPop'
+import { dragRow } from './rowDrag'
+import { watchSections } from './sectionSpy'
 import { fromTally, legendsByPrint, recordOf, toTally } from './playerRecords'
 import {
   STORE_LOCATOR_URL,
@@ -111,7 +118,7 @@ import { loadRules, type RulesFile } from './rules'
 import { keywordRules, loadRulings, type RulesTarget, type RulingsFile } from './rulings'
 import { CardRules, RuleRef } from './CardRules'
 import { CardTilt } from './CardTilt'
-import { artOnPage, canFly, Count, fly, land, RollingSum, spotOf, type Spot } from './motion'
+import { artOnPage, calm, canFly, Count, fly, glideRows, land, RollingSum, spotOf, type Spot } from './motion'
 import { carryPeek, hidePeek, hushPeek, peek, peekSpot } from './peek'
 import { SantaHat } from './SantaHat'
 import { Spotlight } from './Spotlight'
@@ -715,6 +722,9 @@ function DeckUses({ uses, lang, onOpenDeck }: { uses?: DeckUse[]; lang: Lang; on
 /** Not owned: one object for all, so a tile that did not change is not drawn again. */
 const NONE: Owned = { qty: 0, foil: 0 }
 
+/** A list, or what to say when there is nothing in it. */
+const orElse = (rows: ReactNode[], none: ReactNode) => (rows.length ? rows : none)
+
 /** The same function on every render, always running the newest code. Keeps memoized tiles from drawing again. */
 function useStable<A extends unknown[]>(fn: (...args: A) => void) {
   const newest = useRef(fn)
@@ -1055,7 +1065,11 @@ export default function App() {
   const [reviewDone, setReviewDone] = useState(0)
   /** What "+ Pulled" fills in during the review, so a whole display is one price entry. */
   const [reviewPack, setReviewPack] = useState<PackSource>({ kind: 'display', eur: null })
-  const [activeDeckId, setActiveDeckId] = useState<string | null>(() => decks[0]?.id ?? null)
+  const [deckGroups, setDeckGroups] = useState<DeckGroup[]>(loadDeckGroups)
+  /** The deck whose category menu is open. */
+  const [groupMenu, setGroupMenu] = useState<string | null>(null)
+  // The first deck in sight, not one in a folded category.
+  const [activeDeckId, setActiveDeckId] = useState<string | null>(() => groupDecks(decks, deckGroups).find((s) => !s.group?.closed && s.decks.length)?.decks[0].id ?? null)
   const [deckOwnedOnly, setDeckOwnedOnly] = useState(false)
   const [activeSection, setActiveSection] = useState<DeckSection>('main')
   const [deckImportText, setDeckImportText] = useState('')
@@ -1088,7 +1102,7 @@ export default function App() {
   const [clearSec, setClearSec] = useState<DeckSection | null>(null)
   const [deckUndoOn, setDeckUndoOn] = useState(false)
   const [borrowUndoOn, setBorrowUndoOn] = useState(false)
-  const [deckConfirm, setDeckConfirm] = useState<null | { kind: 'all' } | { kind: 'one'; id: string; name: string } | { kind: 'borrow'; id: string; name: string } | { kind: 'borrowAll' } | { kind: 'wish'; id: string; name: string } | { kind: 'settle'; id: string; what: string; ids: string[]; from: boolean }>(null)
+  const [deckConfirm, setDeckConfirm] = useState<null | { kind: 'all' } | { kind: 'one'; id: string; name: string } | { kind: 'group'; id: string; name: string } | { kind: 'borrow'; id: string; name: string } | { kind: 'borrowAll' } | { kind: 'wish'; id: string; name: string } | { kind: 'settle'; id: string; what: string; ids: string[]; from: boolean }>(null)
   /** Official errata by lower case "name" or "name, subtitle" (public/card-errata.json). */
   const [errata, setErrata] = useState<Record<string, CardErrata>>({})
   const [appVersion, setAppVersion] = useState('')
@@ -1158,8 +1172,6 @@ export default function App() {
   /** Imported cards other decks already use: the dialog asks whether to move them here. */
   const [importMove, setImportMove] = useState<null | DeckGift[]>(null)
   const [deckGifts, setDeckGifts] = useState<DeckGift[]>(loadDeckGifts)
-  /** Session only: per deck id, per card id the decks the import moved its copies from ("Was in ..."). */
-
   const deckDragged = useRef(false)
 
   function restoreDecks() {
@@ -1171,6 +1183,7 @@ export default function App() {
     setDecks((prev) => [...prev, ...saved.decks])
     setDeckVersions((prev) => ({ ...saved.versions, ...prev }))
     setActiveDeckId(saved.decks[0]?.id ?? null)
+    setActiveSection(startSection(saved.decks[0]?.cards ?? []))
   }
 
   function restoreBorrowed() {
@@ -1219,81 +1232,59 @@ export default function App() {
       setActiveBorrowedId(null)
       return
     }
+    if (pending.kind === 'group') return dropGroup(pending.id)
     setDecks((prev) => prev.filter((x) => x.id !== pending.id))
     setActiveDeckId((id) => (id === pending.id ? null : id))
   }
 
-  function onDeckReorderPointerDown(e: ReactPointerEvent<HTMLSpanElement>, id: string, kind: 'deck' | 'borrow' = 'deck') {
-    if (e.button !== 0) return
-    e.preventDefault()
-    e.stopPropagation()
-    const row = e.currentTarget.closest('.deck-acc-item') as HTMLElement | null
-    const list = e.currentTarget.closest('.deck-accordion') as HTMLElement | null
-    if (!row || !list) return
-    const items = [...list.querySelectorAll<HTMLElement>('.deck-acc-item')]
-    const from = items.indexOf(row)
-    if (from < 0) return
+  /** Sorting by hand at the grip: a deck (also into another category), a whole category or a borrowed entry. What is open
+   *  in the list folds up first, so there is something to sort between. */
+  function sortByHand(e: ReactPointerEvent<HTMLElement>, id: string, kind: 'deck' | 'group' | 'borrow') {
     deckDragged.current = true
-    const pointerId = e.pointerId
-    const origin = list.getBoundingClientRect()
-    const grab = e.clientY - row.getBoundingClientRect().top
-    const slots = items.map((el) => {
-      const r = el.getBoundingClientRect()
-      return { el, top: r.top - origin.top + list.scrollTop, height: r.height }
-    })
-    let to = from
-    row.classList.add('is-lifted')
-    const shiftOthers = () => {
-      const gap = slots.length > 1 ? slots[1].top - slots[0].top - slots[0].height : 0
-      const order = slots.map((_, i) => i)
-      const [moved] = order.splice(from, 1)
-      order.splice(to, 0, moved)
-      let cursor = slots[0].top
-      const target = new Array<number>(slots.length)
-      for (const idx of order) {
-        target[idx] = cursor
-        cursor += slots[idx].height + gap
-      }
-      for (let i = 0; i < slots.length; i++) {
-        if (i === from) continue
-        const delta = target[i] - slots[i].top
-        slots[i].el.style.transform = delta ? `translateY(${delta}px)` : ''
-      }
-    }
-    const move = (ev: PointerEvent) => {
-      if (ev.pointerId !== pointerId) return
-      const acc = list.getBoundingClientRect()
-      const h = slots[from].height
-      const naturalTop = slots[from].top - list.scrollTop + acc.top
-      let visualTop = ev.clientY - grab
-      const minTop = acc.top
-      const maxTop = acc.bottom - h
-      visualTop = maxTop < minTop ? minTop : Math.min(maxTop, Math.max(minTop, visualTop))
-      row.style.transform = `translateY(${visualTop - naturalTop}px)`
-      const contentY = ev.clientY - acc.top + list.scrollTop
-      const atStart = list.scrollTop <= 1
-      const atEnd = list.scrollTop + list.clientHeight >= list.scrollHeight - 1
-      if (atStart && ev.clientY <= acc.top + 24) to = 0
-      else if (atEnd && ev.clientY >= acc.bottom - 24) to = items.length - 1
-      else to = deckDropIndex(contentY, slots, from)
-      shiftOthers()
-    }
-    const end = (ev: PointerEvent) => {
-      if (ev.pointerId !== pointerId) return
-      window.removeEventListener('pointermove', move)
-      window.removeEventListener('pointerup', end)
-      window.removeEventListener('pointercancel', end)
-      for (const s of slots) s.el.style.transform = ''
-      row.classList.remove('is-lifted')
-      if (to !== from) {
+    dragRow(e.currentTarget, e, {
+      row: kind === 'group' ? '.deck-group' : '.deck-acc-item',
+      rows: kind === 'group' ? '.deck-group' : kind === 'deck' ? '.deck-group-head, .deck-acc-item' : '.deck-acc-item',
+      heads: kind === 'deck' && deckGroups.length ? '.deck-group-head' : undefined,
+      lift: () => flushSync(() => (kind === 'borrow' ? setActiveBorrowedId(null) : setActiveDeckId(null))),
+      drop: (to) => {
         if (kind === 'borrow') setBorrowed((prev) => moveDeckTo(prev, id, to))
-        else setDecks((prev) => moveDeckTo(prev, id, to))
-      }
-      window.setTimeout(() => { deckDragged.current = false }, 0)
-    }
-    window.addEventListener('pointermove', move)
-    window.addEventListener('pointerup', end)
-    window.addEventListener('pointercancel', end)
+        else if (kind === 'group') setDeckGroups((prev) => moveDeckTo(prev, id, to))
+        else setDecks((prev) => dropDeck(prev, deckGroups, id, to))
+      },
+      // The click at the end of a drag comes after this and must not open the row.
+      done: () => window.setTimeout(() => { deckDragged.current = false }, 0),
+    })
+  }
+
+  /** A change of the deck list in which the rows slide to their new places. */
+  function glideDecks(change: () => void, then?: () => void) {
+    const list = document.querySelector('.deck-list-panel .deck-accordion')
+    if (list) glideRows(list, change, { then })
+    else change()
+  }
+
+  /** Puts a deck into a category (null: none), `made` is one that starts with it. The category opens, and an open deck
+   *  stays in sight. */
+  function moveToGroup(deckId: string, group: string | null, made?: DeckGroup) {
+    setGroupMenu(null)
+    glideDecks(() => {
+      setDeckGroups((prev) => [...prev.map((g) => (g.id === group ? { id: g.id, name: g.name } : g)), ...(made ? [made] : [])])
+      setDecks((prev) => prev.map((d) => (d.id === deckId ? withGroup(d, group) : d)))
+    }, () => { if (deckId === activeDeckId) document.querySelector(`[data-deck-id="${deckId}"]`)?.scrollIntoView({ block: 'start' }) })
+  }
+
+  function toggleGroup(group: DeckGroup) {
+    glideDecks(() => {
+      setDeckGroups((prev) => prev.map((g) => (g.id !== group.id ? g : { id: g.id, name: g.name, ...(g.closed ? {} : { closed: true }) })))
+      if (!group.closed && decks.find((d) => d.id === activeDeckId)?.group === group.id) setActiveDeckId(null)
+    })
+  }
+
+  function dropGroup(id: string) {
+    glideDecks(() => {
+      setDeckGroups((prev) => prev.filter((g) => g.id !== id))
+      setDecks((prev) => prev.map((d) => (d.group === id ? withGroup(d, null) : d)))
+    })
   }
 
   /** Deck the hand tester window is open for, and the deck whose "test your hand?" prompt shows. */
@@ -1454,6 +1445,13 @@ export default function App() {
 
   useEffect(() => saveCollection(rawCollection), [rawCollection])
   useEffect(() => saveDecks(decks), [decks])
+  useEffect(() => saveDeckGroups(deckGroups), [deckGroups])
+  // Opened from elsewhere, a deck brings its folded category along.
+  useEffect(() => {
+    const group = decks.find((d) => d.id === activeDeckId)?.group
+    setDeckGroups((prev) => (group && prev.some((g) => g.id === group && g.closed) ? prev.map((g) => (g.id === group ? { id: g.id, name: g.name } : g)) : prev))
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only when another deck opens
+  }, [activeDeckId])
   useEffect(() => saveBorrowed(borrowed), [borrowed])
   useEffect(() => saveWish(wish), [wish])
   useEffect(() => saveSales(saleList), [saleList])
@@ -1956,6 +1954,8 @@ export default function App() {
 
   function switchTab(next: Tab) {
     if (next !== tab) resetFilters()
+    // The open deck shows its top again.
+    if (next === 'decks' && next !== tab && activeDeck) setActiveSection(startSection(activeDeck.cards))
     setTab(next)
   }
 
@@ -2143,15 +2143,6 @@ export default function App() {
     if (id.name !== player?.name || id.tag !== player.tag) linkPlayer({ ...id })
   }
 
-  /** Opens the other prints popover upward when the deck list has no room for it below (it would be clipped). */
-  function placePrintsPop(el: HTMLElement) {
-    const list = el.querySelector('.prints-pop-list') as HTMLElement | null
-    const clip = el.closest('.deck-accordion')?.getBoundingClientRect()
-    if (!list || !clip) return
-    const r = el.getBoundingClientRect()
-    el.classList.toggle('up', r.bottom + list.offsetHeight + 12 > clip.bottom && r.top - list.offsetHeight - 12 > clip.top)
-  }
-
   /** Shows one card in the catalogue: the tab's filters reset, then the search holds its code. */
   function showInCatalog(c: Card) {
     setCardLightbox(null)
@@ -2163,7 +2154,12 @@ export default function App() {
   function openDeck(deckId: string) {
     leaveDialogs()
     setTab('decks')
+    unfoldDeck(deckId)
+  }
+
+  function unfoldDeck(deckId: string) {
     setActiveDeckId(deckId)
+    setActiveSection(startSection(decks.find((d) => d.id === deckId)?.cards ?? []))
     scrollDeckToTop(deckId)
   }
 
@@ -2810,6 +2806,27 @@ export default function App() {
     URL.revokeObjectURL(url)
   }
 
+  /** Opens the category menu: a quiet sign on a deck in the list, with the name under that of the open deck. */
+  function groupButton(d: Deck, named = false) {
+    const name = deckGroups.find((g) => g.id === d.group)?.name
+    const label = name ? `${t(lang, 'groups.title')}: ${name}` : t(lang, 'groups.title')
+    return (
+      <button
+        type="button"
+        className={`deck-group-btn ${named ? 'named' : 'btn icon ghost'}`}
+        aria-haspopup="menu"
+        aria-expanded={groupMenu === d.id}
+        aria-label={label}
+        title={label}
+        onClick={(e) => { e.stopPropagation(); setGroupMenu(d.id) }}
+      >
+        <Icon name="tag" size={named ? 13 : 16} />
+        {named && <span>{name || t(lang, 'groups.title')}</span>}
+        {named && <Icon name="chevron-down" size={12} className="lang-caret" />}
+      </button>
+    )
+  }
+
   function newDeck() {
     const now = new Date().toISOString()
     const d: Deck = { id: uid(), name: t(lang, 'decks.newName', { n: decks.length + 1 }), cards: [], updatedAt: now, createdAt: now }
@@ -2817,9 +2834,34 @@ export default function App() {
     setActiveDeckId(d.id)
     setActiveSection('legend')
     setDeckNotice(null)
+    // Without a category it comes after those that have one.
+    scrollDeckToTop(d.id)
   }
 
   const activeDeck = decks.find((d) => d.id === activeDeckId) || null
+
+  // Scrolling the open deck picks the section in front (sectionSpy.ts).
+  const sectionSpy = useRef<ReturnType<typeof watchSections> | null>(null)
+  useEffect(() => {
+    const list = tab === 'decks' && activeDeckId ? document.querySelector<HTMLElement>('.deck-accordion') : null
+    if (!list) return
+    const spy = sectionSpy.current = watchSections(list, activeSection, setActiveSection)
+    return () => { spy.stop(); sectionSpy.current = null }
+  }, [tab, activeDeckId])
+  useEffect(() => sectionSpy.current?.changed(activeSection), [activeSection])
+
+  // The search beside it keeps its place per section, so a look at the Battlefields does not lose the spot in the Main Deck.
+  const deckPool = useRef<HTMLDivElement>(null)
+  const poolPlaces = useRef<{ for: string; top: Partial<Record<DeckSection, number>> }>({ for: '', top: {} })
+  const poolFor = JSON.stringify([tab, activeDeckId, q, deckOwnedOnly])
+  useLayoutEffect(() => {
+    const el = deckPool.current
+    if (!el) return
+    const same = poolPlaces.current.for === poolFor
+    if (!same) poolPlaces.current = { for: poolFor, top: {} }
+    el.scrollTop = poolPlaces.current.top[activeSection] ?? 0
+    if (same && !calm()) el.animate([{ opacity: .25 }, { opacity: 1 }], { duration: 200, easing: 'ease-out' })
+  }, [poolFor, activeSection])
   const handDeck = handDeckId ? decks.find((d) => d.id === handDeckId) || null : null
   const handPrompt = handPromptDeckId ? decks.find((d) => d.id === handPromptDeckId) || null : null
   const activeComplete = !!activeDeck && isDeckComplete(activeDeck.cards)
@@ -2953,7 +2995,7 @@ export default function App() {
   /** An earlier list as a deck of its own. */
   function copyVersion(deck: Deck, v: DeckVersion) {
     const now = new Date().toISOString()
-    const d: Deck = { id: uid(), name: v.label ? `${deck.name} (${v.label.trim()})` : t(lang, 'hist.copyName', { deck: deck.name }), cards: sanitizeDeckCards(unpackList(v.cards), byId).cards, updatedAt: now, createdAt: now }
+    const d: Deck = { id: uid(), name: v.label ? `${deck.name} (${v.label.trim()})` : t(lang, 'hist.copyName', { deck: deck.name }), cards: sanitizeDeckCards(unpackList(v.cards), byId).cards, updatedAt: now, createdAt: now, group: deck.group }
     setDecks((prev) => [d, ...prev])
     openDeck(d.id)
   }
@@ -3297,6 +3339,8 @@ export default function App() {
       <div
         key={sec}
         className={sectionDropClass(sec, locked)}
+        data-sec={sec}
+        data-room={atCap ? undefined : ''}
         onClick={() => setActiveSection(sec)}
         onDragOver={(e) => onSectionDragOver(e, sec)}
         onDragLeave={(e) => onSectionDragLeave(e, sec)}
@@ -3375,7 +3419,7 @@ export default function App() {
             return (
               <div
                 key={`${dc.id}-${sec}`}
-                className={`list-item deck-card-row${short ? ' short' : ''}`}
+                className={`list-item deck-card-row${short ? ' short' : ''}${otherCopies > 0 && !isPlainRune(c) ? ' has-prints' : ''}`}
                 {...removeDragProps('deck', () => bumpDeckCard(dc.id, sec, -1))}
                 {...peek(c)}
                 onClick={(e) => { if (!isControlClick(e)) openCardLightbox(c) }}
@@ -3424,64 +3468,6 @@ export default function App() {
                   <div className="row-stat">
                     <span className="qty-label">{t(lang, 'decks.ownsLabel')}</span>
                     <Count n={have} className={short ? 'short' : 'have'} />
-                    {otherCopies > 0 && (
-                      // Hover or keyboard focus shows the other prints; each one jumps to the catalogue.
-                      // The big picture at the pointer would lie on this popover, so there is none over it.
-                      <span className="row-stat-note prints-pop" tabIndex={0} data-peek="" onMouseEnter={(e) => placePrintsPop(e.currentTarget)} onFocus={(e) => placePrintsPop(e.currentTarget)}>
-                        {t(lang, 'decks.ownsAlt', { n: otherCopies })}
-                        <span className="prints-pop-list" role="list" aria-label={t(lang, 'decks.ownsOtherPrints')}>
-                          {otherPrints.map((pid) => {
-                            const p = byId.get(pid)
-                            if (!p) return null
-                            // A print another deck uses only names that deck; a free one drags into a section or
-                            // takes this line's place (as many copies as are owned and not already in this deck).
-                            const elsewhere = (decksByCard.get(pid) || []).filter((u) => u.id !== deck.id)
-                            const free = availableForDecks(pid) - (deckTotals.get(pid) ?? 0)
-                            const swapN = elsewhere.length ? 0 : Math.min(dc.qty, free)
-                            return (
-                              <span
-                                key={pid}
-                                role="listitem"
-                                className={`prints-pop-item${elsewhere.length ? '' : ' free'}`}
-                                draggable={!elsewhere.length}
-                                onDragStart={(e) => { e.stopPropagation(); onPickerDragStart(e, pid) }}
-                                onDragEnd={(e) => { e.stopPropagation(); onPickerDragEnd(e) }}
-                              >
-                                <button
-                                  type="button"
-                                  title={elsewhere.length ? t(lang, 'decks.showInCatalog') : t(lang, 'decks.printDragHint')}
-                                  onClick={(e) => { e.stopPropagation(); showInCatalog(p) }}
-                                >
-                                  <span className="prints-pop-art">
-                                    {p.image ? <img src={thumbForImage(p.image)} alt="" loading="lazy" decoding="async" draggable={false} /> : null}
-                                    <b>×{availableForDecks(pid)}</b>
-                                  </span>
-                                  <SetBadge c={p} />
-                                  <span className="prints-pop-name">{displayName(p)}</span>
-                                </button>
-                                {elsewhere.length ? (
-                                  <span className="card-tags">
-                                    {elsewhere.map((u) => (
-                                      <button key={u.id} type="button" className="ban-badge other-deck-badge" title={t(lang, 'collection.openDeck', { deck: u.name })} onClick={(e) => { e.stopPropagation(); openDeck(u.id) }}>
-                                        {t(lang, 'decks.inPill', { deck: u.name, n: u.qty })}
-                                      </button>
-                                    ))}
-                                  </span>
-                                ) : swapN > 0 ? (
-                                  <button
-                                    type="button"
-                                    className="btn ghost small"
-                                    onClick={(e) => { e.stopPropagation(); updateDeck((d) => ({ ...d, cards: swapPrint(d.cards, sec, c.id, pid, swapN) })) }}
-                                  >
-                                    <Icon name="swap" size={14} />{t(lang, 'decks.swapPrint', { n: swapN })}
-                                  </button>
-                                ) : null}
-                              </span>
-                            )
-                          })}
-                        </span>
-                      </span>
-                    )}
                   </div>
                 )}
                 {isSingleSlotSection(sec) ? (
@@ -3506,6 +3492,75 @@ export default function App() {
                       <button type="button" disabled={atCap || locked} title={locked ? t(lang, 'decks.legendLocked') : atCap ? t(lang, 'decks.limit', { cap }) : undefined} onClick={() => bumpDeckCard(dc.id, sec, 1)}>+</button>
                     </div>
                   </div>
+                )}
+                {otherCopies > 0 && !isPlainRune(c) && (
+                  // A line of its own under the numbers: small pictures of the other prints. Hover or keyboard focus
+                  // shows them big; each one jumps to the catalogue.
+                  <HoverPop
+                    className="prints-pop"
+                    title={t(lang, 'decks.ownsOtherPrints')}
+                    label={(
+                      <>
+                        <span className="prints-fan" aria-hidden>
+                          {otherPrints.slice(0, 3).map((pid) => {
+                            const image = byId.get(pid)?.image
+                            return image ? <img key={pid} src={thumbForImage(image)} alt="" loading="lazy" decoding="async" draggable={false} /> : null
+                          })}
+                        </span>
+                        {t(lang, 'decks.otherPrints', { n: otherCopies })}
+                      </>
+                    )}
+                  >
+                    {otherPrints.map((pid) => {
+                      const p = byId.get(pid)
+                      if (!p) return null
+                      // A print another deck uses only names that deck; a free one drags into a section or
+                      // takes this line's place (as many copies as are owned and not already in this deck).
+                      const elsewhere = (decksByCard.get(pid) || []).filter((u) => u.id !== deck.id)
+                      const free = availableForDecks(pid) - (deckTotals.get(pid) ?? 0)
+                      const swapN = elsewhere.length ? 0 : Math.min(dc.qty, free)
+                      return (
+                        <span
+                          key={pid}
+                          role="listitem"
+                          className={`prints-pop-item${elsewhere.length ? '' : ' free'}`}
+                          draggable={!elsewhere.length}
+                          onDragStart={(e) => { e.stopPropagation(); onPickerDragStart(e, pid) }}
+                          onDragEnd={(e) => { e.stopPropagation(); onPickerDragEnd(e) }}
+                        >
+                          <button
+                            type="button"
+                            title={elsewhere.length ? t(lang, 'decks.showInCatalog') : t(lang, 'decks.printDragHint')}
+                            onClick={(e) => { e.stopPropagation(); showInCatalog(p) }}
+                          >
+                            <span className="prints-pop-art">
+                              {p.image ? <img src={thumbForImage(p.image)} alt="" loading="lazy" decoding="async" draggable={false} /> : null}
+                              <b>×{availableForDecks(pid)}</b>
+                            </span>
+                            <SetBadge c={p} />
+                            <span className="prints-pop-name">{displayName(p)}</span>
+                          </button>
+                          {elsewhere.length ? (
+                            <span className="card-tags">
+                              {elsewhere.map((u) => (
+                                <button key={u.id} type="button" className="ban-badge other-deck-badge" title={t(lang, 'collection.openDeck', { deck: u.name })} onClick={(e) => { e.stopPropagation(); openDeck(u.id) }}>
+                                  {t(lang, 'decks.inPill', { deck: u.name, n: u.qty })}
+                                </button>
+                              ))}
+                            </span>
+                          ) : swapN > 0 ? (
+                            <button
+                              type="button"
+                              className="btn ghost small"
+                              onClick={(e) => { e.stopPropagation(); updateDeck((d) => ({ ...d, cards: swapPrint(d.cards, sec, c.id, pid, swapN) })) }}
+                            >
+                              <Icon name="swap" size={14} />{t(lang, 'decks.swapPrint', { n: swapN })}
+                            </button>
+                          ) : null}
+                        </span>
+                      )
+                    })}
+                  </HoverPop>
                 )}
               </div>
             )
@@ -4127,7 +4182,7 @@ export default function App() {
     const named = legendNames.get(recordOf(records.players, official?.player ?? null)?.legend ?? '')
     if (named) return { card: named, from: 'played' }
     const plain = cards.filter((c) => c.types.includes('Legend') && printScore(c) === 0)
-    const card = decks.map(deckLegend).find(Boolean) ?? plain[Math.floor(Date.now() / 86400000) % plain.length]
+    const card = inListOrder(decks, deckGroups).map(deckLegend).find(Boolean) ?? plain[Math.floor(Date.now() / 86400000) % plain.length]
     return card ? { card, from: 'guess' } : null
   }
   const historyDeck = historyDeckId ? decks.find((d) => d.id === historyDeckId) : undefined
@@ -4537,7 +4592,7 @@ export default function App() {
             weighted={weightedCollection}
             collection={collection}
             byId={byId}
-            decks={decks.map((d) => {
+            decks={inListOrder(decks, deckGroups).map((d) => {
               const sums = deckPriceSums(d)
               return {
                 id: d.id,
@@ -5323,200 +5378,218 @@ export default function App() {
               </div>
               <div className="deck-accordion" style={{ marginBottom: 12 }}>
                 {decks.length === 0 && <div className="empty">{t(lang, 'decks.empty')}</div>}
-                {decks.map((d) => {
-                  const expanded = d.id === activeDeckId
-                  const sums = expanded ? deckPriceSums(d) : null
-                  const under = expanded ? underOwnedLines(d) : []
-                  const missCopies = under.reduce((acc, x) => acc + x.short, 0)
-                  const legendId = d.cards.find((c) => sectionOf(c) === 'legend')?.id
-                  const legendImg = legendId ? byId.get(legendId)?.image : undefined
-                  return (
-                    <div
-                      key={d.id}
-                      data-deck-id={d.id}
-                      className={`deck-acc-item${expanded ? ' expanded active' : ''}`}
-                    >
-                      <div
-                        className="deck-acc-head"
-                        role="button"
-                        tabIndex={0}
-                        onClick={() => {
-                          if (deckDragged.current) return
-                          if (expanded) setActiveDeckId(null)
-                          else {
-                            setActiveDeckId(d.id)
-                            setActiveSection('main')
-                            scrollDeckToTop(d.id)
-                          }
-                        }}
-                        onKeyDown={(e) => {
-                          if (e.target !== e.currentTarget || (e.key !== 'Enter' && e.key !== ' ')) return
-                          e.preventDefault()
-                          if (expanded) setActiveDeckId(null)
-                          else {
-                            setActiveDeckId(d.id)
-                            setActiveSection('main')
-                            scrollDeckToTop(d.id)
-                          }
-                        }}
-                      >
-                        {expanded && legendImg && <Ambient src={thumbForImage(legendImg)} />}
-                        <span
-                          className="deck-drag"
-                          title={t(lang, 'decks.reorder')}
-                          aria-label={t(lang, 'decks.reorder')}
-                          onClick={(e) => e.stopPropagation()}
-                          onPointerDown={(e) => onDeckReorderPointerDown(e, d.id)}
-                        ><Icon name="grip" size={14} /></span>
-                        <span className="deck-acc-chevron" aria-hidden><Icon name={expanded ? 'chevron-down' : 'chevron-right'} size={14} /></span>
-                        {legendImg && <DeckThumb src={legendImg} lg />}
-                        {expanded ? (
-                          <div className="grow deck-hero">
-                            <div className="deck-hero-title">
-                              <input
-                                className="deck-hero-name"
-                                value={d.name}
-                                onChange={(e) => updateDeck((deck) => ({ ...deck, name: e.target.value }))}
-                                onClick={(e) => e.stopPropagation()}
-                                aria-label={t(lang, 'decks.rename')}
-                              />
-                              <span className="deck-acc-count">{deckCount(d)} {cardWord(lang, deckCount(d))}</span>
-                              {/* File actions and delete sit up here, so the action row keeps the deck tools in one line. */}
-                              <div className="deck-hero-tools" onClick={(e) => e.stopPropagation()}>
-                                <div className="lang-menu" ref={exportMenuRef}>
-                                  <button
-                                    type="button"
-                                    className="btn small ghost"
-                                    aria-haspopup="menu"
-                                    aria-expanded={exportMenuOpen}
-                                    onClick={() => setExportMenuOpen((o) => !o)}
-                                  >
-                                    <Icon name={deckListCopied ? 'check' : 'upload'} />{t(lang, deckListCopied ? 'decks.copied' : 'decks.export')}
-                                  </button>
-                                  {exportMenuOpen && (
-                                    <div className="lang-dropdown" role="menu" aria-label={t(lang, 'decks.export')} style={{ left: 'auto', right: 0, minWidth: 200, width: 'max-content' }}>
-                                      <button
-                                        type="button"
-                                        role="menuitem"
-                                        className="lang-option"
-                                        disabled={!isDeckComplete(d.cards) || deckShotBusy}
-                                        title={isDeckComplete(d.cards) ? undefined : t(lang, 'decks.wallpaperIncomplete')}
-                                        onClick={() => {
-                                          setExportMenuOpen(false)
-                                          void openDeckShare(d)
-                                        }}
-                                      >
-                                        <Icon name="image-down" size={15} />{deckShotBusy ? t(lang, 'decks.shareBusy') : t(lang, 'decks.wallpaper')}
-                                      </button>
-                                      <button type="button" role="menuitem" className="lang-option" onClick={() => void copyDeckList(formatDeckList(d))}>
-                                        <Icon name="copy" size={15} />{t(lang, 'decks.copyList')}
-                                      </button>
-                                      <button type="button" role="menuitem" className="lang-option" onClick={() => { setExportMenuOpen(false); setSheetFor({ deckId: d.id }) }}>
-                                        <Icon name="file-down" size={15} />{t(lang, 'sheet.open')}
-                                      </button>
-                                    </div>
-                                  )}
-                                </div>
-                                <button
-                                  type="button"
-                                  className="btn small ghost"
-                                  onClick={() => {
-                                    setDeckImportOpen((v) => !v)
-                                    setDeckImportText('')
-                                  }}
-                                >
-                                  <Icon name="download" />{t(lang, 'decks.import')}
-                                </button>
-                                <button
-                                  type="button"
-                                  className="btn small icon danger deck-trash"
-                                  title={t(lang, 'decks.delete')}
-                                  aria-label={t(lang, 'decks.delete')}
-                                  onClick={() => setDeckConfirm({ kind: 'one', id: d.id, name: d.name })}
-                                >
-                                  <Icon name="trash" size={16} />
-                                </button>
-                              </div>
-                            </div>
-                            {sums && (
-                              <div className="deck-hero-stats">
-                                <div className="deck-stat">
-                                  <span>{t(lang, 'decks.totalLow')}</span>
-                                  <b>{sums.priced > 0 ? fmtEur(lang, sums.deckLow) : '—'}</b>
-                                  {sums.priced > 0 && sums.priced < deckCount(d) && <small>{t(lang, 'decks.partialPrice')}</small>}
-                                </div>
-                                {missCopies > 0 && (
-                                  <button
-                                    type="button"
-                                    className="deck-stat deck-stat-warn"
-                                    aria-expanded={missingExpanded}
-                                    title={t(lang, missingExpanded ? 'decks.hideMissing' : 'decks.showMissing')}
-                                    onClick={(e) => { e.stopPropagation(); setMissingExpanded((v) => !v) }}
-                                  >
-                                    <span>{t(lang, 'decks.missingCopies')}</span>
-                                    <b>{sums.missingPriced > 0 ? fmtEur(lang, sums.missingLow) : '—'}</b>
-                                    <small>
-                                      {under.length} {cardWord(lang, under.length)} · {missCopies} {copyWord(lang, missCopies)}
-                                      <Icon name={missingExpanded ? 'chevron-up' : 'chevron-down'} size={14} />
-                                    </small>
-                                  </button>
-                                )}
-                              </div>
-                            )}
-                            <div className="deck-hero-actions" onClick={(e) => e.stopPropagation()}>
-                              {isDeckComplete(d.cards) && (
-                                <button type="button" className="btn small" onClick={() => openHandTester(d)}>
-                                  <Icon name="hand" />{t(lang, 'hand.open')}
-                                </button>
-                              )}
-                              {legendId && (
-                                <button type="button" className="btn small" title={t(lang, 'decks.matchupTitle')} onClick={() => setMatchupDeckId(d.id)}>
-                                  <Icon name="swords" />{t(lang, 'decks.matchup')}
-                                </button>
-                              )}
-                              {d.cards.some((c) => sectionOf(c) === 'main') && (
-                                <button type="button" className="btn small" title={t(lang, 'ds.openTitle')} onClick={() => setStatsDeckId(d.id)}>
-                                  <Icon name="chart-column" />{t(lang, 'ds.open')}
-                                </button>
-                              )}
-                              {(deckVersions[d.id]?.length ?? 0) > 1 && (
-                                <button type="button" className="btn small" title={t(lang, 'hist.openTitle')} onClick={() => setHistoryDeckId(d.id)}>
-                                  <Icon name="history" />{t(lang, 'hist.open')}
-                                </button>
-                              )}
-                            </div>
-                          </div>
-                        ) : (
-                          <div className="grow deck-acc-title">
-                            <span className="name">{d.name}</span>
-                            <span className="deck-acc-count">· {deckCount(d)} {cardWord(lang, deckCount(d))}</span>
-                          </div>
-                        )}
-                        {!expanded && (
-                          <button
-                            type="button"
-                            className="btn icon danger deck-trash"
-                            title={t(lang, 'decks.delete')}
-                            aria-label={t(lang, 'decks.delete')}
-                            onClick={(e) => {
-                              e.stopPropagation()
-                              setDeckConfirm({ kind: 'one', id: d.id, name: d.name })
+                {groupDecks(decks, deckGroups).map((s) => (
+                  <section key={s.group?.id ?? 'none'} className="deck-group">
+                    {deckGroups.length > 0 && (
+                      <GroupHead
+                        lang={lang}
+                        group={s.group}
+                        count={s.decks.length}
+                        onToggle={() => { if (s.group && !deckDragged.current) toggleGroup(s.group) }}
+                        onRename={(name) => setDeckGroups((prev) => prev.map((g) => (g.id === s.group?.id ? { ...g, name } : g)))}
+                        onDelete={() => { if (s.group) { if (s.decks.length) setDeckConfirm({ kind: 'group', id: s.group.id, name: s.group.name }); else dropGroup(s.group.id) } }}
+                        onGrab={(e) => { if (s.group) sortByHand(e, s.group.id, 'group') }}
+                      />
+                    )}
+                    {!s.group?.closed && s.decks.map((d) => {
+                      const expanded = d.id === activeDeckId
+                      const sums = expanded ? deckPriceSums(d) : null
+                      const under = expanded ? underOwnedLines(d) : []
+                      const missCopies = under.reduce((acc, x) => acc + x.short, 0)
+                      const legendId = d.cards.find((c) => sectionOf(c) === 'legend')?.id
+                      const legendImg = legendId ? byId.get(legendId)?.image : undefined
+                      return (
+                        <div
+                          key={d.id}
+                          data-deck-id={d.id}
+                          data-row={d.id}
+                          className={`deck-acc-item${expanded ? ' expanded active' : ''}`}
+                        >
+                          <div
+                            className="deck-acc-head"
+                            role="button"
+                            tabIndex={0}
+                            onClick={() => {
+                              if (deckDragged.current) return
+                              if (expanded) setActiveDeckId(null)
+                              else unfoldDeck(d.id)
+                            }}
+                            onKeyDown={(e) => {
+                              if (e.target !== e.currentTarget || (e.key !== 'Enter' && e.key !== ' ')) return
+                              e.preventDefault()
+                              if (expanded) setActiveDeckId(null)
+                              else unfoldDeck(d.id)
                             }}
                           >
-                            <Icon name="trash" size={16} />
-                          </button>
-                        )}
-                      </div>
-                      {expanded && (
-                        <div className="deck-acc-body">
-                          {renderOpenDeck()}
+                            {expanded && legendImg && <Ambient src={thumbForImage(legendImg)} />}
+                            <Grip title={t(lang, 'decks.reorder')} onGrab={(e) => sortByHand(e, d.id, 'deck')} />
+                            <span className="deck-acc-chevron" aria-hidden><Icon name={expanded ? 'chevron-down' : 'chevron-right'} size={14} /></span>
+                            {legendImg && <DeckThumb src={legendImg} lg />}
+                            {expanded ? (
+                              <div className="grow deck-hero">
+                                <div className="deck-hero-title">
+                                  <div className="deck-hero-names">
+                                    <input
+                                      className="deck-hero-name"
+                                      value={d.name}
+                                      onChange={(e) => updateDeck((deck) => ({ ...deck, name: e.target.value }))}
+                                      onClick={(e) => e.stopPropagation()}
+                                      aria-label={t(lang, 'decks.rename')}
+                                    />
+                                    <span className="deck-acc-count">{deckCount(d)} {cardWord(lang, deckCount(d))}</span>
+                                    {groupButton(d, true)}
+                                  </div>
+                                  {/* File actions and delete sit up here, so the action row keeps the deck tools in one line. */}
+                                  <div className="deck-hero-tools" onClick={(e) => e.stopPropagation()}>
+                                    <div className="lang-menu" ref={exportMenuRef}>
+                                      <button
+                                        type="button"
+                                        className="btn small ghost"
+                                        aria-haspopup="menu"
+                                        aria-expanded={exportMenuOpen}
+                                        aria-label={t(lang, 'decks.export')}
+                                        onClick={() => setExportMenuOpen((o) => !o)}
+                                      >
+                                        <Icon name={deckListCopied ? 'check' : 'upload'} /><span>{t(lang, deckListCopied ? 'decks.copied' : 'decks.export')}</span>
+                                      </button>
+                                      {exportMenuOpen && (
+                                        <div className="lang-dropdown" role="menu" aria-label={t(lang, 'decks.export')} style={{ left: 'auto', right: 0, minWidth: 200, width: 'max-content' }}>
+                                          <button
+                                            type="button"
+                                            role="menuitem"
+                                            className="lang-option"
+                                            disabled={!isDeckComplete(d.cards) || deckShotBusy}
+                                            title={isDeckComplete(d.cards) ? undefined : t(lang, 'decks.wallpaperIncomplete')}
+                                            onClick={() => {
+                                              setExportMenuOpen(false)
+                                              void openDeckShare(d)
+                                            }}
+                                          >
+                                            <Icon name="image-down" size={15} />{deckShotBusy ? t(lang, 'decks.shareBusy') : t(lang, 'decks.wallpaper')}
+                                          </button>
+                                          <button type="button" role="menuitem" className="lang-option" onClick={() => void copyDeckList(formatDeckList(d))}>
+                                            <Icon name="copy" size={15} />{t(lang, 'decks.copyList')}
+                                          </button>
+                                          <button type="button" role="menuitem" className="lang-option" onClick={() => { setExportMenuOpen(false); setSheetFor({ deckId: d.id }) }}>
+                                            <Icon name="file-down" size={15} />{t(lang, 'sheet.open')}
+                                          </button>
+                                        </div>
+                                      )}
+                                    </div>
+                                    <button
+                                      type="button"
+                                      className="btn small ghost"
+                                      aria-label={t(lang, 'decks.import')}
+                                      onClick={() => {
+                                        setDeckImportOpen((v) => !v)
+                                        setDeckImportText('')
+                                      }}
+                                    >
+                                      <Icon name="download" /><span>{t(lang, 'decks.import')}</span>
+                                    </button>
+                                    <button
+                                      type="button"
+                                      className="btn small icon danger deck-trash"
+                                      title={t(lang, 'decks.delete')}
+                                      aria-label={t(lang, 'decks.delete')}
+                                      onClick={() => setDeckConfirm({ kind: 'one', id: d.id, name: d.name })}
+                                    >
+                                      <Icon name="trash" size={16} />
+                                    </button>
+                                  </div>
+                                </div>
+                                {sums && (
+                                  <div className="deck-hero-stats">
+                                    <div className="deck-stat">
+                                      <span>{t(lang, 'decks.totalLow')}</span>
+                                      <b>{sums.priced > 0 ? fmtEur(lang, sums.deckLow) : '—'}</b>
+                                      {sums.priced > 0 && sums.priced < deckCount(d) && <small>{t(lang, 'decks.partialPrice')}</small>}
+                                    </div>
+                                    {missCopies > 0 && (
+                                      <button
+                                        type="button"
+                                        className="deck-stat deck-stat-warn"
+                                        aria-expanded={missingExpanded}
+                                        title={t(lang, missingExpanded ? 'decks.hideMissing' : 'decks.showMissing')}
+                                        onClick={(e) => { e.stopPropagation(); setMissingExpanded((v) => !v) }}
+                                      >
+                                        <span>{t(lang, 'decks.missingCopies')}</span>
+                                        <b>{sums.missingPriced > 0 ? fmtEur(lang, sums.missingLow) : '—'}</b>
+                                        <small>
+                                          {under.length} {cardWord(lang, under.length)} · {missCopies} {copyWord(lang, missCopies)}
+                                          <Icon name={missingExpanded ? 'chevron-up' : 'chevron-down'} size={14} />
+                                        </small>
+                                      </button>
+                                    )}
+                                  </div>
+                                )}
+                                <div className="deck-hero-actions" onClick={(e) => e.stopPropagation()}>
+                                  {isDeckComplete(d.cards) && (
+                                    <button type="button" className="btn small" onClick={() => openHandTester(d)}>
+                                      <Icon name="hand" />{t(lang, 'hand.open')}
+                                    </button>
+                                  )}
+                                  {legendId && (
+                                    <button type="button" className="btn small" title={t(lang, 'decks.matchupTitle')} onClick={() => setMatchupDeckId(d.id)}>
+                                      <Icon name="swords" />{t(lang, 'decks.matchup')}
+                                    </button>
+                                  )}
+                                  {d.cards.some((c) => sectionOf(c) === 'main') && (
+                                    <button type="button" className="btn small" title={t(lang, 'ds.openTitle')} onClick={() => setStatsDeckId(d.id)}>
+                                      <Icon name="chart-column" />{t(lang, 'ds.open')}
+                                    </button>
+                                  )}
+                                  {(deckVersions[d.id]?.length ?? 0) > 1 && (
+                                    <button type="button" className="btn small" title={t(lang, 'hist.openTitle')} onClick={() => setHistoryDeckId(d.id)}>
+                                      <Icon name="history" />{t(lang, 'hist.open')}
+                                    </button>
+                                  )}
+                                </div>
+                              </div>
+                            ) : (
+                              <div className="grow deck-acc-title">
+                                <span className="name">{d.name}</span>
+                                <span className="deck-acc-count">· {deckCount(d)} {cardWord(lang, deckCount(d))}</span>
+                              </div>
+                            )}
+                            {!expanded && groupButton(d)}
+                            {!expanded && (
+                              <button
+                                type="button"
+                                className="btn icon danger deck-trash"
+                                title={t(lang, 'decks.delete')}
+                                aria-label={t(lang, 'decks.delete')}
+                                onClick={(e) => {
+                                  e.stopPropagation()
+                                  setDeckConfirm({ kind: 'one', id: d.id, name: d.name })
+                                }}
+                              >
+                                <Icon name="trash" size={16} />
+                              </button>
+                            )}
+                          </div>
+                          {expanded && (
+                            <div className="deck-acc-body">
+                              {renderOpenDeck()}
+                            </div>
+                          )}
                         </div>
-                      )}
-                    </div>
-                  )
-                })}
+                      )
+                    })}
+                  </section>
+                ))}
               </div>
-
+              {groupMenu && (
+                <GroupMenu
+                  key={groupMenu}
+                  lang={lang}
+                  groups={deckGroups}
+                  current={deckGroups.find((g) => g.id === decks.find((d) => d.id === groupMenu)?.group)?.id ?? null}
+                  onPick={(id) => moveToGroup(groupMenu, id)}
+                  onCreate={(name) => { const made = { id: uid(), name }; moveToGroup(groupMenu, made.id, made) }}
+                  onClose={(outside) => { setGroupMenu(null); if (outside) swallowNextClick() }}
+                />
+              )}
             </section>
 
             <section className="panel col-fill">
@@ -5527,12 +5600,12 @@ export default function App() {
                   <input type="checkbox" checked={deckOwnedOnly} onChange={(e) => setDeckOwnedOnly(e.target.checked)} /> {t(lang, 'catalog.ownedOnly')}
                 </label>
               </div>
-              <div className="list">
+              <div className="list" ref={deckPool} onScroll={(e) => { poolPlaces.current.top[activeSection] = e.currentTarget.scrollTop }}>
                 {!activeDeck && <div className="empty">{t(lang, 'decks.pickFirst')}</div>}
                 {activeDeck && sectionNeedsLegend(activeSection) && !hasLegend(activeDeck.cards) && (
                   <div className="empty deck-gate">{t(lang, 'decks.legendLocked')}</div>
                 )}
-                {activeDeck && !(sectionNeedsLegend(activeSection) && !hasLegend(activeDeck.cards)) && cards
+                {activeDeck && !(sectionNeedsLegend(activeSection) && !hasLegend(activeDeck.cards)) && orElse(cards
                   .filter((c) => {
                     if (!cardFitsSection(c, activeSection)) return false
                     // Plain runes have their own counter per domain; the list offers every other rune
@@ -5566,7 +5639,7 @@ export default function App() {
                         title: locked ? t(lang, 'decks.legendLocked') : full ? t(lang, 'decks.limitReached', { cap: SECTION_CAPS[activeSection] }) : undefined,
                       },
                     })
-                  })}
+                  }), <div className="empty">{q.trim() ? t(lang, 'decks.noHits', { q: q.trim(), section: SECTION_LABEL[activeSection] }) : t(lang, 'invest.none')}</div>)}
               </div>
             </section>
           </div>
@@ -5602,7 +5675,7 @@ export default function App() {
                 {borrowed.map((g) => {
                   const expanded = g.id === activeBorrowedId
                   return (
-                    <div key={g.id} className={`deck-acc-item${expanded ? ' expanded active' : ''}`}>
+                    <div key={g.id} data-row={g.id} className={`deck-acc-item${expanded ? ' expanded active' : ''}`}>
                       <div
                         className="deck-acc-head"
                         role="button"
@@ -5619,13 +5692,7 @@ export default function App() {
                           else setActiveBorrowedId(g.id)
                         }}
                       >
-                        <span
-                          className="deck-drag"
-                          title={t(lang, 'borrowed.reorder')}
-                          aria-label={t(lang, 'borrowed.reorder')}
-                          onClick={(e) => e.stopPropagation()}
-                          onPointerDown={(e) => onDeckReorderPointerDown(e, g.id, 'borrow')}
-                        ><Icon name="grip" size={14} /></span>
+                        <Grip title={t(lang, 'borrowed.reorder')} onGrab={(e) => sortByHand(e, g.id, 'borrow')} />
                         <span className="deck-acc-chevron" aria-hidden><Icon name={expanded ? 'chevron-down' : 'chevron-right'} size={14} /></span>
                         <div className="grow deck-acc-title">
                           {expanded ? (
@@ -6675,8 +6742,8 @@ export default function App() {
                 ? t(lang, 'decks.deleteAllConfirm')
                 : deckConfirm.kind === 'borrowAll'
                   ? t(lang, 'borrowed.deleteAllConfirm')
-                  : deckConfirm.kind === 'borrow'
-                    ? t(lang, 'borrowed.deleteConfirm', { name: deckConfirm.name })
+                  : deckConfirm.kind === 'borrow' || deckConfirm.kind === 'group'
+                    ? t(lang, deckConfirm.kind === 'group' ? 'groups.deleteConfirm' : 'borrowed.deleteConfirm', { name: deckConfirm.name })
                     : deckConfirm.kind === 'settle'
                     ? t(lang, deckConfirm.from ? 'borrowed.keepConfirm' : 'borrowed.gaveConfirm', { what: deckConfirm.what })
                     : deckConfirm.kind === 'wish'
