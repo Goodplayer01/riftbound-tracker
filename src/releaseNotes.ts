@@ -6,6 +6,24 @@ export const RELEASES_URL = 'https://github.com/Goodplayer01/riftbound-tracker/r
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '3.0.6',
+    date: '2026-12-31',
+    de: [
+      'Ein Set öffnet sich jetzt aus seiner Kachel: Bild, Ringe und Name fliegen an ihren Platz über den Karten und auf dem Rückweg wieder in die Kachel',
+      'Suchst, filterst oder sortierst du, gleiten die Karten an ihren neuen Platz, statt zu springen. Das gilt im Katalog, in den Sets, in Decks und in jeder Suchliste, genauso für die Spieler eines Events, die Stores bei Local Events und die Banner-Auswahl',
+      'Blendest du die Suche rechts aus oder ein, schiebt sie sich zur Seite und wieder herein. Die Liste links nimmt den Platz mit, und was du gerade ansiehst, bleibt stehen',
+      'Die Fenster für Verkauf, Einkauf und Tausch wachsen mit jeder Karte mit. Auch der Handtester, Matchup, der Verlauf auf Home, Rulings, der Schnellimport, Menüs und Hinweise bewegen sich jetzt',
+      'Lässt du eine Karte los, während die Liste darunter noch scrollt, kommt sie jetzt immer an. Vorher ging sie dabei manchmal verloren',
+    ],
+    en: [
+      'A set now opens out of its tile: picture, rings and name fly to their place above the cards and on the way back into the tile again',
+      'When you search, filter or sort, the cards glide to their new place instead of jumping. That goes for the catalogue, sets, decks and every search list, and also for the players of an event, the stores in Local Events and the banner picker',
+      'Hide or show the search on the right and it slides off to the side and back in. The list on the left takes the room, and what you are looking at stays where it is',
+      'The windows for sales, purchases and trades grow with every card. The hand tester, Matchup, the history on Home, rulings, the quick import, menus and notifications move now too',
+      'Let go of a card while the list below it is still scrolling and it now always arrives. Before, it was sometimes lost',
+    ],
+  },
+  {
     version: '3.0.5',
     date: '2026-12-31',
     de: [

@@ -106,10 +106,10 @@ export function ValueHistory(props: {
       <h2 className="section-title">{t(lang, 'value.title')}</h2>
     </header>
   )
-  if (!Object.values(collection).some((o) => o.qty || o.foil)) return <div className="value-view">{head}<div className="panel empty">{t(lang, 'value.empty')}</div></div>
+  if (!Object.values(collection).some((o) => o.qty || o.foil)) return <div className="value-view sub-view">{head}<div className="panel empty">{t(lang, 'value.empty')}</div></div>
 
   return (
-    <div className="value-view">
+    <div className="value-view sub-view">
       {head}
       <section className="panel">
         <header className="vh-head">

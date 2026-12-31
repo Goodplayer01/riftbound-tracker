@@ -93,9 +93,14 @@ export function GroupMenu({ lang, groups, current, onPick, onCreate, onClose }: 
   const box = useRef<HTMLDivElement | null>(null)
   const close = useRef(onClose)
   close.current = onClose
-  const show = useCallback((el: HTMLDivElement | null) => {
+  const show = useCallback((el: HTMLDivElement) => {
     box.current = el
-    if (el && !el.matches(':popover-open')) el.showPopover()
+    if (!el.matches(':popover-open')) el.showPopover()
+    // While it fades out its button is no longer the anchor, so it is told where it is.
+    return () => {
+      const { left, top } = el.getBoundingClientRect()
+      Object.assign(el.style, { inset: `${top}px auto auto ${left}px`, margin: 0 })
+    }
   }, [])
   useEffect(() => {
     const press = (e: PointerEvent) => { if (!box.current?.contains(e.target as Node)) close.current(true) }

@@ -237,7 +237,7 @@ export function RulesView({ lang, file, failed, rulings, rulingsFailed, target, 
           {faq && !rulings ? (
             <div className="panel empty">{t(lang, rulingsFailed ? 'rulings.failed' : 'rulings.loading')}</div>
           ) : (
-            <div className="panel rules-list">
+            <div key={doc?.id ?? 'faq'} className="panel rules-list">
               {ruleRows}
               {faqRows}
               {searching && found === 0 && <div className="empty">{t(lang, faq ? 'rulings.none' : 'rules.none')}</div>}

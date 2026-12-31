@@ -94,7 +94,7 @@ export function SetShelf({ lang, sets, rarities, cards, onOpen }: {
         const [tone, second] = SET_RGB[s.id.split('-')[0]] ?? [PLAIN]
         const fan = hasSetArt(s.id) ? [] : setFaces(cards, s.id)
         return (
-          <article key={s.id} className="set-tile" style={{ '--i': i, '--set': tone, '--set2': second ?? tone } as CSSProperties}>
+          <article key={s.id} data-set={s.id} className="set-tile" style={{ '--i': i, '--set': tone, '--set2': second ?? tone } as CSSProperties}>
             <div className="set-head">
               <SetRings s={s} />
               <div className="set-text">
@@ -117,7 +117,7 @@ export function SetShelf({ lang, sets, rarities, cards, onOpen }: {
               ))}
             </div>
             {nexus && (
-              <button type="button" className="set-nexus" onClick={() => onOpen(nexus.id)}>
+              <button type="button" data-set={nexus.id} className="set-nexus" onClick={() => onOpen(nexus.id)}>
                 <Rings parts={[['cards', nexus.total ? nexus.owned / nexus.total : 0]]}><SetEmblem setId={nexus.id} /></Rings>
                 <b>Nexus Night</b>
                 <small>{nexus.owned} / {nexus.total}</small>

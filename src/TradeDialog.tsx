@@ -5,7 +5,9 @@ import { ownedQty } from './collection'
 import { givenEur, type CopyLot } from './copies'
 import { MoneyInput } from './CopyEditor'
 import { displayCardName } from './deckHelpers'
+import { Glide } from './Glide'
 import { Icon } from './Icon'
+import { Count } from './motion'
 import { dayText, fmtEur, t, type Lang } from './i18n'
 import { peek } from './peek'
 import { cardMatchesQuery } from './search'
@@ -97,7 +99,7 @@ export function TradeDialog({ lang, ask, shelf, byId, findCards, foilOnly, price
         </div>
       </div>
       {lines.length > 0 && <div className="buy-cols"><span>{t(lang, 'trade.each')}</span></div>}
-      <ul className="sold-list" onKeyDown={(e) => { if (e.key === 'Enter' && (e.target as HTMLElement).closest('.money-input')) search.current?.focus() }}>
+      <Glide as="ul" grow className="sold-list" onKeyDown={(e) => { if (e.key === 'Enter' && (e.target as HTMLElement).closest('.money-input')) search.current?.focus() }}>
         {lines.map((l) => {
           const c = byId.get(l.id)
           const sale = l.log && shelf.soldLog.find((e) => e.id === l.log)
@@ -127,7 +129,7 @@ export function TradeDialog({ lang, ask, shelf, byId, findCards, foilOnly, price
                   )}
                   <div className="qty">
                     <button type="button" disabled={l.n <= 1} aria-label={t(lang, 'sold.less')} onClick={() => patch(l.key, { n: l.n - 1 })}>−</button>
-                    <b>{l.n}</b>
+                    <Count n={l.n} />
                     <button type="button" aria-label={t(lang, 'sold.more')} onClick={() => patch(l.key, { n: l.n + 1 })}>+</button>
                   </div>
                 </>
@@ -139,7 +141,7 @@ export function TradeDialog({ lang, ask, shelf, byId, findCards, foilOnly, price
             </li>
           )
         })}
-      </ul>
+      </Glide>
       <CardFinder lang={lang} label={t(lang, 'trade.find')} field={search} autoFocus find={find} onPick={pick} />
       <div className="sold-settings buy-settings trade-settings">
         <label>

@@ -66,7 +66,7 @@ export function SoldView({ lang, log, byId, onOpenCard, onDelete, onSell }: {
 
   if (!log.length) {
     return (
-      <section className="panel sold-none">
+      <section className="panel sold-none sub-view">
         <div className="home-empty">
           <span className="app-toast-icon" aria-hidden><Icon name="sold" size={20} /></span>
           <span>{t(lang, 'sold.empty')}</span>
@@ -85,7 +85,7 @@ export function SoldView({ lang, log, byId, onOpenCard, onDelete, onSell }: {
   const copies = (n: number, key: string) => t(lang, n === 1 ? `${key}.1` : key, { n })
 
   return (
-    <div className="sold-page" style={{ '--columns': columns } as CSSProperties}>
+    <div className="sold-page sub-view" style={{ '--columns': columns } as CSSProperties}>
       <section className="panel sold-sum">
         <div className="vh-sum">
           <small>{t(lang, known ? 'sold.profit' : 'sold.revenue')}</small>

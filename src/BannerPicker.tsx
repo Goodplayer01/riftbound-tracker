@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { faceStyle, PLAIN } from './bannerArt'
 import { cardThumb } from './cardImages'
 import { cardKey, displayCardName, printScore } from './deckHelpers'
+import { Glide } from './Glide'
 import { Icon } from './Icon'
 import { t, type Lang } from './i18n'
 import { cardMatchesQuery } from './search'
@@ -50,7 +51,7 @@ export function BannerPicker({ lang, prints, picked, onPick, onClose }: {
           <button type="button" className={`chip${picked ? '' : ' active'}`} aria-pressed={!picked} onClick={() => pick(null)}>{t(lang, 'banner.auto')}</button>
         </div>
         {shown.length === 0 && <p className="empty">{t(lang, 'banner.none')}</p>}
-        <div className="ban-grid">
+        <Glide className="ban-grid">
           {shown.map((l) => (
             <div key={l[0].id} className="ban-legend" role="group" aria-label={displayCardName(l[0])}>
               <h3>{l[0].name}<small>{l[0].subtitle}</small></h3>
@@ -68,7 +69,7 @@ export function BannerPicker({ lang, prints, picked, onPick, onClose }: {
               ))}
             </div>
           ))}
-        </div>
+        </Glide>
       </div>
     </div>
   )

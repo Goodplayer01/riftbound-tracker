@@ -149,7 +149,7 @@ export function HomeView({ lang, profile, legend, onBanner, onSetup, value, poin
           <button type="button" className="btn small" onClick={() => onGo('buy')}><Icon name="card-plus" />{t(lang, 'buy.open')}</button>
         </section>
       </div>
-      {found && <EventHistory lang={lang} events={events} />}
+      {found && <EventHistory lang={lang} events={events} span={range} />}
       <div className="home-band">
         {moved && movers(t(lang, 'home.up'), week?.up)}
         {moved && movers(t(lang, 'home.down'), week?.down)}

@@ -63,7 +63,7 @@ export function RoadmapView({ lang, cards, sets, openLink }: { lang: Lang; cards
   const flag = (i: RoadmapItem) => i.country === 'DE' && <img className="rm-flag" src="flags/de.svg" alt="" />
 
   return (
-    <div className="rules-page roadmap-page">
+    <div className="rules-page roadmap-page sub-view">
       <h2 className="section-title">{t(lang, 'roadmap.title')}</h2>
       <p className="help">{t(lang, 'roadmap.help')}</p>
       {!file ? (

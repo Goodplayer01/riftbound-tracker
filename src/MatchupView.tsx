@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { cardThumb } from './cardImages'
 import { displayCardName, matchCardByName } from './deckHelpers'
+import { Glide } from './Glide'
 import { Icon } from './Icon'
+import { Count } from './motion'
 import { t, type Lang } from './i18n'
 import { legendKey, matchupRows, matchupsFile, type MatchupRow } from './matchups'
 import { cardMatchesQuery } from './search'
@@ -216,7 +218,7 @@ export function MatchupView({
 
   const renderSwap = (dir: 'out' | 'in', lines: (SwapLine & { advice: Advice | null; lists: number | null })[]) => (
     <section className="mu-swap">
-      <h5>{t(lang, dir === 'out' ? 'mu.out' : 'mu.in')} <b>{dir === 'out' ? outN : inN}</b></h5>
+      <h5>{t(lang, dir === 'out' ? 'mu.out' : 'mu.in')} <Count n={dir === 'out' ? outN : inN} /></h5>
       <ul className="mu-cards">
         {lines.map(({ name, card, qty, advice, lists: runs }) => {
           const n = plan[dir][name] || 0
@@ -231,7 +233,7 @@ export function MatchupView({
               </span>
               <div className="qty">
                 <button type="button" disabled={n <= 0} aria-label={`${name}: ${t(lang, 'sold.less')}`} onClick={() => set(n - 1)}>−</button>
-                <b className={n ? 'have' : ''}>{n}/{qty}</b>
+                <Count n={n} className={n ? 'have' : ''}>/{qty}</Count>
                 <button type="button" disabled={n >= qty} aria-label={`${name}: ${t(lang, 'sold.more')}`} onClick={() => set(n + 1)}>+</button>
               </div>
             </li>
@@ -313,10 +315,10 @@ export function MatchupView({
         <div className="mu-body">
           <div className="mu-lists">
             <input className="field" type="search" value={q} placeholder={t(lang, 'mu.search')} aria-label={t(lang, 'mu.search')} onChange={(e) => setQ(e.target.value)} />
-            {opponents.length ? <ul className="mu-list">{opponents.map(renderOpponent)}</ul> : <p className="sub">{t(lang, 'mu.none')}</p>}
+            {opponents.length ? <Glide as="ul" className="mu-list">{opponents.map(renderOpponent)}</Glide> : <p className="sub">{t(lang, 'mu.none')}</p>}
           </div>
 
-          <div className="mu-detail">
+          <div key={opp ?? ''} className="mu-detail">
             {!detail && <div className="empty">{t(lang, 'mu.pick')}</div>}
             {detail && oppCard && opp && (
               <>
