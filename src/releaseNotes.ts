@@ -6,6 +6,12 @@ export const RELEASES_URL = 'https://github.com/Goodplayer01/riftbound-tracker/r
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '2.5.0',
+    date: '2026-12-31',
+    de: ['Kartendetails: Der Scrollbalken neben dem Kartenbild ist weg. Geht es weiter, blendet der Text am Rand weich aus'],
+    en: ['Card details: the scrollbar beside the card art is gone. Where there is more to read, the text fades out at the edge'],
+  },
+  {
     version: '2.4.8',
     date: '2026-12-31',
     de: ['Sicherheitsupdates für Pakete, die in der App stecken'],
