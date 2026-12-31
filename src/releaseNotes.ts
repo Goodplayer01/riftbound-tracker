@@ -6,6 +6,24 @@ export const RELEASES_URL = 'https://github.com/Goodplayer01/riftbound-tracker/r
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '3.0.7',
+    date: '2027-01-01',
+    de: [
+      'Der Pfeil zum Auf- und Zuklappen steht bei Decks und Ausgeliehen jetzt immer an derselben Stelle, Kategorie und Papierkorb daneben. Klickst du nach dem Zuklappen noch mal, triffst du also nicht mehr aus Versehen den Papierkorb',
+      'Unter der Maus bekommt der Pfeil einen Kreis, auch bei den Kategorien. Beim Klick dreht er sich auf der Stelle',
+      'Ein Doppelklick trifft nicht mehr, was sich gerade erst öffnet oder unter einem geschlossenen Fenster liegt. Vorher konnte er so im Katalog ein Exemplar hinzufügen oder bei Ausgeliehen eine Karte als zurückgegeben austragen',
+      'Bei Ausgeliehen fächern sich die Karten nach links auf und lassen den Papierkorb frei',
+      'Deckwert und „Fehlt dir noch“ stehen im geöffneten Deck wieder groß da. In 3.0.6 waren die Zahlen klein und grau',
+    ],
+    en: [
+      'The arrow that opens and closes a deck or a borrowed entry now always stands in the same place, with category and bin beside it. Click once more after closing and you no longer hit the bin by accident',
+      'Under the mouse the arrow gets a circle, in the category headings too. A click turns it on the spot',
+      'A double click no longer hits what is only just opening or lies under a window you closed. Before, it could add a copy in the catalogue that way or mark a borrowed card as returned',
+      'In Borrowed the cards fan out to the left and leave the bin free',
+      'Deck value and "Still missing" are big again in an open deck. In 3.0.6 the numbers were small and grey',
+    ],
+  },
+  {
     version: '3.0.6',
     date: '2026-12-31',
     de: [

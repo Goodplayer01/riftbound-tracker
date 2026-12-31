@@ -941,6 +941,8 @@ const HIDE_NN_KEY = 'riftbound-hide-nexus-night'
 const STORE_HOME_KEY = 'rb.storeHome.v1'
 /** Where a card flies that goes into the collection. */
 const SETS_SIGN = '.side-item[data-tab="collection"] > .ico'
+/** The sign at the right end of a deck and of a borrowed entry, one and the same open and closed (it turns, unfold.ts). */
+const FOLD_ARROW = <span className="deck-acc-chevron" aria-hidden><Icon name="chevron-down" size={18} /></span>
 /** Source review skips copies cheaper than this: nobody sorts bulk. */
 const REVIEW_MIN_EUR = 1
 
@@ -5435,7 +5437,6 @@ export default function App() {
                                       <Icon name="trash" size={16} />
                                     </button>
                                   </div>
-                                  <span className="deck-acc-chevron" aria-hidden><Icon name="chevron-up" size={16} /></span>
                                 </div>
                                 {sums && (
                                   <div className="deck-hero-stats">
@@ -5502,6 +5503,7 @@ export default function App() {
                                 </span>
                               </>
                             )}
+                            {FOLD_ARROW}
                           </div>
                           {expanded && (
                             <div className="deck-acc-body">
@@ -5618,6 +5620,7 @@ export default function App() {
                         className="deck-acc-head"
                         role="button"
                         tabIndex={0}
+                        aria-expanded={expanded}
                         onClick={() => {
                           if (!deckDragged.current) unfold(rowList('borrowed'), () => setActiveBorrowedId(expanded ? null : g.id), g)
                         }}
@@ -5668,7 +5671,6 @@ export default function App() {
                                   onClick={() => setDeckConfirm({ kind: 'borrow', id: g.id, name: g.name })}
                                 ><Icon name="trash" size={16} /></button>
                               </div>
-                              <span className="deck-acc-chevron" aria-hidden><Icon name="chevron-up" size={16} /></span>
                             </div>
                             <div className="deck-hero-actions" onClick={(e) => e.stopPropagation()}>
                               <div className="stores-view-switch borrow-direction" role="tablist">
@@ -5715,7 +5717,7 @@ export default function App() {
                             </button>
                           </span>
                         )}
-                        {!expanded && <span className="deck-acc-chevron" aria-hidden><Icon name="chevron-down" size={16} /></span>}
+                        {FOLD_ARROW}
                       </div>
                       {expanded && (
                         <div className="deck-acc-body">

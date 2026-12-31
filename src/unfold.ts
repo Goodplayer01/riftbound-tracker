@@ -1,7 +1,7 @@
 import { flushSync } from 'react-dom'
 import { ways, type Box, type Way } from './foldWays'
 import { calm, GLIDE, SPRING } from './motion'
-import { hushPeek } from './peek'
+import { hushPeek, pointerIn } from './peek'
 
 /**
  * Decks and borrowed entries open and close, and so do the blocks in an open one (the missing cards, the import). React
@@ -19,8 +19,8 @@ const CLOSE = 400
 type Place = number[]
 type Move = { from: Place; to: Place }
 type Style = Partial<CSSStyleDeclaration>
-/** Something a row has open and closed, with what it takes to draw a copy of it. */
-type Part = { el: HTMLElement; at: Place; w: number; h: number; style: Style }
+/** Something a row has open and closed, with what it takes to draw a copy of it. `seen`: its opacity. */
+type Part = { el: HTMLElement; at: Place; w: number; h: number; seen: number; style: Style }
 let running: { clock: Animation; moves: Map<string, Move>; rest: () => void } | null = null
 
 /** Everything is where it belongs at once: before somebody else measures the list. */
@@ -77,15 +77,18 @@ function inside(row: HTMLElement) {
   const parts = new Map<string, Part>()
   const add = (key: string, el: HTMLElement | null, at: (el: HTMLElement) => Place) => {
     if (!el) return
-    const { border, borderRadius, boxShadow, backgroundImage, maskImage } = getComputedStyle(el)
-    parts.set(key, { el, at: at(el), w: el.offsetWidth, h: el.offsetHeight, style: { border, borderRadius, boxShadow, backgroundImage, maskImage } })
+    const { opacity, border, borderRadius, boxShadow, backgroundImage, maskImage, backgroundColor, color } = getComputedStyle(el)
+    parts.set(key, { el, at: at(el), w: el.offsetWidth, h: el.offsetHeight, seen: +opacity, style: { border, borderRadius, boxShadow, backgroundImage, maskImage, backgroundColor, color } })
   }
   add('name', head.querySelector('.deck-line > .name, .deck-hero-name'), textAt)
-  add('arrow', head.querySelector('.deck-acc-chevron'), cardAt)
   add('legend', head.querySelector(':scope > :is(.legend-art, img.deck-thumb-lg)'), legendAt)
   for (const el of row.querySelectorAll<HTMLElement>('.card-fan > img')) add(el.dataset.face!, el, cardAt)
   for (const el of row.querySelectorAll<HTMLElement>('.art-row > img.deck-thumb')) add(el.parentElement!.dataset.row!, el, cardAt)
-  return { frame: row.className, tall: head.offsetHeight, light: getComputedStyle(head).backgroundColor, head: [...head.children] as HTMLElement[], body: row.children[1] as HTMLElement | undefined, parts }
+  // Last, so they lie over whatever flies past.
+  add('tools', head.querySelector(':scope > .deck-line-tools'), cardAt)
+  add('arrow', head.querySelector(':scope > .deck-acc-chevron'), cardAt)
+  const rest = ([...head.children] as HTMLElement[]).filter((el) => el !== parts.get('arrow')?.el)
+  return { frame: row.className, tall: head.offsetHeight, light: getComputedStyle(head).backgroundColor, head: rest, body: row.children[1] as HTMLElement | undefined, parts }
 }
 
 /** The look a row had. React has let go of most of its nodes, what is still in use is copied. */
@@ -101,7 +104,7 @@ function looked({ frame, light, head, body }: ReturnType<typeof inside>) {
 }
 
 /** What comes in one after the other when a row opens. */
-const PARTS = '.deck-hero-names > :not(.deck-hero-name), .deck-hero-tools, .deck-hero-title > .deck-acc-chevron, .deck-hero-stats > *, .deck-hero-actions > *, .deck-acc-body > :not(.deck-sections, .art-rows), .deck-sec-row > *, .deck-sections > .deck-sec, .art-rows > *'
+const PARTS = '.deck-hero-names > :not(.deck-hero-name), .deck-hero-tools, .deck-hero-stats > *, .deck-hero-actions > *, .deck-acc-body > :not(.deck-sections, .art-rows), .deck-sec-row > *, .deck-sections > .deck-sec, .art-rows > *'
 
 /** Changes the list (`change`), then moves everything to its new place. `goal`: the row this is about, brought to the top
  *  of the list or as far into sight as needed. */
@@ -151,6 +154,8 @@ export function unfold(list: Element | null, change: () => void, goal?: { id: st
   const fade = (el: Element, duration: number) => go(el, [{ opacity: done }, { opacity: 0 }], { duration, easing: 'ease-out', fill: 'forwards' })
   /** Comes in once the old look has made room. */
   const come = (el: Element, from = 0) => go(el, [{ opacity: 0 }, { opacity: 0, offset: from }], { duration: ms, easing: 'ease-out' })
+  /** After the last frame it goes from what was seen of it to what the pointer makes of it by then. */
+  const settle = (el: Element, opacity: number) => go(el, [{ opacity, offset: 0 }], { duration: 160, delay: ms, easing: 'ease-out' })
   /** A copy that has arrived fades over the one on the page, which may look a little different by now (the pointer). */
   const land = (copy: Element, real: Element) => {
     go(real, [{ opacity: 0 }, { opacity: 0 }], { duration: ms * 0.8 })
@@ -250,26 +255,49 @@ export function unfold(list: Element | null, change: () => void, goal?: { id: st
       hold(a.el, { backgroundColor: 'transparent', boxShadow: 'none' })
       go(a.el.firstElementChild!, [{ backgroundColor: 'transparent' }, { backgroundColor: 'transparent', offset: 0.5 }], { duration: ms, easing: 'ease-out' })
       for (const el of a.el.querySelectorAll('.deck-line-sub')) come(el, 0.4)
-      for (const el of a.el.querySelectorAll('.deck-line-tools')) go(el, [{ opacity: 0, offset: 0 }], { duration: 160, delay: ms, easing: 'ease-out', fill: 'backwards' })
     }
+
+    // The tools of a closed row are for the pointer, and so is the arrow on its art. It may leave the pointer behind.
+    const kept = !a.open && !!here.parts.get('tools')?.seen && (a.el.firstElementChild!.matches(':focus-visible') || pointerIn(a.left, to.top, a.width, to.height))
 
     // In the order of the closed row: the upper card of its fan stays the upper one.
     for (const key of (a.open ? then : here).parts.keys()) {
       const [p, q] = [then.parts.get(key), here.parts.get(key)]
-      if (!p || !q) continue
       const by = (at: Place, d: number) => at.map((v, i) => (i === 1 ? v + d : v))
+      if (key === 'tools') {
+        // Only a closed row has them, over its art. None can be clicked before the row is closed.
+        if (a.open && p?.seen) fade(send(p.el, p, { margin: '0' }, by(p.at, start - b.real), by(p.at, end - b.real)), 140)
+        if (!q) continue
+        if (kept) come(send(q.el.cloneNode(true) as HTMLElement, q, { margin: '0', opacity: '1' }, by(q.at, start - a.real), by(q.at, end - a.real)), 0.25)
+        hide(q.el)
+        settle(q.el, +kept)
+        continue
+      }
+      if (!p || !q) continue
       const p0 = now.get(`${id} ${key}`) ?? by(p.at, start - b.real)
       const p1 = by(q.at, end - a.real)
-      // Turned over, the old arrow looks like the new one.
-      if (key === 'arrow') p0[3] += a.open ? 180 : -180
       moves.set(`${id} ${key}`, { from: p0, to: p1 })
       own.add(q.el)
+      if (key === 'arrow') {
+        // One and the same, open and closed. It only turns, and loses its circle when it leaves the pointer behind.
+        const sign = send(q.el.cloneNode(true) as HTMLElement, q, q.style, p0, p1)
+        if (!pointerIn(p1[0] - q.w / 2, p1[1] - q.h / 2, q.w, q.h)) {
+          go(sign, [{ backgroundColor: 'transparent' }], { duration: 200, fill: 'forwards' })
+          hold(q.el, { pointerEvents: 'none' })
+        }
+        if (!kept) land(sign, q.el)
+        else {
+          // The tools that come back lie over the one on the page until the end.
+          hold(q.el, { opacity: 0 })
+          settle(q.el, 1)
+        }
+        continue
+      }
       hide(p.el)
-      if (key === 'name' || key === 'arrow') {
-        // The new one starts where the old one was and as it looked. Its row takes it along.
+      if (key === 'name') {
+        // The new one starts where the old one was and as big. Its row takes it along.
         const along = a.open ? end - start : to.top - from.top
-        const like = key === 'name' ? `scale(${p0[2] / p1[2]})` : `rotate(${p0[3]}deg)`
-        go(q.el, [`translate(${p0[0] - p1[0]}px, ${p0[1] - p1[1] + along}px) ${like}`, 'none'].map((transform) => ({ transform, transformOrigin: key === 'name' ? `${q.at[3]}px 50%` : '50% 50%' })))
+        go(q.el, [`translate(${p0[0] - p1[0]}px, ${p0[1] - p1[1] + along}px) scale(${p0[2] / p1[2]})`, 'none'].map((transform) => ({ transform, transformOrigin: `${q.at[3]}px 50%` })))
         continue
       }
       const [opens, closes] = [p, q].map((x) => x.el.matches('.legend-art'))
@@ -294,8 +322,8 @@ export function unfold(list: Element | null, change: () => void, goal?: { id: st
   for (const start of grips) start()
   // The pictures are there from the first frame on, also the one a card lands on.
   for (const { el } of coming) for (const img of el.querySelectorAll('img')) Object.assign(img, { loading: 'eager', decoding: 'sync' })
-  // About when the lower edge gets there.
-  for (const { el, at } of coming) if (!own.has(el)) go(el, [{ opacity: 0, transform: 'translateY(16px)' }, { opacity: 1, transform: 'none' }], { duration: 360, delay: 30 + (130 * Math.max(0, at.top - coming[0].at.top)) / view.height, easing: SPRING, fill: 'backwards' })
+  // About when the lower edge gets there. The tools of the head are where those of the closed row were, so they do not rise.
+  for (const { el, at } of coming) if (!own.has(el)) go(el, [{ opacity: 0, transform: el.matches('.deck-hero-tools') ? 'none' : 'translateY(16px)' }, { opacity: 1, transform: 'none' }], { duration: 360, delay: 30 + (130 * Math.max(0, at.top - coming[0].at.top)) / view.height, easing: SPRING, fill: 'backwards' })
   // The search beside the list belongs to what is open.
   const [last, next] = [before, after].map((rows) => rows.find((r) => r.open)?.id)
   const pool = last !== next && list.closest('.deck-split')?.querySelector('.col-fill > .list')

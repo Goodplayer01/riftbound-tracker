@@ -130,6 +130,10 @@ export const peekSpot = (image: string): Spot | null =>
 let letGo: Spot | null = null
 export const droppedAt = () => letGo
 
+/** Is the pointer in this part of the window, as far as it has told? */
+export const pointerIn = (left: number, top: number, width: number, height: number) =>
+  pointer.x >= left && pointer.x < left + width && pointer.y >= top && pointer.y < top + height
+
 /** Shows the card of the row the pointer is on, or nothing. */
 function look(on: EventTarget | null) {
   if (carried || flying()) return

@@ -7,15 +7,27 @@ const openWindows = () => [...document.querySelectorAll('.card-lightbox:not(.lea
 /** False while another window lies on top or underneath: then Escape is for that one. */
 export const onlyWindow = () => openWindows().length <= 1
 
+/** What a click can open or close: a window, a view, what a deck or a borrowed entry holds. */
+const PLACES = '.card-lightbox, .main, .sub-view, .deck-acc-body, .deck-hero-names button, .deck-hero-tools, .deck-hero-stats, .deck-hero-actions'
+
 /**
- * A click beside a window closes it. Marking text in the window and letting go beside it is no such click, but the
- * browser reports one on the backdrop, the element both ends share, so that one stops here.
+ * Two clicks are not for what they hit and stop here. A click beside a window closes it. Marking text in the window and
+ * letting go beside it is no such click, but the browser reports one on the backdrop, the element both ends share. And the
+ * second click of a double click is for the place of the first one, never for what that has just opened or uncovered.
  */
-export function guardWindows() {
+export function guardClicks() {
   let from: EventTarget | null = null
+  let place: Element | null = null
   document.addEventListener('pointerdown', (e) => { from = e.target }, true)
   document.addEventListener('click', (e) => {
-    if (e.detail && e.target !== from && e.target instanceof Element && e.target.matches('.card-lightbox')) e.stopPropagation()
+    const on = e.target
+    // Not from the pointer.
+    if (!e.detail || !(on instanceof Element)) return
+    const at = on.closest(PLACES)
+    if (e.detail === 1) place = at
+    if (at === place && (on === from || !on.matches('.card-lightbox'))) return
+    e.stopPropagation()
+    e.preventDefault()
   }, true)
 }
 

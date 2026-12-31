@@ -4,13 +4,13 @@ import App from './App'
 import { Intro } from './Intro'
 import { fadeClosed } from './motion'
 import { hushPeek, startPeek } from './peek'
-import { guardWindows } from './windows'
+import { guardClicks } from './windows'
 import '@fontsource-variable/inter'
 import './styles.css'
 
 const root = document.getElementById('root')!
 startPeek()
-guardWindows()
+guardClicks()
 fadeClosed(root, hushPeek)
 createRoot(root).render(
   <StrictMode>
