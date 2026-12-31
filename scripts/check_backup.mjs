@@ -1,4 +1,5 @@
 import { backupGroup, sameGroup, isBackupKey, isEmptyBackup, makeBackup, parseBackup, restoreBackup, summarizeBackup } from '../src/backup.ts'
+import { loadLang } from '../src/i18n.ts'
 import { loadCollection, loadDecks } from '../src/storage.ts'
 
 function assert(cond, msg) {
@@ -85,6 +86,17 @@ assert(withHistory.getItem('rb.deckVersions.v1') === '{"d2":[2]}', 'a history in
 
 // The app reads stored values the same way: a wrong shape gives an empty list or map, never a crash.
 const broken = { 'rb.decks.v1': 'null', 'rb.collection.v1': '[1,2]' }
+// English for somebody new, also at the second start. Data without a stored language comes from up to 2.5.1, when German was the default.
+const langIn = (s) => { globalThis.localStorage = s; return loadLang() }
+const fresh = store({})
+assert(langIn(fresh) === 'en', 'new users start in English')
+fresh.setItem('rb.collection.v1', '{}')
+assert(langIn(fresh) === 'en', 'and stay there once the app has saved something')
+assert(langIn(store({ 'rb.collection.v1': '{}' })) === 'de', 'who had the app before keeps German')
+assert(langIn(store({ 'rb.collection.v1': '{}', 'riftbound-lang': 'en' })) === 'en', 'a picked language stays')
+const { 'riftbound-lang': _picked, ...neverPicked } = user
+restoreBackup(fresh, parseBackup(JSON.stringify(makeBackup(store(neverPicked), '2.5.1'))))
+assert(langIn(fresh) === 'de', 'an old backup without a language brings German back')
 globalThis.localStorage = { getItem: (k) => broken[k] ?? null, setItem: () => {} }
 assert(Array.isArray(loadDecks()) && loadDecks().length === 0, 'null decks read as no decks')
 assert(JSON.stringify(loadCollection()) === '{}', 'a list as collection reads as empty')

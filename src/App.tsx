@@ -1373,6 +1373,8 @@ export default function App() {
     return t(lang, 'update.titleIdle')
   }
 
+  useEffect(() => { document.documentElement.lang = lang }, [lang])
+
   function setAppLang(next: Lang) {
     setLang(next)
     saveLang(next)
@@ -6209,13 +6211,12 @@ export default function App() {
         <HomeSetup
           lang={lang}
           aim={setup}
-          fresh={decks.length === 0 && Object.keys(rawCollection).length === 0}
           riotId={player ? `${player.name}#${player.tag}` : oldPlayerName()}
           place={storeHome}
           legend={bannerLegend()}
+          skip={isUntracked}
           onLang={setAppLang}
           onBanner={() => setBannerOpen(true)}
-          onBackup={() => { closeSetup(); switchTab('backup') }}
           onDone={finishHomeSetup}
           onClose={closeSetup}
         />

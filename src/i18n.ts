@@ -2,14 +2,20 @@ export type Lang = 'de' | 'en'
 
 const STORAGE_KEY = 'riftbound-lang'
 
+/** English until another language is picked. Up to 2.5.1 it was German and only a picked language was stored, so data
+ *  without one belongs to somebody who reads German. The answer is stored at once: the app saves its own keys a moment
+ *  later, and the next start could no longer tell a new user. */
 export function loadLang(): Lang {
+  let lang: Lang = 'en'
   try {
     const v = localStorage.getItem(STORAGE_KEY)
     if (v === 'en' || v === 'de') return v
+    if (localStorage.getItem('rb.collection.v1') !== null) lang = 'de'
   } catch {
-    /* ignore */
+    return lang
   }
-  return 'de'
+  saveLang(lang)
+  return lang
 }
 
 export function saveLang(lang: Lang) {
@@ -406,18 +412,26 @@ const de: Record<string, string> = {
   'banner.auto': 'Zuletzt gespielte Legend',
   'banner.none': 'Keine Legend gefunden.',
   'setup.welcome': 'Willkommen bei Deakrix',
+  'setup.langLead': 'Wähl zuerst deine Sprache. Du kannst sie später jederzeit unten links ändern.',
+  'setup.backupTitle': 'Wohin mit deinen Sicherungen?',
+  'setup.backupLead': 'Deakrix sichert deine Sammlung einmal am Tag von selbst in diesen Ordner. Am besten liegt er in deiner Cloud oder auf einer zweiten Festplatte.',
+  'setup.folder': 'Dein Sicherungsordner',
+  'setup.found': 'Sicherung vom {date} gefunden',
+  'setup.restore': 'Sicherung laden',
+  'setup.fromFile': 'Ich habe eine Sicherung als Datei',
   'setup.title': 'Home einrichten',
-  'setup.lead': 'Trag deine Riot-ID ein, dann füllt sich dein Homescreen von selbst: Winrate, deine Events, deine Gegner und was als Nächstes ansteht.',
+  'setup.lead': 'Mit deiner Riot-ID füllt sich dein Homescreen von selbst: Winrate, Events und Gegner.',
   'setup.open': 'Riot-ID eintragen',
-  'setup.idHint': 'Mit Tag, so wie auf playriftbound.com: Name#EUW',
+  'setup.idHint': 'Mit Tag, wie auf playriftbound.com',
   'setup.place': 'Dein Ort',
   'setup.optional': '(optional)',
-  'setup.placeHint': 'Für deine nächsten Events und die Local Events in deiner Nähe',
-  'setup.note': 'Die App sucht dich in allen offiziellen Events in Deutschland seit Ende September 2026. Beim ersten Mal dauert das ein paar Minuten und läuft nebenbei. Deine Riot-ID bleibt auf deinem PC.',
+  'setup.placeHint': 'Für Events in deiner Nähe',
+  'setup.note': 'Die App findet offizielle Events in Deutschland seit Ende September 2026. Deine Riot-ID bleibt auf deinem PC.',
+  'setup.back': 'Zurück',
+  'setup.next': 'Weiter',
   'setup.go': "Los geht's",
   'setup.skip': 'Erst mal ohne',
   'setup.save': 'Speichern',
-  'setup.backup': 'Ich habe eine Sicherung',
 
   'games.wins': '{n} Siege',
   'games.wins.1': '{n} Sieg',
@@ -1498,18 +1512,26 @@ const en: Record<string, string> = {
   'banner.auto': 'Last played Legend',
   'banner.none': 'No Legend found.',
   'setup.welcome': 'Welcome to Deakrix',
+  'setup.langLead': 'Pick your language first. You can change it any time at the bottom left.',
+  'setup.backupTitle': 'Where should your backups go?',
+  'setup.backupLead': 'Deakrix saves your collection to this folder once a day by itself. Your cloud folder or a second drive is the best place for it.',
+  'setup.folder': 'Your backup folder',
+  'setup.found': 'Found a backup from {date}',
+  'setup.restore': 'Load backup',
+  'setup.fromFile': 'I have a backup as a file',
   'setup.title': 'Set up Home',
-  'setup.lead': 'Enter your Riot ID and your home screen fills by itself: win rate, your events, your opponents and what comes next.',
+  'setup.lead': 'With your Riot ID the home screen fills by itself: win rate, events and opponents.',
   'setup.open': 'Enter Riot ID',
-  'setup.idHint': 'With the tag, like on playriftbound.com: Name#EUW',
+  'setup.idHint': 'With the tag, like on playriftbound.com',
   'setup.place': 'Your place',
   'setup.optional': '(optional)',
-  'setup.placeHint': 'For your next events and Local Events near you',
-  'setup.note': 'The app looks for you in all official events in Germany since the end of September 2026. The first time takes a few minutes and runs in the background. Your Riot ID stays on your PC.',
+  'setup.placeHint': 'For events near you',
+  'setup.note': 'The app finds official events in Germany since the end of September 2026. Your Riot ID stays on your PC.',
+  'setup.back': 'Back',
+  'setup.next': 'Continue',
   'setup.go': "Let's go",
   'setup.skip': 'Not now',
   'setup.save': 'Save',
-  'setup.backup': 'I have a backup',
 
   'games.wins': '{n} wins',
   'games.wins.1': '{n} win',

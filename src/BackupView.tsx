@@ -20,6 +20,26 @@ export function importJustDone() {
   }
 }
 
+/** Puts parts of a backup (all by default) in place of the app's own, all of them or none, and starts the window anew.
+ *  `said` are the parts the Backup tab names afterwards; without it the app opens as usual. */
+export async function loadParts(file: BackupFile, parts?: ReadonlySet<BackupGroup>, said?: BackupGroup[]) {
+  const before = makeBackup(localStorage, '')
+  try {
+    restoreBackup(localStorage, file, parts)
+  } catch (e) {
+    restoreBackup(localStorage, before)
+    throw e
+  }
+  try {
+    if (said) sessionStorage.setItem(IMPORT_DONE_KEY, JSON.stringify(said))
+  } catch {
+    // Only the message after the reload is lost.
+  }
+  // In the app the main process reloads: the window's navigation lock blocks location.reload().
+  if (window.riftbound?.reload) await window.riftbound.reload()
+  else location.reload()
+}
+
 async function currentJson() {
   const version = (await window.riftbound?.getVersion().catch(() => '')) || ''
   return JSON.stringify(makeBackup(localStorage, version))
@@ -175,20 +195,7 @@ export function BackupView({ lang, skip }: { lang: Lang; skip: (id: string) => b
       const saved = await api!.backupWrite('before-import', JSON.stringify(pre))
       if (!saved.ok) throw new Error(saved.error)
     }
-    try {
-      restoreBackup(localStorage, confirm.file, picked)
-    } catch (e) {
-      restoreBackup(localStorage, pre)
-      throw e
-    }
-    try {
-      sessionStorage.setItem(IMPORT_DONE_KEY, JSON.stringify([...picked]))
-    } catch {
-      // Only the message after the reload is lost.
-    }
-    // In the app the main process reloads: the window's navigation lock blocks location.reload().
-    if (api?.reload) await api.reload()
-    else location.reload()
+    await loadParts(confirm.file, picked, [...picked])
   })
 
   const kindLabel = (k: BackupKind) => t(lang, `backup.kind.${k}`)
