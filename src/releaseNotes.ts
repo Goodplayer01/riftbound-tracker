@@ -6,6 +6,32 @@ export const RELEASES_URL = 'https://github.com/Goodplayer01/riftbound-tracker/r
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '2.5.2',
+    date: '2026-12-31',
+    de: [
+      'Wertverlauf neu gemacht: großes Diagramm mit Datum und Wert unter der Maus, Gewinner und Verlierer nebeneinander. Er beginnt jetzt am 23. Oktober 2026, denn an dem Tag hat die Preisquelle gewechselt, und ältere Preise haben falsche Gewinner und Verlierer erzeugt',
+      'Sets im neuen Look: Ringe für Karten und Foils, Fortschritt pro Seltenheit, Wert und was der Rest kostet. Nexus Night steht direkt beim Set',
+      'Termine: Der nächste Termin, das nächste Set und das nächste Event in Deutschland stehen groß oben, darunter alles nach Monat',
+      'Übersicht: gleichmäßigere Spalten, mehr Gewinner und Verlierer, und „Alle anzeigen“ öffnet bei ihnen dieselbe Woche im Wertverlauf',
+      'Verkauf und Einkauf erfassen: Escape schließt das Fenster, und ein Klick daneben wirft nichts mehr weg, was du schon eingetippt hast. Die Summen rechnen beim Tippen mit',
+      'Ein Einkauf geht komplett per Tastatur: Name, Enter, Preis, Enter, nächste Karte',
+      '„Fehlt dir noch“ im Deck zeigt Preise und kleine Bilder und ist nach Set sortiert',
+      'Local Events: Karte und Liste gehören zusammen. Ein Pin hebt seinen Laden hervor, ein Klick darauf zeigt ihn in der Liste',
+      'Der Handtester zeigt größere Karten',
+    ],
+    en: [
+      'Value history rebuilt: a big chart with date and value under the mouse, winners and losers side by side. It now starts on 23 October 2026, because the price source changed that day and older prices made up winners and losers that never were',
+      'Sets have a new look: rings for cards and foils, progress per rarity, the value and what the rest costs. Nexus Night sits right with its set',
+      'Dates: the next date, the next set and the next event in Germany stand big on top, everything else by month below',
+      'Overview: more even columns, more winners and losers, and "Show all" there opens the same week in the value history',
+      'Selling and adding a purchase: Escape closes the window, and a click beside it no longer throws away what you typed in. The sums follow while you type',
+      'A whole purchase works by keyboard: name, Enter, price, Enter, next card',
+      '"Still missing" in a deck shows prices and small pictures, sorted by set',
+      'Local Events: map and list belong together. A pin highlights its store, a click on it shows the store in the list',
+      'The hand tester shows bigger cards',
+    ],
+  },
+  {
     version: '2.5.1',
     date: '2026-12-31',
     de: [

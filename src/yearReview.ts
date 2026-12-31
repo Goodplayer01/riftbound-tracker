@@ -5,7 +5,7 @@ import { CONDITION_FACTOR, copyGroups, lotSource, unitEur, type CopyBook } from 
 import { displayCardName, sectionOf } from './deckHelpers.ts'
 import { gameRecord, gameResult, newestFirst, recordsBy, type GameEntry, type GameRecord, type GameResult } from './games.ts'
 import { finishes, RIOT_START, type OfficialEvent } from './official.ts'
-import type { PricePoint } from './priceHistory'
+import { PRICES_FROM, type PricePoint } from './priceHistory.ts'
 import { localDay, type SoldEntry } from './soldLog.ts'
 import type { Collection } from './storage'
 import type { Card, Deck, PriceBook } from './types'
@@ -14,9 +14,6 @@ import type { Card, Deck, PriceBook } from './types'
 const MIN = { pages: 2, matches: 3, decided: 5, run: 3, met: 2, logged: 3, matchup: 3, cards: 10, moved: 3, days: 14, before: 10 }
 /** Cards and price changes under one Euro are noise. */
 const MIN_EUR = 1
-/** Snapshots before this day come from another price source. The change moved nearly half of all prices at once, which
- *  no market did, so the two sides are never compared. */
-const PRICES_FROM = '2026-10-23'
 
 export type YearInput = {
   year: number

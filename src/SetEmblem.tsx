@@ -3,10 +3,25 @@ import { publicAsset } from './RulesText'
 
 /** Official Display / box art under public/sets/{CODE}.png (Riot Merch). */
 const SET_ART_IDS = new Set(['OGN', 'OGS', 'SFD', 'UNL', 'VEN', 'RAD'])
+/** False while a set only has the emblem with its code. */
+export const hasSetArt = (setId: string) => SET_ART_IDS.has(setId) || setId === 'PROMO' || setId.endsWith('-NN')
+
+/** Colours of the set tags and tiles, taken from each set's display box (light tones, so the code reads on dark and
+ *  amber backgrounds): [main, second] where a box has two (on a tag the second one colours the border and blends into
+ *  the fill). Nexus Night sets ("OGN-NN") use their base set's colours; unknown sets keep the amber tag. */
+export const SET_RGB: Record<string, [string, string?]> = {
+  OGN: ['129 140 248'], // Origins: navy box (indigo, so it does not look like the blue Errata pill)
+  OGS: ['148 170 196'], // Proving Grounds: slate box
+  SFD: ['244 238 228', '240 90 90'], // Spiritforged: white and red box
+  UNL: ['192 132 252'], // Unleashed: purple box
+  VEN: ['110 231 150', '248 90 110'], // Vendetta: green and red box
+  RAD: ['103 232 249'], // Radiance: sky blue box (cyan, apart from Errata)
+}
 
 /** Binder art of a set: its display box, or for sets without one an emblem: the Nexus Night sets (hex night sky with
- *  moon and gem, the base set's code on a ribbon, so OGN-NN and RAD-NN tell apart at a glance) and the Promos set
- *  (a gold medal with a star). The emblems are drawn for the app, not Riot artwork. */
+ *  moon and gem, the base set's code on a ribbon, so OGN-NN and RAD-NN tell apart at a glance), the Promos set (a gold
+ *  medal with a star), and any new set until its box is out (its code on a plain hex). The emblems are drawn for the
+ *  app, not Riot artwork. */
 export function SetEmblem({ setId }: { setId: string }) {
   // Gradient ids must be unique per instance: several emblems share one page.
   const uid = useId().replace(/:/g, '')
@@ -23,7 +38,29 @@ export function SetEmblem({ setId }: { setId: string }) {
   }
   if (setId === 'PROMO') return <PromoEmblem uid={uid} />
   if (setId.endsWith('-NN')) return <NexusEmblem uid={uid} code={setId.split('-')[0]} />
-  return null
+  return <PlainEmblem uid={uid} code={setId} />
+}
+
+function PlainEmblem({ uid, code }: { uid: string; code: string }) {
+  const id = (n: string) => `${n}-${uid}`
+  return (
+    <svg className="binder-set-art" viewBox="0 0 96 96" width="96" height="96" role="img" aria-label={code}>
+      <defs>
+        <linearGradient id={id('rim')} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#ffe6a8" />
+          <stop offset=".5" stopColor="#e0a64a" />
+          <stop offset="1" stopColor="#8a5a1c" />
+        </linearGradient>
+        <radialGradient id={id('face')} cx="50%" cy="30%" r="75%">
+          <stop offset="0" stopColor="#4b4b54" />
+          <stop offset="1" stopColor="#1c1c20" />
+        </radialGradient>
+      </defs>
+      <path d="M48 3 87 25.5v45L48 93 9 70.5v-45Z" fill={`url(#${id('rim')})`} />
+      <path d="M48 8.5 82 28v40L48 87.5 14 68V28Z" fill={`url(#${id('face')})`} />
+      <text x="48" y="57" textAnchor="middle" fontFamily="system-ui, Segoe UI, sans-serif" fontWeight="800" fontSize={code.length > 4 ? 16 : 25} letterSpacing=".5" fill="#ffe6a8">{code}</text>
+    </svg>
+  )
 }
 
 function NexusEmblem({ uid, code }: { uid: string; code: string }) {

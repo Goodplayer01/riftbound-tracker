@@ -36,6 +36,32 @@ export function upcoming(items: RoadmapItem[], today: string) {
   return items.filter((i) => (i.to ?? i.from) >= today).sort((a, b) => a.from.localeCompare(b.from) || a.name.localeCompare(b.name))
 }
 
+/** What stands big on top of the dates: the next one of all, the next set in stores and the next one in Germany, each
+ *  only once. */
+export function headlines(items: RoadmapItem[], today: string) {
+  const ahead = upcoming(items, today)
+  const seen = new Set<RoadmapItem>()
+  const out: { why: 'next' | 'set' | 'germany'; item: RoadmapItem }[] = []
+  for (const [why, item] of [
+    ['next', ahead[0]],
+    ['set', ahead.find((i) => i.kind === 'release')],
+    ['germany', ahead.find((i) => i.country === 'DE')],
+  ] as const) {
+    if (!item || seen.has(item)) continue
+    seen.add(item)
+    out.push({ why, item })
+  }
+  return out
+}
+
+/** The set a date is about, by the longest set name in its own ("Regional Championship (Legacy)"). `sets` maps ids to
+ *  names; the Nexus Night sets ("OGN-NN") are no answer. */
+export function setOf(item: RoadmapItem, sets: Record<string, string>): string | undefined {
+  return Object.entries(sets)
+    .filter(([id, name]) => !id.includes('-') && item.name.includes(name))
+    .sort((a, b) => b[1].length - a[1].length)[0]?.[0]
+}
+
 /** Whole days from `today` to the start; 0 while it runs. */
 export function daysUntil(item: RoadmapItem, today: string) {
   const d = (Date.parse(`${item.from}T12:00:00Z`) - Date.parse(`${today}T12:00:00Z`)) / 86400000

@@ -48,6 +48,7 @@ jobs:
           node --experimental-strip-types scripts/check_purchase.mjs
           node --experimental-strip-types scripts/check_rules.mjs
           node --experimental-strip-types scripts/check_roadmap.mjs
+          node --experimental-strip-types scripts/check_axis.mjs
           node --experimental-strip-types scripts/check_handtester.mjs
           node --experimental-strip-types scripts/check_share.mjs
           node --experimental-strip-types scripts/check_deckimage.mjs

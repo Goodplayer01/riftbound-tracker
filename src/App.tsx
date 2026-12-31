@@ -18,7 +18,8 @@ import { ReleaseNotes } from './ReleaseNotesDialog'
 import { DeckStatsView } from './DeckStatsView'
 import { gameRecord, recordsBy, type GameEntry } from './games'
 import { SearchInput } from './SearchInput'
-import { SetEmblem } from './SetEmblem'
+import { SET_RGB, SetEmblem } from './SetEmblem'
+import { raritySlug, SetCounts, setRest, SetRings, SetShelf, type RarityProgress, type SetProgress } from './SetsView'
 import {
   detectKeywordsInText,
   keywordsForCard,
@@ -117,17 +118,19 @@ import { keepCurrent, labelVersion, notePlayed, recordVersions, unpackList, type
 import { DeckHistoryView } from './DeckHistoryView'
 import { PlaceNotFound, loadMyEvents, riotKey, type MyEvent, type MyEventsFile, type MyEventsState } from './myEvents'
 import { NextEvents } from './NextEvents'
+import { DayLeaf } from './RecordMarks'
 import { EventView } from './EventView'
 import { DeckSheetDialog } from './DeckSheetDialog'
 import { reviewYearOf, yearReview } from './yearReview'
 import { YearBanner, YearReviewView } from './YearReviewView'
 import { sellText, stockCsv, wantsText, type CmLine } from './cardmarket'
 import { historyPoints, loadPriceHistory, type PriceHistoryFile } from './priceHistory'
-import { ValueHistory, type InvestRow } from './ValueHistory'
+import { ValueHistory, type InvestRow, type ValueRange } from './ValueHistory'
 import { CONDITION_FACTOR, cardEur, cardInvest, copyGroups, fitCopyBook, lotCost, lotSource, PACK_KINDS, soldGroups, unitEur, unsourcedCopies, type CopyBook, type CopyGroup, type CopyLot, type PackSource } from './copies'
 import { purchaseCosts, purchaseLots, type BuyLine } from './purchase'
 import { CM_FEE_PCT, defaultPicks, entryProfit, feeFor, groupKey, localDay, postageKey, saleEntries, soldTotals, takeCopies, type Postage, type SaleItem, type SoldEntry } from './soldLog'
 import { CopyEditor, MoneyInput, fmtSignedEur } from './CopyEditor'
+import { EntryWindow } from './windows'
 import { cardArt, cardThumb, layeredArtBackground, loadThumbIndex, preloadArt, thumbForImage } from './cardImages'
 
 type Tab = 'home' | 'games' | 'collection' | 'catalog' | 'sales' | 'decks' | 'borrowed' | 'stores' | 'rules' | 'backup'
@@ -297,17 +300,6 @@ function isControlClick(e: ReactMouseEvent) {
   return !!(e.target as HTMLElement).closest('button, input, select, textarea, a, [role="button"]')
 }
 
-/** Set tag colours, taken from each set's display box (light tones, so the code reads on dark and amber
- *  backgrounds): [main, second] where a box has two (the second one colours the border and blends into the
- *  fill). Nexus Night sets ("OGN-NN") use their base set's colours; unknown sets keep the amber tag. */
-const SET_RGB: Record<string, [string, string?]> = {
-  OGN: ['129 140 248'], // Origins: navy box (indigo, so it does not look like the blue Errata pill)
-  OGS: ['148 170 196'], // Proving Grounds: slate box
-  SFD: ['244 238 228', '240 90 90'], // Spiritforged: white and red box
-  UNL: ['192 132 252'], // Unleashed: purple box
-  VEN: ['110 231 150', '248 90 110'], // Vendetta: green and red box
-  RAD: ['103 232 249'], // Radiance: sky blue box (cyan, apart from Errata)
-}
 
 /** Set code pill next to the card name; full set name on hover. */
 function SetBadge({ c }: { c: Card }) {
@@ -411,9 +403,6 @@ const RARITY_ORDER = ['Common', 'Uncommon', 'Rare', 'Epic', 'Showcase', 'Ultimat
 /** Booster rarities on top of the rarity filter; then Promo, Showcase, Overnumbered, Signed, Ultimate Rare (Stefan's order). */
 const BASE_RARITIES = ['Common', 'Uncommon', 'Rare', 'Epic'] as const
 
-function raritySlug(rarity: string) {
-  return 'rar-' + rarity.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
-}
 
 const DOMAINS = ['Fury', 'Calm', 'Mind', 'Body', 'Chaos', 'Order', 'Colorless'] as const
 
@@ -940,7 +929,8 @@ export default function App() {
   const [activeBorrowedId, setActiveBorrowedId] = useState<string | null>(() => borrowed[0]?.id ?? null)
   const [wish, setWish] = useState<Collection>(() => loadWish())
   const [wishOpen, setWishOpen] = useState(false)
-  const [valueOpen, setValueOpen] = useState(false)
+  /** The value history with the range it opens with. */
+  const [valueOpen, setValueOpen] = useState<ValueRange | null>(null)
   const [priceHistory, setPriceHistory] = useState<PriceHistoryFile | null>(null)
   /** Cardmarket export dialog (wishlist wants text, sales list + CSV). */
   const [cmExport, setCmExport] = useState<{ title: string; help: string; text: string; csv?: string; wants?: CmLine[] } | null>(null)
@@ -1006,8 +996,14 @@ export default function App() {
   /** Cart cards picked for one sale ("Mark selected as sold"), session only. */
   const [saleSel, setSaleSel] = useState<string[]>([])
   /** "Add a purchase": one order (seller, day, shipping) with its card lines; null while closed. */
-  const [buyAsk, setBuyAsk] = useState<{ lines: BuyLine[]; from: string; at: string; ship: number | null } | null>(null)
+  const [buyAsk, setBuyAsk] = useState<{ lines: (BuyLine & { key: string })[]; from: string; at: string; ship: number | null } | null>(null)
   const [buyQ, setBuyQ] = useState('')
+  /** The hit Enter takes. */
+  const [buyAt, setBuyAt] = useState(0)
+  /** The hits lie over the window (popover), so it does not jump while somebody types; gone once the field is left. */
+  const [buyOpen, setBuyOpen] = useState(true)
+  const buySearch = useRef<HTMLInputElement>(null)
+  const showHits = useCallback((el: HTMLElement | null) => { if (el && !el.matches(':popover-open')) el.showPopover() }, [])
   /** The last deleted log entry, for "Undo" (session only). */
   const [soldUndo, setSoldUndo] = useState<SoldEntry | null>(null)
   const [saleQ, setSaleQ] = useState('')
@@ -1968,11 +1964,11 @@ export default function App() {
   }
 
   /** A binder, the wishlist or the value history is open over the list of sets. */
-  const inSets = tab === 'collection' && (binderView != null || wishOpen || valueOpen)
+  const inSets = tab === 'collection' && (binderView != null || wishOpen || valueOpen != null)
   function leaveSet() {
     setBinderView(null)
     setWishOpen(false)
-    setValueOpen(false)
+    setValueOpen(null)
     resetFilters()
   }
 
@@ -2022,16 +2018,26 @@ export default function App() {
     else if (!inSets) document.querySelector('.main')!.scrollTop = setsAt.current
   }, [tab, inSets])
 
-  function openWish() { setTab('collection'); setBinderView(null); setValueOpen(false); setWishOpen(true) }
-  function openValue() { setTab('collection'); setBinderView(null); setWishOpen(false); setValueOpen(true) }
+  function openWish() { setTab('collection'); setBinderView(null); setValueOpen(null); setWishOpen(true) }
+  function openValue(range: ValueRange = '90') { setTab('collection'); setBinderView(null); setWishOpen(false); setValueOpen(range) }
   function openSet(id: string | null) {
     switchTab('collection')
     setWishOpen(false)
-    setValueOpen(false)
+    setValueOpen(null)
     setBinderView(id)
     // Also when another set was open with its filters on (quick search).
     resetFilters()
     setBinderOwnedOnly(false)
+  }
+
+  /** A set's binder from its tile, at one rarity when that was clicked. */
+  function openBinder(id: string, rarity?: string) {
+    setBinderView(id)
+    setBinderRarity(rarity ?? null)
+    setQ('')
+    setBinderOwnedOnly(false)
+    setBinderMissing(false)
+    setBinderMissingFoil(false)
   }
 
   /** The tournament deck list for an event, with the open deck when it is complete. */
@@ -2072,7 +2078,7 @@ export default function App() {
       { id: 'log', label: t(lang, 'games.log'), icon: 'match-log', words: 'match spiel eintragen log game', run: () => goFromHome('log') },
       { id: 'deck', label: t(lang, 'decks.new'), icon: 'plus', words: 'neues deck bauen erstellen new build create', run: () => { switchTab('decks'); newDeck() } },
       { id: 'wish', label: t(lang, 'wish.title'), icon: 'heart', words: 'wunschliste wishlist wish list preisalarm alert', run: openWish },
-      { id: 'value', label: t(lang, 'value.open'), icon: 'trending-up', words: 'wert verlauf value history preise prices', run: openValue },
+      { id: 'value', label: t(lang, 'value.open'), icon: 'trending-up', words: 'wert verlauf value history preise prices', run: () => openValue() },
       { id: 'review', label: t(lang, 'sales.viewReview'), icon: 'tag', words: 'herkunft quelle source', run: () => goFromHome('review') },
       { id: 'dates', label: t(lang, 'home.dates'), icon: 'calendar', words: 'termine release dates roadmap', run: () => goFromHome('roadmap') },
       ...(yearData ? [{ id: 'year', label: t(lang, 'year.open', { year: yearData.year }), icon: 'sparkle' as const, words: 'rückblick wrapped year review statistik', run: () => setReviewYear(yearData.year) }] : []),
@@ -2103,6 +2109,7 @@ export default function App() {
   /** Links of the overview into the other tabs. */
   function goFromHome(to: HomeTarget) {
     if (to === 'value') openValue()
+    else if (to === 'week') openValue('7')
     else if (to === 'wish') openWish()
     else if (to === 'sets') openSet(null)
     else if (to === 'buy') openBuyAsk([])
@@ -2150,7 +2157,7 @@ export default function App() {
     const rest = Object.keys(sets).filter((id) => !knownSet.has(id))
     let order = [...known, ...rest]
     if (hideNexusNight) order = order.filter((id) => !String(id).endsWith('-NN'))
-    const out: { id: string; name: string; total: number; owned: number; pct: number; eur: number | null; foilOwned: number; foilTotal: number; missingEur: number | null }[] = []
+    const out: SetProgress[] = []
     for (const id of order) {
       // Plain runes are not tracked, so they are not part of a set's progress either.
       const setCards = cards.filter((c) => c.set === id && !isPlainRune(c))
@@ -2256,7 +2263,7 @@ export default function App() {
 
 
   const rarityBySet = useMemo(() => {
-    const out: Record<string, { rarity: string; total: number; owned: number }[]> = {}
+    const out: Record<string, RarityProgress[]> = {}
     for (const id of Object.keys(sets)) {
       const counts = new Map<string, { total: number; owned: number }>()
       for (const c of cards) {
@@ -2267,7 +2274,7 @@ export default function App() {
         if (ownedQty(collection[c.id]) > 0) cur.owned += 1
         counts.set(r, cur)
       }
-      const rows: { rarity: string; total: number; owned: number }[] = RARITY_ORDER
+      const rows: RarityProgress[] = RARITY_ORDER
         .filter((r) => counts.has(r))
         .map((r) => ({ rarity: r, total: counts.get(r)!.total, owned: counts.get(r)!.owned }))
       for (const [r, v] of counts) {
@@ -2581,8 +2588,9 @@ export default function App() {
   /** Opens "Add a purchase", optionally with cards already in it (one copy each, normal unless foil only). */
   function openBuyAsk(ids: string[]) {
     setBuyQ('')
-    setBuyAsk({ lines: ids.map((id) => ({ id, n: 1, foil: foilOnlyId(id), price: null })), from: '', at: localDay(), ship: null })
+    setBuyAsk({ lines: ids.map(buyLine), from: '', at: localDay(), ship: null })
   }
+  const buyLine = (id: string) => ({ key: uid(), id, n: 1, foil: foilOnlyId(id), price: null })
 
   /** Books the purchase: the copies join the collection and every line becomes a bought lot whose price
    *  holds its share of the order's shipping (`purchaseLots`). */
@@ -4029,8 +4037,13 @@ export default function App() {
     const locale = lang === 'de' ? 'de-DE' : 'en-GB'
     const MAX = 4
     const lines = h.events.slice(0, MAX).map((ev) => {
-      const when = ev.startsAt ? new Date(ev.startsAt).toLocaleString(locale, { weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '–'
-      return `${when} · ${ev.name || prettyEventType(ev.type)}`
+      const at = ev.startsAt ? new Date(ev.startsAt) : null
+      const when = at && [
+        at.toLocaleDateString(locale, { weekday: 'short' }),
+        at.toLocaleDateString(locale, { day: '2-digit', month: '2-digit' }),
+        at.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' }),
+      ].join(' ')
+      return `${when ?? '–'} · ${ev.name || prettyEventType(ev.type)}`
     })
     if (h.events.length > MAX) lines.push(t(lang, 'stores.moreEvents', { n: h.events.length - MAX }))
     return lines
@@ -4049,7 +4062,7 @@ export default function App() {
   }, [storeKm, storeCenter, storeAllGermany])
 
   useEffect(() => {
-    if (spotOpen || (!cardLightbox && !clearSec && !deckConfirm && deckExportText == null && !sharePreview && !cmExport && !handDeckId)) return
+    if (spotOpen || (!cardLightbox && !clearSec && !deckConfirm && !importMove && deckExportText == null && !sharePreview && !cmExport && !handDeckId)) return
     const onKey = (e: KeyboardEvent) => {
       // ← → or A D; never while typing or with a modifier (Ctrl+A selects all).
       const dir = { ArrowLeft: 'prev', ArrowRight: 'next', a: 'prev', d: 'next' }[e.key.length === 1 ? e.key.toLowerCase() : e.key] as 'prev' | 'next' | undefined
@@ -4063,6 +4076,7 @@ export default function App() {
       if (e.key !== 'Escape') return
       // The questions open above nothing, the card detail (also from the quick search) above every window.
       if (deckConfirm) setDeckConfirm(null)
+      else if (importMove) setImportMove(null)
       else if (clearSec) setClearSec(null)
       else if (cardLightbox) closeCardLightbox()
       else if (cmExport) setCmExport(null)
@@ -4072,7 +4086,7 @@ export default function App() {
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [spotOpen, cardLightbox, clearSec, deckConfirm, deckExportText, sharePreview, cmExport, lbNav, handDeckId])
+  }, [spotOpen, cardLightbox, clearSec, deckConfirm, importMove, deckExportText, sharePreview, cmExport, lbNav, handDeckId])
 
   useEffect(() => {
     if (!handPromptDeckId) return
@@ -4286,38 +4300,33 @@ export default function App() {
                       groups.set(s, [...(groups.get(s) || []), u])
                     }
                     return (
-                      <div className="deck-warn">
-                        <div className="toolbar deck-warn-tools">
-                          <h3 className="deck-warn-title"><Icon name="card-missing" />{t(lang, 'decks.missingTitle')}</h3>
+                      <section className="deck-sec miss">
+                        <div className="deck-sec-head">
+                          <span className="deck-sec-title">{t(lang, 'decks.missingTitle')}</span>
                           <button type="button" className="btn small" disabled={!under.length} onClick={() => openDeckMissingExport(activeDeck)}>
                             <Icon name="upload" />{t(lang, 'cm.wantsBtn')}
                           </button>
                         </div>
                         {!under.length && <p className="muted">{t(lang, 'decks.nothingMissing')}</p>}
                         {[...groups].map(([setId, rows]) => (
-                          <div key={setId || '-'} className="deck-warn-set">
-                          <div className="deck-warn-set-head">
-                            <b>{setId || '?'}</b>
-                            {sets[setId] && <span>{sets[setId]}</span>}
-                            <span className="muted">{rows.reduce((n, u) => n + u.short, 0)}×</span>
-                          </div>
-                          <div className="deck-warn-list">
+                          <div key={setId || '-'} className="miss-set">
+                            <h4><SetEmblem setId={setId || '?'} />{sets[setId] || setId || '?'}<small>{rows.reduce((n, u) => n + u.short, 0)}×</small></h4>
                             {rows.map((u) => {
                               const c = byId.get(u.id)
-                              const img = c?.image
                               const pe = priceBook?.cards[u.id]
+                              const pills = otherDeckPills(u.id, activeDeck)
                               return (
                                 <div
                                   key={u.id}
-                                  className="list-item deck-warn-row"
+                                  className="list-item deck-card-row miss-row"
                                   {...peek(c)}
                                   onClick={(e) => { if (c && !isControlClick(e)) openCardLightbox(c) }}
                                 >
-                                  {img ? (
+                                  {c?.image ? (
                                     <img
                                       className="deck-thumb"
                                       data-card-id={u.id}
-                                      src={thumbForImage(img)}
+                                      src={thumbForImage(c.image)}
                                       alt=""
                                       loading="lazy"
                                       decoding="async"
@@ -4335,27 +4344,25 @@ export default function App() {
                                         disabled={!pe?.cmUrl}
                                         onClick={() => openCm(pe, lang)}
                                       >{u.name}</button>
-                                      {byId.get(u.id) && <SetBadge c={byId.get(u.id)!} />}
                                     </div>
-                                    {(() => {
-                                      const pills = otherDeckPills(u.id, activeDeck)
-                                      return pills.length > 0 && <div className="card-tags">{pills}</div>
-                                    })()}
-                                    <div className="sub">{byId.get(u.id)?.code}</div>
-                                    <div className="miss-stats">
-                                      <span><small>{t(lang, 'decks.needLabel')}</small><b>{u.need}</b></span>
-                                      <span><small>{t(lang, 'decks.ownsLabel')}</small><b className={u.have > 0 ? 'have' : ''}>{u.have}</b></span>
-                                      <span className="miss"><small>{t(lang, 'decks.missingLabel')}</small><b>{u.short}</b></span>
-                                    </div>
-                                    {collectionButtons(u.id)}
+                                    {pills.length > 0 && <div className="card-tags">{pills}</div>}
+                                    <div className="sub">{c?.code}</div>
+                                    <PriceBits entry={pe} lang={lang} foilOnly={!!c && isFoilOnly(c)} />
+                                  </div>
+                                  {collectionButtons(u.id) ?? <span />}
+                                  <div className="row-stat"><span className="qty-label">{t(lang, 'decks.ownsLabel')}</span><b className={u.have > 0 ? 'have' : 'none'}>{u.have}</b></div>
+                                  <div className="row-stat"><span className="qty-label">{t(lang, 'decks.needLabel')}</span><b>{u.need}</b></div>
+                                  <div className="row-stat">
+                                    <span className="qty-label">{t(lang, 'decks.missingLabel')}</span>
+                                    <b className="short">{u.short}</b>
+                                    {pe?.low != null && <small>{fmtEur(lang, pe.low * u.short)}</small>}
                                   </div>
                                 </div>
                               )
                             })}
                           </div>
-                          </div>
                         ))}
-                      </div>
+                      </section>
                     )
                   })()}
 
@@ -4423,7 +4430,7 @@ export default function App() {
                 type="button"
                 className="side-value"
                 title={`${t(lang, 'stats.valueTitle')} · ${t(lang, 'value.open')}`}
-                onClick={openValue}
+                onClick={() => openValue()}
               >~<RollingSum value={collectionValue.sum} format={(n) => fmtEur(lang, n) ?? ''} /></button>
             )}
             <div>{t(lang, 'stats.line1', { unique: totals.unique, copies: totals.copies })}</div>
@@ -4535,7 +4542,7 @@ export default function App() {
             })}
             games={games}
             official={officialMatches}
-            review={reviewStack.length}
+            review={reviewStack.map((r) => r.card)}
             banner={yearBanner && yearData && (
               <YearBanner lang={lang} review={yearData} onOpen={() => setReviewYear(yearDue)} onDismiss={() => setNoted((n) => ({ ...n, year: yearDue }))} />
             )}
@@ -4582,7 +4589,7 @@ export default function App() {
             <div className="toolbar">
               <div className="grow">
                 <h2 className="section-title">{t(lang, 'collection.title')}</h2>
-                <p className="help" style={{ margin: 0 }}>{t(lang, 'collection.help')}</p>
+                <p className="help" style={{ margin: 0 }}>{t(lang, 'collection.sum', { owned: setProgress.reduce((n, s) => n + s.owned, 0), total: setProgress.reduce((n, s) => n + s.total, 0) })}</p>
               </div>
               <button
                 type="button"
@@ -4603,7 +4610,7 @@ export default function App() {
               <button type="button" className="btn" onClick={() => { setWishOpen(true); setQ(''); setSetFilter('') }}>
                 <Icon name="heart" />{t(lang, 'wish.title')}
               </button>
-              <button type="button" className="btn" onClick={() => setValueOpen(true)}>
+              <button type="button" className="btn" onClick={() => openValue()}>
                 <Icon name="trending-up" />{t(lang, 'value.open')}
               </button>
             </div>
@@ -4631,74 +4638,13 @@ export default function App() {
               </div>
             )}
             {invest.copies > 0 && (
-              <button type="button" className="invest-strip" onClick={() => setValueOpen(true)} title={t(lang, 'value.open')}>
+              <button type="button" className="invest-strip" onClick={() => openValue()} title={t(lang, 'value.open')}>
                 <Icon name="tag" />
                 <span>{t(lang, 'invest.strip', { n: invest.copies, paid: fmtEur(lang, invest.paid) ?? '', worth: fmtEur(lang, invest.worth) ?? '' })}</span>
                 <b className={invest.worth - invest.paid >= 0 ? 'value-up' : 'value-down'}>{fmtSignedEur(lang, invest.worth - invest.paid)}</b>
               </button>
             )}
-            <div className="binder-grid">
-              {setProgress.map((s) => (
-                <button key={s.id} type="button" className="binder-tile" onClick={() => { setBinderView(s.id); setBinderRarity(null); setQ(''); setBinderOwnedOnly(false); setBinderMissing(false); setBinderMissingFoil(false) }}>
-                  <div className="binder-tile-head">
-                    <div className="binder-tile-meta">
-                      <div className="binder-code">{s.id}</div>
-                      <div className="binder-name">{s.name}</div>
-                      {s.eur != null && <div className="binder-eur">~{fmtEur(lang, s.eur)}</div>}
-                      {s.missingEur != null && s.owned < s.total && (
-                        <div className="binder-progress">{t(lang, 'collection.missingEur', { eur: fmtEur(lang, s.missingEur) ?? '' })}</div>
-                      )}
-                    </div>
-                    <SetEmblem setId={s.id} />
-                  </div>
-                  <div className="binder-tile-bars">
-                    <div className="binder-progress">{s.owned} / {s.total} ({s.pct}%)</div>
-                    <div className="binder-bar"><span style={{ width: `${s.pct}%` }} /></div>
-                    <div className="binder-progress binder-foil">{t(lang, 'collection.foils', { owned: s.foilOwned, total: s.foilTotal })}</div>
-                    <div className="binder-bar binder-bar-foil"><span style={{ width: `${s.foilTotal ? Math.round((s.foilOwned / s.foilTotal) * 100) : 0}%` }} /></div>
-                  </div>
-                  <div className="rarity-block">
-                    <div className="rarity-heading">{t(lang, 'collection.byRarity')}</div>
-                    {(rarityBySet[s.id] || []).map((row) => {
-                      const pct = row.total ? Math.round((row.owned / row.total) * 100) : 0
-                      return (
-                        <div
-                          key={row.rarity}
-                          role="button"
-                          tabIndex={0}
-                          title={t(lang, 'collection.filterRarity', { rarity: row.rarity })}
-                          className={`rarity-row ${raritySlug(row.rarity)}`}
-                          onClick={(e) => {
-                            e.stopPropagation()
-                            setBinderView(s.id)
-                            setBinderRarity(row.rarity)
-                            setQ('')
-                            setBinderOwnedOnly(false)
-                            setBinderMissing(false)
-                            setBinderMissingFoil(false)
-                          }}
-                          onKeyDown={(e) => {
-                            if (e.key !== 'Enter' && e.key !== ' ') return
-                            e.preventDefault()
-                            e.stopPropagation()
-                            setBinderView(s.id)
-                            setBinderRarity(row.rarity)
-                            setQ('')
-                            setBinderOwnedOnly(false)
-                            setBinderMissing(false)
-                            setBinderMissingFoil(false)
-                          }}
-                        >
-                          <span className="rarity-label">{row.rarity}</span>
-                          <div className="rarity-track"><span style={{ width: `${pct}%` }} /></div>
-                          <span className="rarity-count">{row.owned} / {row.total}</span>
-                        </div>
-                      )
-                    })}
-                  </div>
-                </button>
-              ))}
-            </div>
+            <SetShelf lang={lang} sets={setProgress} rarities={rarityBySet} cards={cards} onOpen={openBinder} />
           </>
         )}
 
@@ -4710,7 +4656,8 @@ export default function App() {
             byId={byId}
             invest={invest}
             weighted={weightedCollection}
-            onBack={() => setValueOpen(false)}
+            start={valueOpen}
+            onBack={() => setValueOpen(null)}
             onOpenCard={openCardLightbox}
           />
         )}
@@ -4828,18 +4775,12 @@ export default function App() {
           <div className="binder-view">
             <div className="binder-head">
               <button type="button" className="btn icon" title={t(lang, 'collection.back')} aria-label={t(lang, 'collection.back')} onClick={() => { setBinderView(null); setBinderRarity(null) }}><Icon name="arrow-left" /></button>
-              <h2 className="binder-head-title">
-                {`${activeBinderProgress?.id || binderView} - ${activeBinderProgress?.name || sets[binderView] || binderView}`}
-              </h2>
-              {activeBinderProgress && (
-                <span className="sub">
-                  {activeBinderProgress.owned}/{activeBinderProgress.total} ({activeBinderProgress.pct}%)
-                  {' · '}{t(lang, 'collection.foils', { owned: activeBinderProgress.foilOwned, total: activeBinderProgress.foilTotal })}
-                  {activeBinderProgress.missingEur != null && activeBinderProgress.owned < activeBinderProgress.total && (
-                    <>{' · '}{t(lang, 'collection.missingEur', { eur: fmtEur(lang, activeBinderProgress.missingEur) ?? '' })}</>
-                  )}
-                </span>
-              )}
+              <SetEmblem setId={binderView} />
+              {activeBinderProgress && <SetRings s={activeBinderProgress} />}
+              <div className="binder-head-text">
+                <h2>{sets[binderView] || binderView}<small>{binderView}</small></h2>
+                {activeBinderProgress && <p><SetCounts lang={lang} s={activeBinderProgress} /><span>{setRest(lang, activeBinderProgress)}</span></p>}
+              </div>
               <SearchInput
                 wrapClassName="binder-search"
                 lang={lang}
@@ -5032,7 +4973,7 @@ export default function App() {
 
         {tab === 'sales' && salesView === 'review' && (
           <div className="review">
-            <div className="panel review-head">
+            {reviewStack.length + reviewDone > 0 && <div className="panel review-head">
               <div className="review-count">
                 <b>{reviewStack.length}</b>
                 <span>{t(lang, 'review.cardsLeft')}</span>
@@ -5063,7 +5004,7 @@ export default function App() {
                   <MoneyInput lang={lang} value={reviewPack.eur} label={t(lang, 'copies.packPrice')} placeholder={t(lang, 'copies.packPh')} onChange={(eur) => setReviewPack((p) => ({ ...p, eur }))} />
                 </div>
               </div>
-            </div>
+            </div>}
             {reviewCard ? (
               <div className="panel review-card">
                 <button
@@ -5963,7 +5904,7 @@ export default function App() {
           </div>
         )}
 
-        {tab === 'stores' && storeView === 'roadmap' && <RoadmapView lang={lang} openLink={openLink} />}
+        {tab === 'stores' && storeView === 'roadmap' && <RoadmapView lang={lang} cards={cards} sets={sets} openLink={openLink} />}
 
         {tab === 'stores' && storeView === 'stores' && (
           <div className="stores-page">
@@ -6072,7 +6013,7 @@ export default function App() {
               ><Icon name="external-link" />{t(lang, 'stores.openOfficial')}</button>
               </div>
             </div>
-            <p className="help stores-help">{t(lang, 'stores.help')}</p>
+            {!storeLabel && !storeError && <p className="help stores-help">{t(lang, 'stores.help')}</p>}
             {storeError && <p className="help" style={{ color: 'var(--danger)' }}>{storeError}</p>}
             {storeLabel && !storeError && (
               <p className="help stores-help">{storeAllGermany ? t(lang, 'stores.allGermany') : t(lang, 'stores.near', { label: storeLabel })} · {t(lang, 'stores.results', { n: visibleStoreHits.length })}
@@ -6090,6 +6031,8 @@ export default function App() {
                   highlightId={storeHoverId}
                   tooltipLines={storeTooltipLines}
                   emptyHint={t(lang, 'stores.mapHint')}
+                  onPoint={setStoreHoverId}
+                  onPick={(id) => document.getElementById(`store-${id}`)?.scrollIntoView({ block: 'nearest', behavior: canFly() ? 'smooth' : 'auto' })}
                 />
               </section>
               <section className="panel stores-list-panel">
@@ -6102,6 +6045,7 @@ export default function App() {
                     return (
                       <article
                         key={h.id}
+                        id={`store-${h.id}`}
                         className={`store-card${storeHoverId === h.id ? ' hovered' : ''}`}
                         onMouseEnter={() => setStoreHoverId(h.id)}
                         onMouseLeave={() => setStoreHoverId((id) => (id === h.id ? null : id))}
@@ -6109,26 +6053,16 @@ export default function App() {
                         <div className="store-card-top">
                           <div className="name">{h.name}</div>
                           {h.distanceKm != null && (
-                            <div className="store-dist">{t(lang, 'stores.distance', { km: h.distanceKm.toFixed(1) })}</div>
+                            <div className="store-dist">{t(lang, 'stores.distance', { km: h.distanceKm.toLocaleString(lang === 'de' ? 'de-DE' : 'en-GB', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) })}</div>
                           )}
                         </div>
-                        {h.address && <div className="store-contact">{h.address}</div>}
-                        {h.phone && <div className="store-contact">{t(lang, 'stores.phone')}: {h.phone}</div>}
-                        {h.email && (
-                          <div className="store-contact">
-                            {t(lang, 'stores.email')}:{' '}
-                            <a href={`mailto:${h.email}`} onClick={(e) => { e.preventDefault(); openLink(`mailto:${h.email}`) }}>{h.email}</a>
-                          </div>
-                        )}
-                        <div className="store-actions">
-                          {h.website && (
-                            <button type="button" className="btn small" onClick={() => openLink(websiteUrl(h.website!))}>
-                              <Icon name="external-link" />{t(lang, 'stores.website')}
-                            </button>
-                          )}
-                          <button type="button" className="btn small" onClick={() => openLink(mapsUrl(h))}>
-                            <Icon name="map-pinned" />{t(lang, 'stores.maps')}
+                        <div className="store-contact">
+                          <button type="button" title={t(lang, 'stores.mapsHint')} onClick={() => openLink(mapsUrl(h))}>
+                            <Icon name="map-pinned" size={14} />{h.address?.replace(/,\s*(Germany|Deutschland)$/, '') || t(lang, 'stores.maps')}
                           </button>
+                          {h.website && <button type="button" onClick={() => openLink(websiteUrl(h.website!))}><Icon name="external-link" size={14} />{t(lang, 'stores.website')}</button>}
+                          {h.email && <button type="button" onClick={() => openLink(`mailto:${h.email}`)}>{h.email}</button>}
+                          {h.phone && <span>{h.phone}</span>}
                         </div>
                         {h.events.length > 0 && (() => {
                           const EVENT_PREVIEW = 3
@@ -6140,20 +6074,25 @@ export default function App() {
                               {list.map((ev) => {
                                 const when = ev.startsAt ? new Date(ev.startsAt) : null
                                 const fee = formatEntryFee(ev.feeMinor, ev.currency, locale) ?? t(lang, 'stores.eventFree')
+                                const kind = ev.type ? prettyEventType(ev.type) : ''
+                                const name = ev.name || kind
                                 return (
                                   <li key={ev.id}>
-                                    <div className="store-event-row">
                                     <button type="button" className="store-event" onClick={() => openStoreEvent(h, ev)} title={t(lang, 'ev.openHint')}>
-                                      <span className="store-event-when">
-                                        {when ? when.toLocaleString(locale, { weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '–'}
+                                      {when ? <DayLeaf lang={lang} at={when} month /> : <span />}
+                                      <span className="store-event-name">{name}</span>
+                                      <span className="store-event-meta">
+                                        {[
+                                          when ? `${when.toLocaleDateString(locale, { weekday: 'short' })} ${when.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' })}` : '',
+                                          name.toLowerCase().includes(kind.toLowerCase()) ? '' : kind,
+                                          fee,
+                                        ].filter(Boolean).join(' · ')}
                                       </span>
-                                      <span className="store-event-name">{ev.name || prettyEventType(ev.type)}</span>
-                                      <span className="store-event-meta">{ev.type ? `${prettyEventType(ev.type)} · ` : ''}{fee}</span>
+                                      <span className={`store-event-players${ev.registered > 0 ? ' some' : ''}`} aria-label={t(lang, 'ev.playersBtn', { n: ev.registered })}>
+                                        <Icon name="users" size={14} />{ev.capacity ? `${ev.registered} / ${ev.capacity}` : ev.registered}
+                                      </span>
+                                      <Icon name="chevron-right" size={14} />
                                     </button>
-                                    <button type="button" className="btn small store-players-btn" title={t(lang, 'ev.openHint')} onClick={() => openStoreEvent(h, ev)}>
-                                      <Icon name="users" size={14} />{ev.registered > 0 ? t(lang, 'ev.playersBtn', { n: ev.capacity ? `${ev.registered} / ${ev.capacity}` : ev.registered }) : t(lang, 'ev.details')}<Icon name="chevron-right" size={12} />
-                                    </button>
-                                    </div>
                                   </li>
                                 )
                               })}
@@ -6404,11 +6343,11 @@ export default function App() {
           <>
             <label title={t(lang, 'sold.shipInHelp')}>
               {t(lang, 'sold.shipIn')}
-              <MoneyInput lang={lang} value={ask.postage[key]?.in ?? null} label={t(lang, 'sold.shipIn')} placeholder="0,00" onChange={(v) => setPostage(key, { in: v })} />
+              <MoneyInput live lang={lang} value={ask.postage[key]?.in ?? null} label={t(lang, 'sold.shipIn')} onChange={(v) => setPostage(key, { in: v })} />
             </label>
             <label title={t(lang, 'sold.shipOutHelp')}>
               {t(lang, 'sold.shipOut')}
-              <MoneyInput lang={lang} value={ask.postage[key]?.out ?? null} label={t(lang, 'sold.shipOut')} placeholder="0,00" onChange={(v) => setPostage(key, { out: v })} />
+              <MoneyInput live lang={lang} value={ask.postage[key]?.out ?? null} label={t(lang, 'sold.shipOut')} onChange={(v) => setPostage(key, { out: v })} />
             </label>
           </>
         )
@@ -6417,8 +6356,23 @@ export default function App() {
           <div className={cls}><dt>{label}</dt><dd>{fmtSignedEur(lang, value)}</dd></div>
         )
         return (
-          <div className="card-lightbox" role="dialog" aria-modal="true" aria-labelledby="sold-ask-title" onClick={() => setSoldAsk(null)}>
-            <div className="panel confirm-box sold-box" onClick={(e) => e.stopPropagation()}>
+          <EntryWindow
+            lang={lang}
+            titleId="sold-ask-title"
+            entered={{ ...ask, inPerson: false }}
+            onClose={() => setSoldAsk(null)}
+            actions={(
+              <>
+                <button type="button" className="btn small" onClick={() => setSoldAsk(null)}><Icon name="x" />{t(lang, 'decks.clearCancel')}</button>
+                <button
+                  type="button"
+                  className="btn small primary"
+                  disabled={total === 0}
+                  onClick={() => { setSoldAsk(null); confirmSale(ask) }}
+                ><Icon name="sold" />{t(lang, 'sales.soldConfirmOk', { n: total, copyWord: copyWord(lang, total) })}</button>
+              </>
+            )}
+          >
               <div className="sold-top">
                 <h2 id="sold-ask-title">{t(lang, perShipment ? 'sold.importTitle' : 'sales.soldConfirmTitle')}</h2>
                 {!perShipment && (
@@ -6475,7 +6429,7 @@ export default function App() {
                         </span>
                         <label className="sold-price">
                           {t(lang, 'sold.pricePer')}
-                          <MoneyInput lang={lang} value={it.price} label={t(lang, 'sold.pricePer')} placeholder="0,00" autoFocus={i === 0} onChange={(price) => setItem(i, { price })} />
+                          <MoneyInput live lang={lang} value={it.price} label={t(lang, 'sold.pricePer')} autoFocus={i === 0} onChange={(price) => setItem(i, { price })} />
                         </label>
                         {ask.items.length > 1 && (
                           <button type="button" className="sold-del" aria-label={t(lang, 'sold.removeItem')} title={t(lang, 'sold.removeItem')} onClick={() => removeItem(i)}>
@@ -6578,17 +6532,7 @@ export default function App() {
                   <dd>{fmtSignedEur(lang, profit)}</dd>
                 </div>
               </dl>
-              <div className="confirm-actions">
-                <button type="button" className="btn small" onClick={() => setSoldAsk(null)}><Icon name="x" />{t(lang, 'decks.clearCancel')}</button>
-                <button
-                  type="button"
-                  className="btn small primary"
-                  disabled={total === 0}
-                  onClick={() => { setSoldAsk(null); confirmSale(ask) }}
-                ><Icon name="sold" />{t(lang, 'sales.soldConfirmOk', { n: total, copyWord: copyWord(lang, total) })}</button>
-              </div>
-            </div>
-          </div>
+          </EntryWindow>
         )
       })()}
       {buyAsk && (() => {
@@ -6597,16 +6541,34 @@ export default function App() {
         const goods = ask.lines.reduce((s, l) => s + (l.price ?? 0) * l.n, 0)
         const copiesN = ask.lines.reduce((s, l) => s + l.n, 0)
         const setLine = (i: number, patch: Partial<BuyLine>) => setBuyAsk((p) => p && { ...p, lines: p.lines.map((l, j) => (j === i ? { ...l, ...patch } : l)) })
+        // The new line's price field takes the focus, Enter there goes back to the search: a whole order by keyboard.
         const addLine = (id: string) => {
-          setBuyAsk((p) => p && { ...p, lines: [...p.lines, { id, n: 1, foil: foilOnlyId(id), price: null }] })
+          setBuyAsk((p) => p && { ...p, lines: [...p.lines, buyLine(id)] })
           setBuyQ('')
         }
         return (
-          <div className="card-lightbox" role="dialog" aria-modal="true" aria-labelledby="buy-ask-title" onClick={() => setBuyAsk(null)}>
-            <div className="panel confirm-box sold-box" onClick={(e) => e.stopPropagation()}>
-              <h2 id="buy-ask-title">{t(lang, 'buy.title')}</h2>
-              <p className="help" style={{ margin: 0 }}>{t(lang, 'buy.help')}</p>
-              <div className="sold-settings">
+          <EntryWindow
+            lang={lang}
+            titleId="buy-ask-title"
+            entered={ask}
+            onClose={() => setBuyAsk(null)}
+            actions={(
+              <>
+                <button type="button" className="btn small" onClick={() => setBuyAsk(null)}><Icon name="x" />{t(lang, 'decks.clearCancel')}</button>
+                <button
+                  type="button"
+                  className="btn small primary"
+                  disabled={copiesN === 0}
+                  onClick={() => { setBuyAsk(null); confirmPurchase(ask) }}
+                ><Icon name="check" />{t(lang, 'buy.confirm', { n: copiesN, copyWord: copyWord(lang, copiesN) })}</button>
+              </>
+            )}
+          >
+              <div>
+                <h2 id="buy-ask-title">{t(lang, 'buy.title')}</h2>
+                <p className="help sold-intro">{t(lang, 'buy.help')}</p>
+              </div>
+              <div className="sold-settings buy-settings">
                 <label>
                   {t(lang, 'buy.from')}
                   <input className="field" value={ask.from} placeholder={t(lang, 'buy.fromPh')} onChange={(e) => setBuyAsk({ ...ask, from: e.target.value })} />
@@ -6617,57 +6579,76 @@ export default function App() {
                 </label>
                 <label>
                   {t(lang, 'buy.ship')}
-                  <MoneyInput lang={lang} value={ask.ship} label={t(lang, 'buy.ship')} placeholder="0,00" onChange={(ship) => setBuyAsk((p) => p && { ...p, ship })} />
+                  <MoneyInput live lang={lang} value={ask.ship} label={t(lang, 'buy.ship')} onChange={(ship) => setBuyAsk((p) => p && { ...p, ship })} />
                 </label>
               </div>
-              <ul className="sold-list">
+              {ask.lines.length > 0 && <div className="buy-cols"><span>{t(lang, 'buy.price')}</span></div>}
+              <ul
+                className="sold-list"
+                onKeyDown={(e) => { if (e.key === 'Enter' && (e.target as HTMLElement).closest('.money-input')) buySearch.current?.focus() }}
+              >
                 {ask.lines.map((l, i) => {
                   const c = byId.get(l.id)
                   const foilOnly = c ? isFoilOnly(c) : false
                   return (
-                    <li key={`${l.id}-${i}`} className="sold-card">
-                      <div className="sold-card-head">
-                        {c && <DeckThumb cardId={c.id} src={c.image} />}
-                        <span className="sold-card-name">
-                          {c ? displayName(c) : l.id}
-                          <small>
-                            {[c?.code, costs[i] != null ? t(lang, 'buy.perCopy', { eur: fmtEur(lang, costs[i]) ?? '' }) : ''].filter(Boolean).join(' · ')}
-                          </small>
-                        </span>
-                        <label className="sold-price">
-                          {t(lang, 'buy.price')}
-                          <MoneyInput lang={lang} value={l.price} label={t(lang, 'buy.price')} placeholder="0,00" onChange={(price) => setLine(i, { price })} />
-                        </label>
-                        <button type="button" className="sold-del" aria-label={t(lang, 'sold.removeItem')} title={t(lang, 'sold.removeItem')} onClick={() => setBuyAsk((p) => p && { ...p, lines: p.lines.filter((_x, j) => j !== i) })}>
-                          <Icon name="x" size={15} />
-                        </button>
-                      </div>
-                      <div className="sold-group">
+                    <li key={l.key} className="buy-line">
+                      {c && <DeckThumb cardId={c.id} src={c.image} />}
+                      <span className="sold-card-name">
+                        {c ? displayName(c) : l.id}
+                        <small>
+                          {[c?.code, ask.ship && costs[i] != null ? t(lang, 'buy.perCopy', { eur: fmtEur(lang, costs[i]) ?? '' }) : ''].filter(Boolean).join(' · ')}
+                        </small>
+                      </span>
+                      {/* A card that only comes as foil has nothing to choose. */}
+                      {foilOnly ? <span className="buy-foil">{t(lang, 'qty.foil')}</span> : (
                         <div className="copy-source" role="group" aria-label={t(lang, 'qty.foil')}>
-                          <button type="button" className={l.foil ? '' : 'on'} aria-pressed={!l.foil} disabled={foilOnly} onClick={() => setLine(i, { foil: false })}>{t(lang, 'qty.normal')}</button>
+                          <button type="button" className={l.foil ? '' : 'on'} aria-pressed={!l.foil} onClick={() => setLine(i, { foil: false })}>{t(lang, 'qty.normal')}</button>
                           <button type="button" className={l.foil ? 'on' : ''} aria-pressed={l.foil} onClick={() => setLine(i, { foil: true })}>{t(lang, 'qty.foil')}</button>
                         </div>
-                        <div className="qty">
-                          <button type="button" disabled={l.n <= 1} aria-label={t(lang, 'sold.less')} onClick={() => setLine(i, { n: l.n - 1 })}>−</button>
-                          <b>{l.n}</b>
-                          <button type="button" aria-label={t(lang, 'sold.more')} onClick={() => setLine(i, { n: l.n + 1 })}>+</button>
-                        </div>
+                      )}
+                      <div className="qty">
+                        <button type="button" disabled={l.n <= 1} aria-label={t(lang, 'sold.less')} onClick={() => setLine(i, { n: l.n - 1 })}>−</button>
+                        <b>{l.n}</b>
+                        <button type="button" aria-label={t(lang, 'sold.more')} onClick={() => setLine(i, { n: l.n + 1 })}>+</button>
                       </div>
+                      <span className="sold-price">
+                        <MoneyInput live autoFocus lang={lang} value={l.price} label={t(lang, 'buy.price')} onChange={(price) => setLine(i, { price })} />
+                      </span>
+                      <button type="button" className="sold-del" aria-label={t(lang, 'sold.removeItem')} title={t(lang, 'sold.removeItem')} onClick={() => setBuyAsk((p) => p && { ...p, lines: p.lines.filter((_x, j) => j !== i) })}>
+                        <Icon name="x" size={15} />
+                      </button>
                     </li>
                   )
                 })}
               </ul>
               <div className="sold-add">
-                <input className="field" value={buyQ} placeholder={t(lang, 'buy.addCard')} aria-label={t(lang, 'buy.addCard')} onChange={(e) => setBuyQ(e.target.value)} />
-                {buyHits.length > 0 && (
-                  <div className="sold-add-hits" role="list">
-                    {buyHits.map((c) => (
-                      <button key={c.id} type="button" role="listitem" onClick={() => addLine(c.id)}>
+                <input
+                  ref={buySearch}
+                  className="field"
+                  autoFocus={!ask.lines.length}
+                  value={buyQ}
+                  placeholder={t(lang, 'buy.addCard')}
+                  aria-label={t(lang, 'buy.addCard')}
+                  onFocus={() => setBuyOpen(true)}
+                  onBlur={() => setBuyOpen(false)}
+                  onChange={(e) => { setBuyQ(e.target.value); setBuyAt(0); setBuyOpen(true) }}
+                  onKeyDown={(e) => {
+                    const step = { ArrowDown: 1, ArrowUp: -1 }[e.key]
+                    if (step && buyHits.length) { e.preventDefault(); setBuyAt((buyAt + step + buyHits.length) % buyHits.length) }
+                    else if (e.key === 'Enter' && buyHits[buyAt]) addLine(buyHits[buyAt].id)
+                    else if (e.key === 'Escape' && buyQ) { e.stopPropagation(); setBuyQ('') }
+                  }}
+                />
+                {buyOpen && buyHits.length > 0 && (
+                  <div ref={showHits} popover="manual" className="sold-add-hits buy-hits" role="list" onPointerDown={(e) => e.preventDefault()}>
+                    {buyHits.map((c, i) => (
+                      <button key={c.id} type="button" role="listitem" className={i === buyAt ? 'at' : undefined} onPointerMove={() => setBuyAt(i)} onClick={() => addLine(c.id)}>
                         <DeckThumb cardId={c.id} src={c.image} />
                         <span>
                           <b>{displayName(c)}</b>
                           <small>{c.code} · {t(lang, 'decks.owns', { have: ownedQty(collection[c.id]) })}</small>
                         </span>
+                        <em>{fmtEur(lang, unitEur(priceBook?.cards[c.id], isFoilOnly(c)))}</em>
                         <Icon name="plus" size={15} />
                       </button>
                     ))}
@@ -6675,21 +6656,11 @@ export default function App() {
                 )}
               </div>
               <dl className="sold-receipt">
-                <div><dt>{t(lang, 'buy.goods')}</dt><dd>{fmtEur(lang, goods)}</dd></div>
-                <div><dt>{t(lang, 'buy.ship')}</dt><dd>{fmtEur(lang, ask.ship || 0)}</dd></div>
+                {!!ask.ship && <div><dt>{t(lang, 'buy.goods')}</dt><dd>{fmtEur(lang, goods)}</dd></div>}
+                {!!ask.ship && <div><dt>{t(lang, 'buy.ship')}</dt><dd>{fmtEur(lang, ask.ship)}</dd></div>}
                 <div className="sold-receipt-sum sold-receipt-total"><dt>{t(lang, 'buy.total')}</dt><dd>{fmtEur(lang, goods + (ask.ship || 0))}</dd></div>
               </dl>
-              <div className="confirm-actions">
-                <button type="button" className="btn small" onClick={() => setBuyAsk(null)}><Icon name="x" />{t(lang, 'decks.clearCancel')}</button>
-                <button
-                  type="button"
-                  className="btn small primary"
-                  disabled={copiesN === 0}
-                  onClick={() => { setBuyAsk(null); confirmPurchase(ask) }}
-                ><Icon name="check" />{t(lang, 'buy.confirm', { n: copiesN, copyWord: copyWord(lang, copiesN) })}</button>
-              </div>
-            </div>
-          </div>
+          </EntryWindow>
         )
       })()}
       {deckConfirm && (

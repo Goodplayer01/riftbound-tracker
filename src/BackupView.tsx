@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { BACKUP_GROUPS, isEmptyBackup, makeBackup, parseBackup, restoreBackup, sameGroup, summarizeBackup, type BackupFile, type BackupGroup, type BackupSummary } from './backup'
 import { t, type Lang } from './i18n'
 import { Icon } from './Icon'
+import { onlyWindow } from './windows'
 import type { BackupFileInfo, BackupKind } from './vite-env'
 
 type Listed = BackupFileInfo & { summary: BackupSummary | null }
@@ -61,6 +62,12 @@ export function BackupView({ lang, skip }: { lang: Lang; skip: (id: string) => b
   const [confirm, setConfirm] = useState<Confirm | null>(null)
   /** Parts to replace. Starts empty: nothing is overwritten unless it was ticked on purpose. */
   const [picked, setPicked] = useState<ReadonlySet<BackupGroup>>(new Set())
+  useEffect(() => {
+    if (!confirm || busy) return
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && onlyWindow()) setConfirm(null) }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [confirm, busy])
   const now = useMemo(() => summarizeBackup(makeBackup(localStorage, ''), skip), [skip])
   const fmtDate = (ms: number | string) =>
     new Date(ms).toLocaleString(lang === 'de' ? 'de-DE' : 'en-GB', { dateStyle: 'medium', timeStyle: 'short' })

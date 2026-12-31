@@ -12,7 +12,7 @@ const RADIUS = 58
 const AROUND = 2 * Math.PI * RADIUS
 
 /** Shares of a whole as a ring, clockwise from the top, with whatever belongs into its middle. */
-export function Ring({ parts, total, children }: { parts: [kind: string, n: number][]; total: number; children: ReactNode }) {
+export function Ring({ parts, total, children }: { parts: [kind: string, n: number][]; total: number; children?: ReactNode }) {
   const shown = parts.filter(([, n]) => n > 0)
   const gap = shown.length > 1 ? 3 : 0
   let at = 0
@@ -52,9 +52,9 @@ export function RecordKey({ lang, r }: { lang: Lang; r: GameRecord }) {
   )
 }
 
-/** A day as a leaf of a calendar; the month stands over the list. */
-export function DayLeaf({ lang, at }: { lang: Lang; at: Date }) {
-  return <span className="rec-day"><small>{at.toLocaleDateString(lang === 'de' ? 'de-DE' : 'en-GB', { weekday: 'short' })}</small><b>{at.getDate()}</b></span>
+/** A day as a leaf of a calendar: the weekday over it where the month stands over the list, else the month. */
+export function DayLeaf({ lang, at, month }: { lang: Lang; at: Date; month?: boolean }) {
+  return <span className="rec-day"><small>{at.toLocaleDateString(lang === 'de' ? 'de-DE' : 'en-GB', month ? { month: 'short' } : { weekday: 'short' })}</small><b>{at.getDate()}</b></span>
 }
 
 /** One number of a `.rec-figures` row over what it says. */
