@@ -6,7 +6,7 @@ export const RELEASES_URL = 'https://github.com/Goodplayer01/riftbound-tracker/r
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
-    version: '2.5.2',
+    version: '3.0.0',
     date: '2026-12-31',
     de: [
       'Neue Startseite „Home“: Übersicht und Matches sind jetzt eine Seite. Oben dein Banner mit Winrate und bestem Ergebnis, darunter jedes Event, dein Verlauf und deine häufigsten Gegner, daneben Sammlungswert, nächste Events, Decks und Termine',
