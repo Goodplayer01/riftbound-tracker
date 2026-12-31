@@ -61,12 +61,18 @@ export function glideRows(list: Element, change: () => void, { held, then }: { h
   for (const { el, id, at } of rows()) {
     const from = was.get(id)
     if (from === undefined) { el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, easing: 'ease-out' }); continue }
-    const transform = `translate(${from.left - at.left}px, ${from.top - at.top}px)`
+    const [x, y] = [from.left - at.left, from.top - at.top]
+    const transform = `translate(${x}px, ${y}px)`
     if (above.has(id)) {
       // A deck dropped into another category is a new element there, a category stays the one it was.
       if (!landed) (held!.isConnected ? held! : el).animate([{ transform, zIndex: 4, ...raised }, { transform: 'none', zIndex: 4 }], { duration: 340, easing: SPRING })
       landed = true
-    } else if (Math.hypot(from.left - at.left, from.top - at.top) >= 1) {
+    } else if (Math.max(at.bottom, from.bottom) < 0 || Math.min(at.top, from.top) > innerHeight) {
+      continue // out of sight before and after
+    } else if (Math.abs(x) >= 1 && Math.abs(y) > at.height / 2) {
+      // From the end of one line to the start of another: its way would cross all the others.
+      el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 340, easing: 'ease-out' })
+    } else if (Math.hypot(x, y) >= 1) {
       el.animate([{ transform, zIndex: 1 }, { transform: 'none', zIndex: 1 }], { duration: 340, easing: SPRING })
     }
   }

@@ -119,7 +119,8 @@ import { Icon, type IconName } from './Icon'
 import { rulesLive } from './rules'
 import { keywordRules, loadRulings, type RulesTarget, type RulingsFile } from './rulings'
 import { CardRules, RuleRef } from './CardRules'
-import { CardTilt } from './CardTilt'
+import { BigArt } from './BigArt'
+import { SourceReview, type OpenCard } from './SourceReview'
 import { artOnPage, calm, canFly, Count, fly, glideRows, joinList, land, leaveList, RollingSum, sendOff, spotOf, type Spot } from './motion'
 import { carryPeek, droppedAt, hidePeek, hushPeek, peek, peekSpot } from './peek'
 import { SantaHat } from './SantaHat'
@@ -136,7 +137,7 @@ import { sellText, stockCsv, wantsText, type CmLine } from './cardmarket'
 import { historyPoints, priceHistoryFile } from './priceHistory'
 import { useLive } from './useLive'
 import { ValueHistory, type InvestRow, type ValueRange } from './ValueHistory'
-import { CONDITION_FACTOR, cardEur, cardInvest, copyGroups, fitCopyBook, lotCost, lotSource, PACK_KINDS, soldGroups, unitEur, unsourcedCopies, type CopyBook, type CopyGroup, type CopyLot, type PackSource } from './copies'
+import { CONDITION_FACTOR, cardEur, cardInvest, copyGroups, fitCopyBook, lotCost, lotSource, soldGroups, unitEur, unsourced, type CopyBook, type CopyGroup, type CopyLot, type PackSource } from './copies'
 import { purchaseCosts, purchaseLots, type BuyLine } from './purchase'
 import { CM_FEE_PCT, defaultPicks, feeFor, groupKey, localDay, postageKey, saleEntries, takeCopies, takenLines, type Postage, type SaleItem, type SoldEntry } from './soldLog'
 import { CopyEditor, MoneyInput, fmtSignedEur } from './CopyEditor'
@@ -147,7 +148,7 @@ import { endTrades } from './trade'
 import { TradeDialog, type TradeAsk } from './TradeDialog'
 import { SoldView } from './SoldView'
 import { EntryWindow } from './windows'
-import { cardArt, cardThumb, layeredArtBackground, loadThumbIndex, preloadArt, thumbForImage } from './cardImages'
+import { cardThumb, loadThumbIndex, preloadArt, thumbForImage } from './cardImages'
 
 type Tab = 'home' | 'collection' | 'catalog' | 'sales' | 'decks' | 'borrowed' | 'stores' | 'rules' | 'backup'
 
@@ -1095,11 +1096,10 @@ export default function App() {
   /** The setup of the home page: opens by itself once while no Riot ID is known. */
   const [setup, setSetup] = useState<SetupAim | null>(() => (player || noted.setup || importJustDone() ? null : 'welcome'))
   const officialMatches = useMemo(() => (player && official ? allMatches(official.events) : null), [player, official])
-  /** Review card being edited: stays on screen until "Next", even once its copies are done. */
+  /** The card at hand in "Add sources": stays until "Next", even once its copies are done. */
   const [reviewId, setReviewId] = useState<string | null>(null)
-  const [reviewSkipped, setReviewSkipped] = useState<string[]>([])
   const [reviewDone, setReviewDone] = useState(0)
-  /** What "+ Pulled" fills in during the review, so a whole display is one price entry. */
+  /** What "Pulled" fills in there, so a whole display is one price entry. */
   const [reviewPack, setReviewPack] = useState<PackSource>({ kind: 'display', eur: null })
   const [deckGroups, setDeckGroups] = useState<DeckGroup[]>(loadDeckGroups)
   /** The deck whose category menu is open. */
@@ -1128,9 +1128,6 @@ export default function App() {
   const [matchupDeckId, setMatchupDeckId] = useState<string | null>(null)
   const [missingExpanded, setMissingExpanded] = useState(false)
   const [cardLightbox, setCardLightbox] = useState<Card | null>(null)
-  const [bfTurn, setBfTurn] = useState(false)
-  /** Lightbox art is hidden until fully loaded, so a half drawn PNG never shows. */
-  const [artReady, setArtReady] = useState(false)
   const [lbNav, setLbNav] = useState<{ prev?: Card; next?: Card }>({})
   /** How the open card came: out of its picture on the page, or as the one before / after. */
   const [lbFrom, setLbFrom] = useState<'tile' | 'prev' | 'next' | null>(null)
@@ -1807,45 +1804,24 @@ export default function App() {
     return { copies: copiesN, paid, worth, rows }
   }, [copies, collection, byId, priceBook])
 
-  /** Owned cards with copies of REVIEW_MIN_EUR or more whose source is still open, most valuable first.
-   *  Built from the data itself, so the review can stop any time and pick up where it left off. */
-  const reviewStack = useMemo(() => {
-    const out: { card: Card; n: number; eur: number }[] = []
+  /** The most a card's open copies were worth: its place in the list, which it keeps while it is worked on. */
+  const reviewWorth = useMemo(() => new Map<string, number>(), [priceBook])
+  /** Owned cards with copies of REVIEW_MIN_EUR or more whose source is still open, most valuable first, and the one at hand
+   *  also when it is done. Built from the data itself, so it can stop any time and pick up where it left off. */
+  const reviewRows = useMemo(() => {
+    const out: OpenCard[] = []
     for (const [id, o] of Object.entries(collection)) {
       const card = byId.get(id)
-      if (!card) continue
-      const p = priceBook?.cards[id]
-      const n = unsourcedCopies(copies[id], o, isFoilOnly(card), p, REVIEW_MIN_EUR)
-      if (n) out.push({ card, n, eur: cardEur(copies[id], o, isFoilOnly(card), p) })
+      if (!card || ownedQty(o) <= 0) continue
+      const open = unsourced(copies[id], o, isFoilOnly(card), priceBook?.cards[id], REVIEW_MIN_EUR)
+      if (!open.n && id !== reviewId) continue
+      out.push({ card, ...open })
+      reviewWorth.set(id, Math.max(open.eur, reviewWorth.get(id) ?? 0))
     }
-    return out.sort((a, b) => b.eur - a.eur)
-  }, [collection, copies, byId, priceBook])
-  const reviewOpen = reviewStack.filter((r) => !reviewSkipped.includes(r.card.id))
-  const reviewCard = (reviewId && ownedQty(collection[reviewId]) > 0 ? byId.get(reviewId) : undefined) ?? reviewOpen[0]?.card
-  const reviewLeft = reviewStack.find((r) => r.card.id === reviewCard?.id)?.n ?? 0
-  const reviewNextCard = reviewOpen.find((r) => r.card.id !== reviewCard?.id)?.card
-
-  /** Done cards count, unfinished ones are skipped for this session. */
-  function reviewNext() {
-    if (!reviewCard) return
-    if (reviewLeft > 0) setReviewSkipped((s) => [...s, reviewCard.id])
-    else setReviewDone((d) => d + 1)
-    setReviewId(null)
-  }
-
-  useEffect(() => { preloadArt(reviewNextCard?.image) }, [reviewNextCard])
-
-  // → moves on, unless the user is typing a price.
-  useEffect(() => {
-    if (tab !== 'sales' || salesView !== 'review') return
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'ArrowRight' || cardLightbox || tradeAsk || spotOpen || (e.target as HTMLElement)?.closest?.('input, select, textarea')) return
-      e.preventDefault()
-      reviewNext()
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  })
+    return out.sort((a, b) => reviewWorth.get(b.card.id)! - reviewWorth.get(a.card.id)!)
+  }, [collection, copies, byId, priceBook, reviewId])
+  const reviewStack = reviewRows.filter((r) => r.n)
+  const reviewAt = reviewRows.find((r) => r.card.id === reviewId) ?? reviewStack[0]
 
   const pricePoints = useMemo(() => {
     const points = historyPoints(priceHistory, priceBook)
@@ -4286,8 +4262,6 @@ export default function App() {
     // just changes.
     lbTake.current = c.image && clearView(0) ? peekSpot(c.image) ?? tileOf(c) : null
     setLbFrom(dir ?? (lbTake.current ? 'tile' : null))
-    setBfTurn(false)
-    setArtReady(false)
     setCardLightbox(c)
   }
 
@@ -4332,8 +4306,31 @@ export default function App() {
     setLbNav({ prev, next })
   }, [cardLightbox, byId, tab, binderView, salesView])
 
-  /** Bundled thumbnail shown in the large view until the full art has loaded. */
-  const lbThumb = cardLightbox && cardThumb(cardLightbox) !== cardArt(cardLightbox.image) ? cardThumb(cardLightbox) : undefined
+  /** Name (opens Cardmarket) with its copy button, set, code and badges: head of the card detail and of "Add sources". */
+  const cardHead = (c: Card) => (
+    <>
+      <div className="card-name">
+        {priceBook?.cards[c.id]?.cmUrl ? (
+          <button
+            type="button"
+            className="card-lightbox-title card-lightbox-title-link"
+            onClick={() => openCm(priceBook?.cards[c.id], lang)}
+            title={t(lang, 'card.ocrOpenCm')}
+          >{displayName(c)}</button>
+        ) : (
+          <h2 className="card-lightbox-title">{displayName(c)}</h2>
+        )}
+        <CopyName key={c.id} lang={lang} name={displayName(c)} />
+      </div>
+      <div className="card-line sub">
+        <SetBadge c={c} />
+        <span>{c.code} · {c.setName || c.set}</span>
+        <BanBadge status={banStatus(c)} lang={lang} />
+        <ErrataBadge show={!!errataFor(c)} lang={lang} />
+      </div>
+      <DeckUses uses={decksByCard.get(c.id)} lang={lang} onOpenDeck={openDeck} />
+    </>
+  )
 
   function setCardLots(id: string, lots: CopyLot[]) {
     setSoldLog((log) => endTrades(log, copies[id], lots))
@@ -5055,88 +5052,43 @@ export default function App() {
           </div>
         )}
 
-        {tab === 'sales' && salesView === 'review' && (
-          <div className="review">
-            {reviewStack.length + reviewDone > 0 && <div className="panel review-head">
-              <div className="review-count">
-                <b>{reviewStack.length}</b>
-                <span>{t(lang, 'review.cardsLeft')}</span>
-              </div>
-              <div className="grow">
-                <div>{t(lang, 'review.left', { copies: reviewStack.reduce((s, r) => s + r.n, 0), min: fmtEur(lang, REVIEW_MIN_EUR) ?? '' })}</div>
-                <div className="review-progress" aria-hidden="true">
-                  <span style={{ width: `${reviewDone + reviewStack.length ? (100 * reviewDone) / (reviewDone + reviewStack.length) : 100}%` }} />
-                </div>
-                <small className="muted">
-                  {t(lang, 'review.done', { n: reviewDone })}
-                  {reviewSkipped.length > 0 && (
-                    <> · <button type="button" className="link-btn" onClick={() => setReviewSkipped([])}>{t(lang, 'review.showSkipped', { n: reviewSkipped.length })}</button></>
-                  )}
-                </small>
-              </div>
-              <div className="review-pack">
-                <span className="qty-label">{t(lang, 'review.packLabel')}</span>
-                <div className="copy-line">
-                  <select
-                    className="select copy-select"
-                    aria-label={t(lang, 'copies.packKind')}
-                    value={reviewPack.kind}
-                    onChange={(e) => setReviewPack((p) => ({ ...p, kind: e.target.value as PackSource['kind'] }))}
-                  >
-                    {PACK_KINDS.map((k) => <option key={k} value={k}>{t(lang, `copies.pack.${k}`)}</option>)}
-                  </select>
-                  <MoneyInput lang={lang} value={reviewPack.eur} label={t(lang, 'copies.packPrice')} placeholder={t(lang, 'copies.packPh')} onChange={(eur) => setReviewPack((p) => ({ ...p, eur }))} />
-                </div>
-              </div>
-            </div>}
-            {reviewCard ? (
-              <div className="panel review-card">
-                <button
-                  type="button"
-                  className="review-art"
-                  style={{ backgroundImage: layeredArtBackground(reviewCard) }}
-                  title={t(lang, 'card.enlarge')}
-                  aria-label={t(lang, 'card.enlarge')}
-                  onClick={() => openCardLightbox(reviewCard)}
-                />
-                <div className="review-info">
-                  <h2>{displayName(reviewCard)}</h2>
-                  <div className="card-tags">
-                    <SetBadge c={reviewCard} />
-                    {(decksByCard.get(reviewCard.id) || []).map((u) => (
-                      <button key={u.id} type="button" className="ban-badge other-deck-badge" title={t(lang, 'collection.openDeck', { deck: u.name })} onClick={() => openDeck(u.id)}>
-                        <PillText text={t(lang, 'decks.inPill', { deck: u.name, n: u.qty })} />
-                      </button>
-                    ))}
-                  </div>
-                  <div className="sub">{reviewCard.code}</div>
-                  <PriceBits entry={priceBook?.cards[reviewCard.id]} lang={lang} foilOnly={isFoilOnly(reviewCard)} />
-                  <CopyEditor
-                    lang={lang}
-                    owned={collection[reviewCard.id]}
-                    lots={copies[reviewCard.id] || []}
-                    foilOnly={isFoilOnly(reviewCard)}
-                    price={priceBook?.cards[reviewCard.id]}
-                    defaultPack={reviewPack}
-                    cardOf={(id) => byId.get(id)}
-                    onChange={(lots) => { setReviewId(reviewCard.id); setCardLots(reviewCard.id, lots) }}
-                    onTrade={(lot, add) => { setReviewId(reviewCard.id); setTradeAsk({ card: reviewCard, lot, add }) }}
-                  />
-                  <div className="review-actions">
-                    <span className={reviewLeft > 0 ? 'muted' : 'value-up'}>
-                      {reviewLeft > 0 ? t(lang, 'review.openHere', { n: reviewLeft }) : t(lang, 'review.cardDone')}
-                    </span>
-                    <button type="button" className={`btn${reviewLeft > 0 ? '' : ' primary'}`} onClick={reviewNext} title={t(lang, 'review.keyHint')}>
-                      {t(lang, reviewLeft > 0 ? 'review.skip' : 'review.next')}<Icon name="chevron-right" />
-                    </button>
-                  </div>
-                </div>
-              </div>
-            ) : (
-              <div className="panel empty">{t(lang, reviewStack.length ? 'review.allSkipped' : 'review.empty', { min: fmtEur(lang, REVIEW_MIN_EUR) ?? '' })}</div>
-            )}
+        {tab === 'sales' && salesView === 'review' && (reviewAt ? (
+          <SourceReview
+            lang={lang}
+            rows={reviewRows}
+            at={reviewAt}
+            done={reviewDone}
+            min={REVIEW_MIN_EUR}
+            head={<>
+              {cardHead(reviewAt.card)}
+              <PriceBits entry={priceBook?.cards[reviewAt.card.id]} lang={lang} foilOnly={isFoilOnly(reviewAt.card)} />
+            </>}
+            editor={
+              <CopyEditor
+                lang={lang}
+                owned={collection[reviewAt.card.id]}
+                lots={copies[reviewAt.card.id] || []}
+                foilOnly={isFoilOnly(reviewAt.card)}
+                price={priceBook?.cards[reviewAt.card.id]}
+                defaultPack={reviewPack}
+                cardOf={(id) => byId.get(id)}
+                onChange={(lots) => { setReviewId(reviewAt.card.id); setCardLots(reviewAt.card.id, lots) }}
+                onTrade={(lot, add) => { setReviewId(reviewAt.card.id); setTradeAsk({ card: reviewAt.card, lot, add }) }}
+              />
+            }
+            pack={reviewPack}
+            isFoil={isFoilOnly}
+            badge={(c) => <SetBadge c={c} />}
+            onPack={setReviewPack}
+            onOpen={openCardLightbox}
+            onGo={(id, done) => { if (done) setReviewDone((d) => d + 1); setReviewId(id) }}
+          />
+        ) : (
+          <div className="panel empty review-end">
+            <Icon name="check" size={30} />
+            {t(lang, 'review.empty', { min: fmtEur(lang, REVIEW_MIN_EUR) ?? '' })}
           </div>
-        )}
+        ))}
 
         {tab === 'sales' && salesView === 'cart' && (() => {
           // The newest on top, like the wishlist.
@@ -6900,7 +6852,7 @@ export default function App() {
             ><Icon name={dir === 'prev' ? 'chevron-left' : 'chevron-right'} size={22} /></button>
           ))}
           <div className={`card-lightbox-inner${cardLightbox.types?.includes('Battlefield') ? ' wide' : ''}`} onClick={(e) => e.stopPropagation()}>
-            <Ambient src={lbThumb ?? cardArt(cardLightbox.image)} />
+            <Ambient src={cardThumb(cardLightbox)} />
             <button
               type="button"
               className="card-lightbox-close"
@@ -6909,36 +6861,7 @@ export default function App() {
               aria-label={t(lang, 'card.enlargeClose')}
             ><Icon name="x" size={18} /></button>
             <div key={cardLightbox.id} className={`card-lightbox-left${lbFrom ? ` from-${lbFrom}` : ''}`}>
-            <CardTilt key={cardLightbox.id} foil={isFoilOnly(cardLightbox)}>
-            <div
-              className={`card-lightbox-art${artReady ? '' : ' loading'}${lbThumb ? ' has-thumb' : ''}`}
-              style={!artReady && lbThumb ? { backgroundImage: `url("${lbThumb}")` } : undefined}
-            >
-              {cardLightbox.image ? (
-                <img
-                  key={cardLightbox.id}
-                  src={cardArt(cardLightbox.image)}
-                  alt={displayName(cardLightbox)}
-                  className={bfTurn ? 'bf-turned' : undefined}
-                  onError={(e) => {
-                    // Offline and not cached yet: the bundled thumbnail is better than nothing.
-                    if (lbThumb && e.currentTarget.src !== lbThumb) e.currentTarget.src = lbThumb
-                    else setArtReady(true)
-                  }}
-                  onLoad={(e) => {
-                    setArtReady(true)
-                    const im = e.currentTarget
-                    const types = cardLightbox.types || []
-                    const supers = cardLightbox.superTypes || []
-                    const bf = types.includes('Battlefield') || supers.includes('Battlefield')
-                    setBfTurn(bf && im.naturalHeight > im.naturalWidth)
-                  }}
-                />
-              ) : (
-                <div className="card-lightbox-noart">{t(lang, 'card.noArt')}</div>
-              )}
-            </div>
-            </CardTilt>
+            <BigArt key={cardLightbox.id} lang={lang} card={cardLightbox} foil={isFoilOnly(cardLightbox)} />
             {(() => {
               const e = errataFor(cardLightbox)
               if (!e) return null
@@ -6961,26 +6884,7 @@ export default function App() {
             <CardRules lang={lang} card={cardLightbox} cards={cards} rulings={rulings} rules={rulesFile} onRule={openRule} openLink={openLink} />
             </div>
             <div className="card-lightbox-meta">
-              <div className="card-name">
-                {priceBook?.cards[cardLightbox.id]?.cmUrl ? (
-                  <button
-                    type="button"
-                    className="card-lightbox-title card-lightbox-title-link"
-                    onClick={() => openCm(priceBook?.cards[cardLightbox.id], lang)}
-                    title={t(lang, 'card.ocrOpenCm')}
-                  >{displayName(cardLightbox)}</button>
-                ) : (
-                  <h2 className="card-lightbox-title">{displayName(cardLightbox)}</h2>
-                )}
-                <CopyName key={cardLightbox.id} lang={lang} name={displayName(cardLightbox)} />
-              </div>
-              <div className="card-line sub">
-                <SetBadge c={cardLightbox} />
-                <span>{cardLightbox.code} · {cardLightbox.setName || cardLightbox.set}</span>
-                <BanBadge status={banStatus(cardLightbox)} lang={lang} />
-                <ErrataBadge show={!!errataFor(cardLightbox)} lang={lang} />
-              </div>
-              <DeckUses uses={decksByCard.get(cardLightbox.id)} lang={lang} onOpenDeck={openDeck} />
+              {cardHead(cardLightbox)}
               <div className="card-facts">
                 {cardLightbox.energy != null && (
                   <span className="card-fact" title={t(lang, 'card.energy')}><RulesText text={`[${cardLightbox.energy}]`} /></span>
