@@ -34,7 +34,7 @@ export function GroupHead({ lang, group, count, onToggle, onRename, onDelete, on
   // Typed text of its own, so an emptied name never reaches the list: leaving the field brings back the one from before.
   const [draft, setDraft] = useState<string | null>(null)
   const before = useRef('')
-  const tally = count ? <span className="deck-sec-cap">{count}</span> : <span className="sub">{t(lang, 'groups.empty')}</span>
+  const tally = <span className="deck-group-count">{count || t(lang, 'groups.empty')}</span>
   if (!group) return <div className="deck-group-head none" data-row="none"><span className="deck-group-name">{t(lang, 'groups.none')}</span>{tally}</div>
   return (
     <div

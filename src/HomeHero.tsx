@@ -1,11 +1,11 @@
 import type { ReactNode } from 'react'
 import { Ambient } from './Ambient'
-import { bannerArtY } from './bannerArt'
-import { cardThumb, layeredArtBackground } from './cardImages'
+import { cardThumb } from './cardImages'
 import { displayCardName } from './deckHelpers'
 import { gameRecord, streak } from './games'
 import { Icon } from './Icon'
 import { t, type Lang } from './i18n'
+import { LegendArt } from './LegendArt'
 import { pct } from './MatchupView'
 import { allMatches, finishes, parseRiotId, type OfficialEvent, type OfficialFile, type OfficialPlayer } from './official'
 import { Figure, RecordKey, Ring, RunFigure, WinRing } from './RecordMarks'
@@ -43,7 +43,7 @@ export function BannerArt({ legend }: { legend: BannerLegend | null }) {
   return legend && (
     <>
       <Ambient src={cardThumb(legend.card)} />
-      <span className="off-art" aria-hidden style={{ backgroundImage: layeredArtBackground(legend.card), backgroundPositionY: `${bannerArtY(legend.card.id)}%` }} />
+      <LegendArt card={legend.card} seen={.33} />
     </>
   )
 }

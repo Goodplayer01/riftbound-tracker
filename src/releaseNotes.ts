@@ -6,6 +6,24 @@ export const RELEASES_URL = 'https://github.com/Goodplayer01/riftbound-tracker/r
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '3.0.2',
+    date: '2026-12-31',
+    de: [
+      'Die Deckliste sieht neu aus: Jedes Deck ist ein kleines Banner mit seiner Legend und zeigt Domains, ob es komplett ist, wie viele Karten dir fehlen und was sie kosten. Kategorie und Papierkorb tauchen auf, sobald die Maus über dem Deck ist',
+      'Home ist neu angeordnet: nächste Events, Decks und Sammlungswert nebeneinander, darunter Event für Event mit deinen häufigsten Gegnern, dann der Verlauf über die ganze Breite und unten Gewinner, Verlierer und Termine',
+      'Unter dem Diagramm „Event für Event“ steht jetzt für jeden Monat deine Bilanz',
+      'Bei der Auswahl fürs Banner gibt es pro Legend nur noch das normale Bild und das Overnumbered Artwork. Hattest du einen anderen Druck gewählt, zeigt das Banner das passende Bild dazu',
+      'Im Banner sitzt das Gesicht jetzt bei jeder Legend richtig, auch beim Overnumbered Rengar',
+    ],
+    en: [
+      'The deck list has a new look: every deck is a small banner with its Legend and shows its domains, whether it is complete, how many cards you need and what they cost. Category and bin turn up once the mouse is over the deck',
+      'Home is arranged anew: next events, decks and collection value side by side, below them event by event with the opponents you met most, then the history over the whole width, and winners, losers and dates at the bottom',
+      'The "Event by event" chart now shows your record for each month',
+      'The banner choice only has the ordinary picture and the overnumbered artwork of each Legend now. If you had picked another print, the banner shows the picture that goes with it',
+      'The face of every Legend now sits right in the banner, the overnumbered Rengar included',
+    ],
+  },
+  {
     version: '3.0.1',
     date: '2026-12-31',
     de: [
