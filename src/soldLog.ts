@@ -1,4 +1,4 @@
-import { copyGroups, soldGroups, type CopyGroup, type CopyLot } from './copies.ts'
+import { cents, copyGroups, soldGroups, storedEur, type CopyGroup, type CopyLot } from './copies.ts'
 import type { Owned } from './types'
 
 /** One line of the sales log: copies of one card that left together, or a sale typed in by hand.
@@ -23,12 +23,12 @@ export type SoldEntry = {
   shipIn?: number
   /** Import key ("cm:<shipment>:<product>:<price>") so the same Cardmarket row is never booked twice. */
   ref?: string
+  /** Given in a trade: the card received for it and that card's lot. `eur` is what these copies were worth then. */
+  traded?: { id: string; lot: string }
 }
 
 /** Cardmarket's commission on the article price (5 % for private sellers). */
 export const CM_FEE_PCT = 5
-
-const cents = (x: number) => Math.round(x * 100) / 100
 
 /** Commission on `n` copies at `price` each. Cardmarket rounds it per copy to the cent (2 × 3.30 € at 5 %
  *  is 2 × 0.17 €, not 0.33 €), checked against Stefan's transaction list. */
@@ -46,6 +46,10 @@ export function entryProfit(e: SoldEntry) {
 export type SaleLine = { n: number; foil: boolean; cost: number | null; pulled?: boolean; gifted?: boolean }
 /** One sold item as the dialog confirmed it: price per copy and the lines its copies came from. */
 export type SaleItem = { cardId: string; name: string; at: string; price: number | null; ref?: string; shipment?: string; lines: SaleLine[] }
+
+/** The lines of what `takeCopies` took. */
+export const takenLines = (taken: { g: CopyGroup; n: number }[]): SaleLine[] =>
+  taken.map(({ g, n }) => ({ n, foil: g.foil, cost: g.buy, pulled: !!g.lot?.pulled, gifted: !!g.lot?.gifted }))
 
 /** Postage of one sale or Cardmarket shipment: what the buyer paid and what sending it cost. */
 export type Postage = { in: number | null; out: number | null }
@@ -196,7 +200,8 @@ export function takeCopies(lots: CopyLot[] | undefined, o: Owned | undefined, fo
 }
 
 /** Revenue, commission and net postage (own postage minus the buyer's, negative when postage made money) of all
- *  entries; cost and profit only over entries whose price and cost are known (`open` counts the others). */
+ *  entries; cost and profit only over entries whose price and cost are known. `open` counts the others and `left` is what
+ *  they brought, so revenue - fees - postage - paid - left is the profit. */
 export function soldTotals(log: SoldEntry[]) {
   let revenue = 0
   let fees = 0
@@ -215,13 +220,7 @@ export function soldTotals(log: SoldEntry[]) {
       profit += p
     }
   }
-  return { revenue: cents(revenue), fees: cents(fees), postage: cents(postage), paid: cents(paid), profit: cents(profit), open }
-}
-
-const money = (x: unknown) => {
-  if (x == null || x === '') return null
-  const v = Number(x)
-  return Number.isFinite(v) && v >= 0 ? v : null
+  return { revenue: cents(revenue), fees: cents(fees), postage: cents(postage), paid: cents(paid), profit: cents(profit), open, left: cents(revenue - fees - postage - paid - profit) }
 }
 
 /** Drops anything malformed from a stored log (hand edits, older formats). */
@@ -230,6 +229,7 @@ export function cleanSoldLog(raw: unknown): SoldEntry[] {
   return raw.flatMap((e: Partial<SoldEntry> | null) => {
     const n = Math.floor(Number(e?.n))
     if (!e || !(n > 0) || typeof e.name !== 'string' || !e.name.trim() || typeof e.at !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(e.at)) return []
+    const [fee, ship, shipIn] = [e.fee, e.ship, e.shipIn].map(storedEur)
     return [{
       id: typeof e.id === 'string' && e.id ? e.id : crypto.randomUUID(),
       at: e.at,
@@ -237,15 +237,16 @@ export function cleanSoldLog(raw: unknown): SoldEntry[] {
       name: e.name.trim(),
       foil: !!e.foil,
       n,
-      eur: money(e.eur),
-      cost: money(e.cost),
+      eur: storedEur(e.eur),
+      cost: storedEur(e.cost),
       ...(e.pulled ? { pulled: true } : {}),
       ...(e.gifted ? { gifted: true } : {}),
       ...(typeof e.note === 'string' && e.note.trim() ? { note: e.note.trim() } : {}),
-      ...(money(e.fee) ? { fee: money(e.fee)! } : {}),
-      ...(money(e.ship) ? { ship: money(e.ship)! } : {}),
-      ...(money(e.shipIn) ? { shipIn: money(e.shipIn)! } : {}),
+      ...(fee ? { fee } : {}),
+      ...(ship ? { ship } : {}),
+      ...(shipIn ? { shipIn } : {}),
       ...(typeof e.ref === 'string' && e.ref ? { ref: e.ref } : {}),
+      ...(typeof e.traded?.id === 'string' && typeof e.traded.lot === 'string' ? { traded: { id: e.traded.id, lot: e.traded.lot } } : {}),
     }]
   })
 }

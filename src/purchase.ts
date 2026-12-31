@@ -1,10 +1,8 @@
-import type { CopyLot } from './copies.ts'
+import { cents, type CopyLot } from './copies.ts'
 import { splitCents } from './soldLog.ts'
 
 /** One card line of a purchase: `n` copies at `price` each (null while unknown). */
 export type BuyLine = { id: string; n: number; foil: boolean; price: number | null }
-
-const cents = (x: number) => Math.round(x * 100) / 100
 
 /** What each line's copies cost: their price plus their share of the order's shipping, split by price
  *  (by copies when no price is known), so the shares add up to the exact shipping. Null when the price is unknown. */

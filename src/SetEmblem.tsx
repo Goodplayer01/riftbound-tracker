@@ -1,5 +1,6 @@
-import { useId } from 'react'
+import { useId, type CSSProperties } from 'react'
 import { publicAsset } from './RulesText'
+import type { Card } from './types'
 
 /** Official Display / box art under public/sets/{CODE}.png (Riot Merch). */
 const SET_ART_IDS = new Set(['OGN', 'OGS', 'SFD', 'UNL', 'VEN', 'RAD'])
@@ -16,6 +17,18 @@ export const SET_RGB: Record<string, [string, string?]> = {
   UNL: ['192 132 252'], // Unleashed: purple box
   VEN: ['110 231 150', '248 90 110'], // Vendetta: green and red box
   RAD: ['103 232 249'], // Radiance: sky blue box (cyan, apart from Errata)
+}
+
+/** Set code pill next to the card name; full set name on hover. */
+export function SetBadge({ c }: { c: Card }) {
+  if (!c.set) return null
+  const tones = SET_RGB[c.set.split('-')[0]]
+  const style = tones ? ({ '--set-rgb': tones[0], '--set-rgb2': tones[1] ?? tones[0] } as CSSProperties) : undefined
+  return (
+    <span className={`ban-badge set-badge${tones ? ' set-tinted' : ''}`} style={style} title={c.setName || c.set}>
+      {c.set}
+    </span>
+  )
 }
 
 /** Binder art of a set: its display box, or for sets without one an emblem: the Nexus Night sets (hex night sky with

@@ -38,7 +38,8 @@ export function dragRow(grip: HTMLElement, down: { pointerId: number; clientX: n
   let last = 0
 
   const begin = () => {
-    grab = y - row.getBoundingClientRect().top
+    // Where it was pressed, not where the drag was noticed: a quick pointer is far away by then.
+    grab = down.clientY - row.getBoundingClientRect().top
     o.lift?.()
     const origin = list.getBoundingClientRect().top - list.scrollTop
     slots = [...list.querySelectorAll<HTMLElement>(o.rows)].map((el) => {
@@ -60,10 +61,7 @@ export function dragRow(grip: HTMLElement, down: { pointerId: number; clientX: n
     const lowest = Math.max(box.top, box.bottom - height)
     const seen = Math.min(lowest, Math.max(box.top, y - grab))
     row.style.transform = `translateY(${seen - (top - list.scrollTop + box.top)}px)`
-    if (list.scrollTop <= 1 && y <= box.top + 24) to = 0
-    else if (list.scrollTop + list.clientHeight >= list.scrollHeight - 1 && y >= box.bottom - 24) to = slots.length - 1
-    else to = deckDropIndex(y - box.top + list.scrollTop, slots, from)
-    if (o.heads) to = Math.max(1, to)
+    to = Math.max(o.heads ? 1 : 0, deckDropIndex(y - grab - box.top + list.scrollTop, slots, from))
     slots.forEach((s, i) => {
       if (i === from) return
       const move = i > from && i <= to ? -(height + gap) : i < from && i >= to ? height + gap : 0
@@ -108,9 +106,10 @@ export function dragRow(grip: HTMLElement, down: { pointerId: number; clientX: n
     window.removeEventListener('pointerup', end)
     window.removeEventListener('pointercancel', end)
     cancelAnimationFrame(frame)
-    document.body.classList.remove('row-drag')
     if (from >= 0) {
       glideRows(list, () => {
+        // Only here: it carries the transition of the rows, and without that one still on its way would jump ahead.
+        document.body.classList.remove('row-drag')
         for (const s of slots) { s.el.style.transform = ''; s.el.classList.remove('is-lifted', 'drop-into') }
         if (to !== from && ev.type !== 'pointercancel') o.drop(to)
       }, { held: row })

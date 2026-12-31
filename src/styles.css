@@ -929,26 +929,12 @@ textarea.field { min-height: 160px; resize: vertical; font-family: ui-monospace,
   80% { transform: translateX(2px); }
 }
 
-/* Drag-and-drop: picker → Verkauf Warenkorb (reuse deck flash/reject motion) */
-.sale-cart {
-  transition: border-color .15s ease, box-shadow .15s ease, transform .15s ease, background .15s ease;
-  border: 1px solid transparent;
-  border-radius: 12px;
-  min-height: 120px;
-}
-.sale-cart.drag-over {
-  border-color: rgb(var(--primary-rgb) / .95);
-  box-shadow:
-    inset 0 0 0 1px rgb(var(--primary-rgb) / .35),
-    0 0 18px rgb(var(--primary-rgb) / .28);
-  transform: scale(1.01);
-  background: rgb(var(--primary-rgb) / .07);
-}
-.sale-cart.drag-reject {
-  border-color: rgb(var(--danger-rgb) / .75);
-  box-shadow: inset 0 0 0 1px rgb(var(--danger-rgb) / .25), 0 0 12px rgb(var(--danger-rgb) / .2);
-  animation: deck-drop-reject .45s ease-out;
-}
+/* Cards for sale, wishlist, borrowed: a card from the search can go anywhere into the panel. A dashed line says where as
+   soon as one is picked up, over it the panel lights up. */
+.drop-zone { outline: 2px dashed transparent; outline-offset: -6px; transition: outline-color .15s var(--ease), background-color .15s var(--ease); }
+.drop-zone.ready { outline-color: rgb(var(--primary-rgb) / .4); }
+.drop-zone.drag-over { outline-color: var(--primary); background-color: color-mix(in srgb, var(--primary) 8%, var(--panel)); }
+.drop-zone.drag-reject { outline-color: rgb(var(--danger-rgb) / .75); animation: deck-drop-reject .45s ease-out; }
 
 /* Card search panel hidden: main area takes the full width */
 .split.deck-split.pool-hidden { grid-template-columns: minmax(0, 1fr); }
@@ -1017,6 +1003,11 @@ textarea.field { min-height: 160px; resize: vertical; font-family: ui-monospace,
 :is(.deck-drag:active, .is-lifted > :is(.deck-acc-head, .deck-group-head) > .deck-drag)::before { opacity: 1; background-color: rgb(255 255 255 / .1); }
 body.row-drag, body.row-drag * { cursor: grabbing !important; }
 .deck-acc-item.is-lifted, .deck-group.is-lifted { position: relative; z-index: 4; background: #2f2f33; box-shadow: var(--shadow-lg); }
+@media (prefers-reduced-motion: no-preference) {
+  /* The rows slide aside for the one that is carried. */
+  body.row-drag :is(.deck-acc-item, .deck-group, .deck-group-head):not(.is-lifted) { transition: transform .3s var(--spring), background-color .15s var(--ease), box-shadow .15s var(--ease); }
+  .is-lifted { transition: background-color .18s var(--ease), box-shadow .18s var(--ease); }
+}
 .deck-group.is-lifted { border-radius: 14px; }
 /* Decks sorted into categories: a heading per category, its decks under it. */
 .deck-group { display: grid; gap: 8px; min-width: 0; }
@@ -1027,7 +1018,7 @@ body.row-drag, body.row-drag * { cursor: grabbing !important; }
 }
 /* A hairline leads from the name to the right edge and makes room for the bin. */
 .deck-group-head::after { content: ''; flex: 1; height: 1px; background: linear-gradient(90deg, rgb(255 255 255 / .16), rgb(255 255 255 / .04)); transition: margin .25s var(--spring); }
-.deck-group-head:not(.none):is(:hover, :focus-within)::after { margin-right: 36px; }
+.deck-group-head:not(.none):is(:hover, :focus-visible, :has(:focus-visible))::after { margin-right: 36px; }
 .deck-group-head > .deck-drag::before { opacity: 0; }
 .deck-group-head > .deck-drag:hover::before { opacity: .62; }
 .deck-group-head.none { cursor: default; padding-left: calc(var(--grip) + 29px); }
@@ -1044,7 +1035,7 @@ input.deck-group-name:hover { background: var(--fill); }
 input.deck-group-name:focus { background: var(--fill); box-shadow: 0 0 0 3px rgb(var(--primary-rgb) / .45); }
 .deck-group-head.none .deck-group-name { color: var(--muted); }
 .deck-group-head > .wipe { position: absolute; right: 2px; opacity: 0; transition: opacity .15s var(--ease), background-color .15s var(--ease); }
-.deck-group-head:hover > .wipe, .deck-group-head:focus-within > .wipe { opacity: 1; }
+.deck-group-head:is(:hover, :focus-visible, :has(:focus-visible)) > .wipe { opacity: 1; }
 /* The category menu hangs on the button that opened it, over the scrolling list. */
 .deck-group-btn { flex-shrink: 0; }
 .deck-group-btn[aria-expanded="true"] { anchor-name: --deck-group; }
@@ -1078,11 +1069,11 @@ input.deck-group-name:focus { background: var(--fill); box-shadow: 0 0 0 3px rgb
 .deck-line-sub img { width: 17px; height: 17px; }
 .deck-line-sub img + img { margin-left: -4px; }
 .deck-line-sub b { color: var(--text); font-weight: 600; }
-/* The tools of a closed deck come with the pointer, over the art. */
+/* The tools of a closed row come with the pointer (or the keyboard) and go with it: a clicked row keeps the focus. */
 .deck-line-tools { display: flex; gap: 2px; padding: 3px; border-radius: 999px; background: rgb(18 18 20 / .74); opacity: 0; transition: opacity .15s var(--ease); }
 .deck-line-tools > .btn { min-width: 34px; min-height: 32px; padding: 0; color: var(--text); }
-.deck-acc-head:is(:hover, :focus-within) > .deck-line-tools, .deck-line-tools:has([aria-expanded="true"]) { opacity: 1; }
-body.row-drag .deck-line-tools { opacity: 0; }
+.deck-acc-head:is(:hover, :focus-visible) > .deck-line-tools, .deck-line-tools:has(:focus-visible, [aria-expanded="true"]) { opacity: 1; }
+body.row-drag .deck-acc-head > .deck-line-tools { opacity: 0; }
 @media (hover: none) { .deck-line-tools { opacity: 1; } }
 .deck-acc-head > .legend-art { width: min(46%, 270px); transform-origin: 100% 40%; transition: transform .5s var(--spring); }
 .deck-acc-head:hover > .legend-art { transform: scale(1.045); }
@@ -1523,20 +1514,6 @@ body[data-removing] .deck-split > section:not([data-remove-src]) {
 .name-with-ban .name {
   width: auto;
   display: inline;
-}
-
-.borrow-drop {
-  min-height: 72px;
-  border-radius: 12px;
-  transition: border-color .15s ease, box-shadow .15s ease, background .15s ease;
-}
-.borrow-drop.drag-over {
-  border: 1px dashed var(--border-gold);
-  background: rgb(var(--primary-rgb) / .06);
-  box-shadow: inset 0 0 0 1px rgb(var(--primary-rgb) / .2);
-}
-.borrow-drop.drag-reject {
-  animation: deck-drop-reject .45s ease-out;
 }
 
 /* Stores: compact search, map + list fill the rest */
@@ -2359,12 +2336,17 @@ input[type="checkbox"] { accent-color: var(--primary); }
 .copy-lines { display: grid; gap: 6px; width: 100%; }
 .copy-line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 4px; min-width: 0; }
 .copy-line .btn.icon.deck-trash { margin-left: auto; min-width: 26px; padding: 4px; }
-/* Bought / Pulled / Gifted per lot. */
+/* What was given for traded copies; a click opens the trade. */
+.copy-given { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 4px 6px; padding: 3px 10px 3px 8px; border: 0; border-radius: 8px; background: transparent; color: var(--text); font: inherit; text-align: left; cursor: pointer; transition: background-color .15s var(--ease); }
+.copy-given:hover { background: var(--fill); }
+.copy-given-card { position: relative; display: block; }
+.copy-given .deck-thumb { display: block; width: 28px; height: 39px; border-radius: 4px; }
+.copy-given-card b { position: absolute; right: -3px; bottom: -3px; padding: 0 4px; border-radius: 6px; background: #3a3a3c; font-size: 10.5px; line-height: 15px; font-variant-numeric: tabular-nums; }
+/* Bought / Pulled / Gifted / Traded per lot. */
 .copy-source { display: inline-flex; padding: 2px; border-radius: 999px; background: var(--fill); }
 .copy-source button {
   border: 0; background: transparent; color: var(--muted); font: inherit; font-size: 12px; font-weight: 600;
-  padding: 3px 10px; border-radius: 999px; cursor: pointer;
-  display: inline-flex; align-items: center; gap: 4px;
+  padding: 3px 8px; border-radius: 999px; cursor: pointer;
 }
 .copy-source button.on { background: var(--primary-soft); color: var(--accent2); }
 /* Pulled copies: their share of the booster / display price. */
@@ -2540,6 +2522,15 @@ input[type="checkbox"] { accent-color: var(--primary); }
 .buy-line { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto 112px 32px; align-items: center; gap: 12px; padding: 8px 2px; }
 .buy-line .deck-thumb { width: 36px; height: 50px; }
 .buy-foil { padding: 5px 12px; font-size: 12px; font-weight: 600; color: #d7b4ff; }
+/* A trade: the received card on top, the given ones like the lines of a purchase. */
+.trade-head { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 14px; }
+.trade-head .deck-thumb { width: 50px; height: 70px; }
+.trade-fixed { grid-column: span 2; justify-self: end; color: var(--muted); }
+.trade-settings { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
+.trade-take { display: flex; align-items: flex-start; gap: 10px; font-size: 13px; font-weight: 600; cursor: pointer; }
+.trade-take input { width: 16px; height: 16px; margin: 1px 0 0; }
+.trade-take span { display: grid; gap: 2px; min-width: 0; }
+.trade-take small, .sold-receipt.trade-worth dt small { font-size: 12.5px; font-weight: 400; color: var(--muted); }
 .sold-card-head { display: grid; grid-auto-flow: column; grid-template-columns: auto minmax(0, 1fr) 130px; align-items: center; gap: 12px; }
 /* More cards of the same sale: a search field with a few hits under the list. */
 .sold-add summary, .sale-paste summary { display: flex; align-items: center; gap: 6px; list-style: none; width: fit-content; font-size: 13px; color: var(--muted); cursor: pointer; }
@@ -2580,35 +2571,70 @@ input[type="checkbox"] { accent-color: var(--primary); }
 .sold-receipt .sold-receipt-total:only-child { border: 0; padding: 0; margin: 0; }
 .sold-receipt .sold-receipt-total.sold-up dd { color: var(--positive); }
 .sold-receipt .sold-receipt-total.sold-down dd { color: var(--danger); }
-.sold-summary { display: flex; align-items: stretch; gap: 10px; flex-wrap: wrap; margin-bottom: 16px; }
-.sold-summary .deck-stat { min-width: 130px; }
-.sold-summary .btn { margin-left: auto; }
-.sold-up b, .sold-num.sold-up { color: var(--positive); }
-.sold-down b, .sold-num.sold-down { color: var(--danger); }
-.sold-row { display: grid; grid-template-columns: 52px 36px minmax(0, 1fr) repeat(4, 96px) 36px; gap: 12px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--border); }
-.sold-row:last-child { border-bottom: 0; }
-.sold-row .deck-thumb { width: 36px; height: 50px; }
-.sold-at { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
-.sold-name { display: grid; min-width: 0; }
-.sold-name b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.sold-name small { font-size: 12px; color: var(--muted); }
-.sold-num { display: grid; text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
-.sold-month { display: grid; margin-bottom: 18px; }
-.sold-head { border-bottom: 1px solid var(--border-strong); padding-bottom: 6px; }
-.sold-head .sold-month-name { grid-column: span 3; font-size: 14px; }
-/* Column heads carry the month totals: small caps label over the value. */
-.sold-head .sold-num { font-size: 10.5px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); }
-.sold-head .sold-num b { font-size: 13px; letter-spacing: 0; text-transform: none; color: var(--text); }
+.sold-up { color: var(--positive); }
+.sold-down { color: var(--danger); }
+/* The sales log (SoldView.tsx): a panel per month, beside them what all sales brought. In a narrow window that lies on
+   top as a band, with the newest months only. */
+.sold-page, .sold-log { display: grid; gap: 14px; align-items: start; font-variant-numeric: tabular-nums; }
+.sold-sum { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 20px 40px; align-items: start; }
+@media (min-width: 1400px) {
+  .sold-page { grid-template-columns: repeat(var(--columns), minmax(0, 1fr)) clamp(330px, 22vw, 400px); }
+  .sold-sum { position: sticky; top: 14px; order: 1; }
+}
+@media (max-width: 1399px) { .sold-months > :nth-child(n + 6) { display: none; } }
+/* How the revenue splits up: greys for what went, green for what stays. The lines below are its key. */
+.sold-split { display: flex; gap: 2px; height: 10px; margin-top: 14px; }
+.sold-split i { flex: 0 1 0; min-width: 3px; border-radius: 2px; transition: flex-grow .5s var(--spring); }
+.sold-split i:first-child { border-top-left-radius: 5px; border-bottom-left-radius: 5px; }
+.sold-split i:last-child { border-top-right-radius: 5px; border-bottom-right-radius: 5px; }
+.sold-part-cost { background: #a1a1a8; }
+.sold-part-fees { background: #6f6f76; }
+.sold-part-left { box-shadow: inset 0 0 0 1.5px #6f6f76; }
+.sold-part-gain { background: var(--positive); }
+.sold-lines { display: grid; gap: 8px; margin: 0; }
+.sold-lines > div { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.sold-lines dt { color: var(--muted); font-size: 13px; }
+.sold-lines dt i { display: inline-block; width: 9px; height: 9px; margin-right: 8px; border-radius: 3px; }
+.sold-lines dd { margin: 0; font-weight: 600; }
+.sold-months { display: grid; gap: 2px; }
+.sold-months h3 { margin: 0 0 6px; font-size: 13px; font-weight: 500; color: var(--muted); letter-spacing: 0; }
+.sold-months button { display: flex; justify-content: space-between; gap: 12px; margin: 0 -10px; padding: 5px 10px; border: 0; border-radius: var(--r-sm); background: none; text-align: left; transition: background-color .15s var(--ease); }
+.sold-months button:hover { background: var(--fill); }
+.sold-month { padding: 6px 12px 10px; scroll-margin-top: 4px; container-type: inline-size; }
+.sold-row { position: relative; display: grid; grid-template-columns: 40px 38px minmax(0, 1fr) repeat(4, clamp(92px, 10.5cqw, 140px)) 32px; align-items: center; gap: 12px; padding: 6px 8px; border-radius: 13px; }
+.sold-link { cursor: pointer; transition: background-color .15s var(--ease); }
+.sold-link:hover { background: var(--fill); }
+/* A line between two days, not between the sales of one day. */
+.sold-day:not(.sold-head + *)::before { content: ""; position: absolute; inset: 0 8px auto; height: 1px; background: var(--border); }
+.sold-row .deck-thumb { width: 38px; height: 53px; }
+.sold-name { display: grid; gap: 2px; min-width: 0; }
+.sold-name > button { padding: 0; border: 0; background: none; font-weight: 600; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sold-name > button:disabled { cursor: default; }
+.sold-name small { font-size: 12px; line-height: 1.6; color: var(--muted); }
+.sold-name small > span { margin: 0 7px 0 0; }
+.sold-for { display: inline-flex; align-items: center; gap: 5px; padding: 0 8px; border: 0; border-radius: 999px; background: var(--fill); color: var(--text); font-size: 12px; vertical-align: middle; transition: background-color .15s var(--ease); }
+.sold-for:hover { background: var(--fill-hover); }
+.sold-num { display: grid; text-align: right; font-weight: 600; }
+.sold-row:not(.sold-head) > .sold-detail { color: var(--muted); font-size: 13px; font-weight: 400; }
+.sold-gain:is(.sold-up, .sold-down) { font-size: 14.5px; font-weight: 700; }
+.sold-gain:not(.sold-up, .sold-down) { color: var(--muted); font-weight: 400; }
+/* The month stays on top while its sales scroll by. Its totals stand in the columns they add up, label over value. */
+.sold-head { position: sticky; top: -4px; z-index: 2; padding-block: 12px 9px; border-radius: 0; background: var(--panel); }
+.sold-head::after { content: ""; position: absolute; inset: auto 8px 0; height: 1px; background: var(--border-strong); }
+.sold-head h3 { grid-column: span 3; margin: 0; font-size: 17px; letter-spacing: -.02em; }
+.sold-head h3 small { margin-left: 9px; color: var(--muted); font-size: 12.5px; font-weight: 500; letter-spacing: 0; }
+.sold-head .sold-num { font-size: 11.5px; font-weight: 500; color: var(--muted); }
+.sold-head .sold-num b { font-size: 13.5px; font-weight: 600; color: var(--text); }
 .sold-head .sold-up b { color: var(--positive); }
 .sold-head .sold-down b { color: var(--danger); }
-.sold-open { color: var(--muted); font-weight: 400; }
-/* Quiet delete: grey until hovered, red only then (undo covers mistakes). */
+/* Quiet delete: grey, red only under the pointer. In the log it only shows for the row in use (undo covers mistakes). */
 .sold-del { width: 32px; height: 32px; display: grid; place-items: center; border: 0; border-radius: 8px; background: transparent; color: var(--muted); opacity: .55; transition: opacity .15s var(--ease), color .15s var(--ease), background-color .15s var(--ease); }
-.sold-row:hover .sold-del, .sold-del:focus-visible { opacity: 1; }
+.sold-row .sold-del { opacity: 0; }
+.sold-row:is(:hover, :focus-within) .sold-del, .sold-del:focus-visible { opacity: 1; }
 .sold-del:hover { color: var(--danger); background: rgb(var(--danger-rgb) / .1); }
-.sold-undo { display: flex; align-items: center; gap: 10px; margin: 0 0 10px; }
-/* Narrow window: keep price and profit, the breakdown is in the totals above. */
-@media (max-width: 1100px) { .sold-row { grid-template-columns: 52px 36px minmax(0, 1fr) repeat(2, 90px) 36px; } .sold-row .sold-detail { display: none; } }
+.sold-none { display: grid; min-height: 320px; }
+/* Narrow window: price and profit are what counts, the rest is in the sum above. */
+@media (max-width: 1100px) { .sold-row { grid-template-columns: 40px 38px minmax(0, 1fr) repeat(2, 92px) 32px; } .sold-row .sold-detail { display: none; } }
 
 /* The other prints of a deck row's card the user owns, on a line of their own under its numbers: tiny pictures and how
    many. Hover / focus shows those prints as art tiles. */

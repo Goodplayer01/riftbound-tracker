@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
+import { cardThumb } from './cardImages'
+import { displayCardName } from './deckHelpers'
 import { Icon } from './Icon'
 import {
   addSourced,
@@ -15,14 +17,17 @@ import {
   PACK_KINDS,
   packShare,
   parseEur,
+  plainLot,
   splitLot,
+  withCount,
   withSource,
   type CopyLot,
   type CopySource,
   type PackSource,
 } from './copies'
-import { fmtEur, t, type Lang } from './i18n'
-import type { Owned, PriceEntry } from './types'
+import { dayText, fmtEur, t, type Lang } from './i18n'
+import { peek } from './peek'
+import type { Card, Owned, PriceEntry } from './types'
 
 export function fmtSignedEur(lang: Lang, n: number) {
   return `${n > 0 ? '+' : n < 0 ? '−' : ''}${fmtEur(lang, Math.abs(n))}`
@@ -80,15 +85,18 @@ export function MoneyInput({ lang, value, onChange, placeholder = lang === 'de' 
 }
 
 /** "My copies" block in the card lightbox: source, language, condition and purchase price per copy. */
-export function CopyEditor({ lang, owned, lots, foilOnly, price, onChange, onAdd, defaultPack }: {
+export function CopyEditor({ lang, owned, lots, foilOnly, price, cardOf, onChange, onAdd, onTrade, defaultPack }: {
   lang: Lang
   owned: Owned | undefined
   lots: CopyLot[]
   foilOnly: boolean
   price: PriceEntry | undefined
+  cardOf: (id: string) => Card | undefined
   onChange: (lots: CopyLot[]) => void
   /** Adds one more copy to the collection together with its source; without it there is no "New copy" row. */
   onAdd?: (foil: boolean, lots: CopyLot[]) => void
+  /** Asks which cards were given for these copies; `add` when they still have to join the collection. */
+  onTrade: (lot: CopyLot, add: boolean) => void
   /** Pack that "+ Pulled" fills in (source review: one display for a whole stack of cards). */
   defaultPack?: PackSource
 }) {
@@ -110,14 +118,22 @@ export function CopyEditor({ lang, owned, lots, foilOnly, price, onChange, onAdd
     onChange(fitted.map((l) => (l.id === id ? { ...l, ...change } : l)))
   }
 
-  function sourced(foil: boolean, n: number, source: CopySource) {
+  function addCopies(foil: boolean, n: number, source: CopySource, add: boolean) {
     const id = crypto.randomUUID()
+    if (source === 'traded') return onTrade(plainLot(id, foil, n), add)
     if (source === 'bought') setFresh(id)
-    return addSourced(fitted, { id, foil, n, source, pack: defaultPack?.eur != null ? defaultPack : undefined })
+    const next = addSourced(fitted, { id, foil, n, source, pack: defaultPack?.eur != null ? defaultPack : undefined })
+    if (add) onAdd?.(foil, next)
+    else onChange(next)
+  }
+
+  function setSource(l: CopyLot, source: CopySource) {
+    if (source === 'traded') onTrade(l, false)
+    else onChange(fitted.map((x) => (x.id === l.id ? withSource(x, source) : x)))
   }
   const sourceButtons = (onPick: (s: CopySource) => void, label: string) => (
     <div className="copy-source" role="group" aria-label={label} title={label}>
-      {COPY_SOURCES.map((s) => <button key={s} type="button" onClick={() => onPick(s)}><Icon name="plus" size={12} />{t(lang, `copies.${s}`)}</button>)}
+      {COPY_SOURCES.map((s) => <button key={s} type="button" onClick={() => onPick(s)}>{t(lang, `copies.${s}`)}</button>)}
     </div>
   )
 
@@ -127,7 +143,7 @@ export function CopyEditor({ lang, owned, lots, foilOnly, price, onChange, onAdd
 
   function setCount(l: CopyLot, n: number) {
     if (n <= 0) onChange(fitted.filter((x) => x.id !== l.id))
-    else patch(l.id, { n })
+    else patch(l.id, withCount(l, n))
   }
 
   function setFoil(l: CopyLot, foil: boolean) {
@@ -191,7 +207,7 @@ export function CopyEditor({ lang, owned, lots, foilOnly, price, onChange, onAdd
                       <div className="copy-line">
                       <div className="copy-source" role="group" aria-label={t(lang, 'copies.source')}>
                         {COPY_SOURCES.map((s) => (
-                          <button key={s} type="button" className={lotSource(l) === s ? 'on' : ''} aria-pressed={lotSource(l) === s} onClick={() => onChange(fitted.map((x) => (x.id === l.id ? withSource(x, s) : x)))}>{t(lang, `copies.${s}`)}</button>
+                          <button key={s} type="button" className={lotSource(l) === s ? 'on' : ''} aria-pressed={lotSource(l) === s} onClick={() => setSource(l, s)}>{t(lang, `copies.${s}`)}</button>
                         ))}
                       </div>
                       {lotSource(l) === 'bought' && (
@@ -200,8 +216,22 @@ export function CopyEditor({ lang, owned, lots, foilOnly, price, onChange, onAdd
                       {lotSource(l) === 'bought' && (l.from || l.at) && (
                         // Entered with "Add a purchase": the price already holds this copy's shipping share.
                         <span className="copy-share" title={t(lang, 'copies.purchaseHint')}>
-                          {[l.from, l.at ? new Date(`${l.at}T12:00:00`).toLocaleDateString(lang === 'de' ? 'de-DE' : 'en-GB') : ''].filter(Boolean).join(' · ')}
+                          {[l.from, l.at && dayText(lang, l.at)].filter(Boolean).join(' · ')}
                         </span>
+                      )}
+                      {l.traded && (
+                        <button type="button" className="copy-given" title={t(lang, 'trade.edit')} onClick={() => onTrade(l, false)}>
+                          {l.traded.map((g, i) => {
+                            const c = cardOf(g.id)
+                            return (
+                              <span key={i} className="copy-given-card" title={c && displayCardName(c)} {...peek(c)}>
+                                <img className="deck-thumb" src={cardThumb(c)} alt={c ? displayCardName(c) : g.id} />
+                                {g.n > 1 && <b>{g.n}×</b>}
+                              </span>
+                            )
+                          })}
+                          <span className="copy-share">{[l.from, l.at && dayText(lang, l.at)].filter(Boolean).join(' · ')}</span>
+                        </button>
                       )}
                       {l.pulled && (
                         <>
@@ -220,7 +250,7 @@ export function CopyEditor({ lang, owned, lots, foilOnly, price, onChange, onAdd
                           )}
                         </>
                       )}
-                      {l.n > 1 && (
+                      {l.n > 1 && !l.traded && (
                         <button
                           type="button"
                           className="btn small ghost"
@@ -247,7 +277,7 @@ export function CopyEditor({ lang, owned, lots, foilOnly, price, onChange, onAdd
                           <button type="button" className={all ? 'on' : ''} aria-pressed={all} onClick={() => setAll(true)}>{t(lang, 'copies.all', { n: g.n })}</button>
                         </div>
                       )}
-                      {sourceButtons((s) => { onChange(sourced(g.foil, all ? g.n : 1, s)); setAll(false) }, t(lang, 'copies.assign'))}
+                      {sourceButtons((s) => { addCopies(g.foil, all ? g.n : 1, s, false); setAll(false) }, t(lang, 'copies.assign'))}
                       <span className="copy-eur">{eur != null && <span>~{fmtEur(lang, eur)}</span>}</span>
                     </>
                   )}
@@ -279,7 +309,7 @@ export function CopyEditor({ lang, owned, lots, foilOnly, price, onChange, onAdd
               <option value="foil">{t(lang, 'qty.foil')}</option>
             </select>
           )}
-          {sourceButtons((s) => onAdd(foilOnly || newFoil, sourced(foilOnly || newFoil, 1, s)), t(lang, 'copies.newHint'))}
+          {sourceButtons((s) => addCopies(foilOnly || newFoil, 1, s, true), t(lang, 'copies.newHint'))}
         </div>
       )}
     </div>
