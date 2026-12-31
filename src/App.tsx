@@ -12,9 +12,12 @@ import { MatchupView } from './MatchupView'
 import { isEmptyPlan, swapLines } from './sideboard'
 import { HomeView, type HomeTarget } from './HomeView'
 import type { BannerLegend, OfficialState } from './HomeHero'
+import { bannerFor, bannerPrints } from './bannerArt'
 import { BannerPicker } from './BannerPicker'
 import { HomeSetup, type SetupAim } from './HomeSetup'
 import { Ambient } from './Ambient'
+import { DeckLine, type DeckInfo } from './DeckLine'
+import { LegendArt } from './LegendArt'
 import { RIOT_START, allMatches, loadOfficial, type OfficialFile, type OfficialPlayer } from './official'
 import { ReleaseNotes } from './ReleaseNotesDialog'
 import { DeckStatsView } from './DeckStatsView'
@@ -64,7 +67,6 @@ import {
   copiesToMove,
   givenCopies,
   type DeckGift,
-  printScore,
   startSection,
 } from './deckHelpers'
 import { banStatus, type BanStatus } from './banlist'
@@ -3351,7 +3353,7 @@ export default function App() {
           {count > 0 && sec !== 'legend' && sec !== 'champion' && (
             <button
               type="button"
-              className="btn small deck-trash"
+              className="btn small ghost wipe"
               style={{ marginLeft: 'auto' }}
               title={t(lang, 'decks.clearSection')}
               aria-label={t(lang, 'decks.clearSection')}
@@ -4174,16 +4176,31 @@ export default function App() {
 
   const statsDeck = statsDeckId ? decks.find((d) => d.id === statsDeckId) : undefined
   const deckLegend = (d: Deck) => byId.get(d.cards.find((c) => sectionOf(c) === 'legend')?.id ?? '')
-  /** The Legend in the home page's banner: the picked print, else the one Riot named last, else the first deck's, else
+  /** For the deck list and the home page only, because it goes through every card of every deck. */
+  const deckInfos = useMemo(() => new Map<string, DeckInfo>((tab === 'home' || tab === 'decks' ? decks : []).map((d) => {
+    const sums = deckPriceSums(d)
+    return [d.id, {
+      id: d.id,
+      name: d.name,
+      legend: deckLegend(d),
+      cards: deckCount(d),
+      complete: isDeckComplete(d.cards),
+      missing: underOwnedLines(d).reduce((s, l) => s + l.short, 0),
+      missingEur: sums.missingPriced > 0 ? sums.missingLow : null,
+    }]
+  })), [tab, decks, collection, borrowed, byId, printsByKey, priceBook])
+  const bannerCards = useMemo(() => bannerPrints(cards), [cards])
+  /** The Legend in the home page's banner: the picked one, else the one Riot named last, else the first deck's, else
    *  another one every day. */
   function bannerLegend(): BannerLegend | null {
+    const wear = (card: Card, from: BannerLegend['from']): BannerLegend => ({ card: bannerFor(card, bannerCards), from })
     const own = banner ? byId.get(banner) : undefined
-    if (own) return { card: own, from: 'picked' }
+    if (own) return wear(own, 'picked')
     const named = legendNames.get(recordOf(records.players, official?.player ?? null)?.legend ?? '')
-    if (named) return { card: named, from: 'played' }
-    const plain = cards.filter((c) => c.types.includes('Legend') && printScore(c) === 0)
+    if (named) return wear(named, 'played')
+    const plain = bannerCards.filter((c) => !c.overnumbered)
     const card = inListOrder(decks, deckGroups).map(deckLegend).find(Boolean) ?? plain[Math.floor(Date.now() / 86400000) % plain.length]
-    return card ? { card, from: 'guess' } : null
+    return card ? wear(card, 'guess') : null
   }
   const historyDeck = historyDeckId ? decks.find((d) => d.id === historyDeckId) : undefined
   const sheetDeck = sheetFor ? decks.find((d) => d.id === sheetFor.deckId) : undefined
@@ -4592,18 +4609,7 @@ export default function App() {
             weighted={weightedCollection}
             collection={collection}
             byId={byId}
-            decks={inListOrder(decks, deckGroups).map((d) => {
-              const sums = deckPriceSums(d)
-              return {
-                id: d.id,
-                name: d.name,
-                legend: deckLegend(d),
-                cards: deckCount(d),
-                complete: isDeckComplete(d.cards),
-                missing: underOwnedLines(d).reduce((s, l) => s + l.short, 0),
-                missingEur: sums.missingPriced > 0 ? sums.missingLow : null,
-              }
-            })}
+            decks={inListOrder(decks, deckGroups).flatMap((d) => deckInfos.get(d.id) ?? [])}
             next={player && (
               <NextEvents
                 lang={lang}
@@ -4617,7 +4623,6 @@ export default function App() {
                 onSheet={sheetForEvent}
               />
             )}
-            nextCount={player && myEvents?.who === riotKey(player) ? myEvents.items.length : 0}
             onOpenCard={openCardLightbox}
             onOpenDeck={openDeck}
             onGo={goFromHome}
@@ -5376,7 +5381,7 @@ export default function App() {
                 <button className="btn primary" onClick={newDeck}><Icon name="plus" />{t(lang, 'decks.new')}</button>
                 {poolToggle()}
               </div>
-              <div className="deck-accordion" style={{ marginBottom: 12 }}>
+              <div className="deck-accordion">
                 {decks.length === 0 && <div className="empty">{t(lang, 'decks.empty')}</div>}
                 {groupDecks(decks, deckGroups).map((s) => (
                   <section key={s.group?.id ?? 'none'} className="deck-group">
@@ -5396,8 +5401,8 @@ export default function App() {
                       const sums = expanded ? deckPriceSums(d) : null
                       const under = expanded ? underOwnedLines(d) : []
                       const missCopies = under.reduce((acc, x) => acc + x.short, 0)
-                      const legendId = d.cards.find((c) => sectionOf(c) === 'legend')?.id
-                      const legendImg = legendId ? byId.get(legendId)?.image : undefined
+                      const info = deckInfos.get(d.id)
+                      const legend = deckLegend(d)
                       return (
                         <div
                           key={d.id}
@@ -5409,6 +5414,7 @@ export default function App() {
                             className="deck-acc-head"
                             role="button"
                             tabIndex={0}
+                            aria-expanded={expanded}
                             onClick={() => {
                               if (deckDragged.current) return
                               if (expanded) setActiveDeckId(null)
@@ -5421,10 +5427,10 @@ export default function App() {
                               else unfoldDeck(d.id)
                             }}
                           >
-                            {expanded && legendImg && <Ambient src={thumbForImage(legendImg)} />}
+                            {legend && <Ambient src={cardThumb(legend)} />}
+                            {legend && !expanded && <LegendArt card={legend} seen={.2} />}
                             <Grip title={t(lang, 'decks.reorder')} onGrab={(e) => sortByHand(e, d.id, 'deck')} />
-                            <span className="deck-acc-chevron" aria-hidden><Icon name={expanded ? 'chevron-down' : 'chevron-right'} size={14} /></span>
-                            {legendImg && <DeckThumb src={legendImg} lg />}
+                            {expanded && legend?.image && <DeckThumb src={legend.image} lg />}
                             {expanded ? (
                               <div className="grow deck-hero">
                                 <div className="deck-hero-title">
@@ -5497,6 +5503,7 @@ export default function App() {
                                       <Icon name="trash" size={16} />
                                     </button>
                                   </div>
+                                  <span className="deck-acc-chevron" aria-hidden><Icon name="chevron-up" size={16} /></span>
                                 </div>
                                 {sums && (
                                   <div className="deck-hero-stats">
@@ -5529,7 +5536,7 @@ export default function App() {
                                       <Icon name="hand" />{t(lang, 'hand.open')}
                                     </button>
                                   )}
-                                  {legendId && (
+                                  {legend && (
                                     <button type="button" className="btn small" title={t(lang, 'decks.matchupTitle')} onClick={() => setMatchupDeckId(d.id)}>
                                       <Icon name="swords" />{t(lang, 'decks.matchup')}
                                     </button>
@@ -5546,26 +5553,25 @@ export default function App() {
                                   )}
                                 </div>
                               </div>
-                            ) : (
-                              <div className="grow deck-acc-title">
-                                <span className="name">{d.name}</span>
-                                <span className="deck-acc-count">· {deckCount(d)} {cardWord(lang, deckCount(d))}</span>
-                              </div>
-                            )}
-                            {!expanded && groupButton(d)}
-                            {!expanded && (
-                              <button
-                                type="button"
-                                className="btn icon danger deck-trash"
-                                title={t(lang, 'decks.delete')}
-                                aria-label={t(lang, 'decks.delete')}
-                                onClick={(e) => {
-                                  e.stopPropagation()
-                                  setDeckConfirm({ kind: 'one', id: d.id, name: d.name })
-                                }}
-                              >
-                                <Icon name="trash" size={16} />
-                              </button>
+                            ) : info && (
+                              <>
+                                <DeckLine lang={lang} deck={info} icon={(x) => (DOMAIN_ICON as Record<string, string>)[x]} />
+                                <span className="deck-line-tools">
+                                  {groupButton(d)}
+                                  <button
+                                    type="button"
+                                    className="btn icon ghost wipe"
+                                    title={t(lang, 'decks.delete')}
+                                    aria-label={t(lang, 'decks.delete')}
+                                    onClick={(e) => {
+                                      e.stopPropagation()
+                                      setDeckConfirm({ kind: 'one', id: d.id, name: d.name })
+                                    }}
+                                  >
+                                    <Icon name="trash" size={16} />
+                                  </button>
+                                </span>
+                              </>
                             )}
                           </div>
                           {expanded && (
@@ -5693,7 +5699,6 @@ export default function App() {
                         }}
                       >
                         <Grip title={t(lang, 'borrowed.reorder')} onGrab={(e) => sortByHand(e, g.id, 'borrow')} />
-                        <span className="deck-acc-chevron" aria-hidden><Icon name={expanded ? 'chevron-down' : 'chevron-right'} size={14} /></span>
                         <div className="grow deck-acc-title">
                           {expanded ? (
                             <input
@@ -5706,7 +5711,7 @@ export default function App() {
                           ) : (
                             <span className="name">{g.name}</span>
                           )}
-                          <span className="deck-acc-count">· {t(lang, 'borrowed.cardCount', { n: groupCardCount(g) })}</span>
+                          <span className="deck-acc-count">{t(lang, 'borrowed.cardCount', { n: groupCardCount(g) })}</span>
                           {!expanded && g.direction === 'from' && <span className="pill">{t(lang, 'borrowed.dirFrom')}</span>}
                         </div>
                         {!expanded && (
@@ -5723,6 +5728,7 @@ export default function App() {
                             <Icon name="trash" size={16} />
                           </button>
                         )}
+                        <span className="deck-acc-chevron" aria-hidden><Icon name={expanded ? 'chevron-up' : 'chevron-down'} size={16} /></span>
                       </div>
                       {expanded && (
                         <div className="deck-acc-body">
@@ -6288,7 +6294,7 @@ export default function App() {
           onClose={closeSetup}
         />
       )}
-      {bannerOpen && <BannerPicker lang={lang} cards={cards} owned={(id) => ownedQty(collection[id]) > 0} picked={banner} onPick={setBanner} onClose={() => setBannerOpen(false)} />}
+      {bannerOpen && <BannerPicker lang={lang} prints={bannerCards} picked={banner && byId.has(banner) ? bannerFor(byId.get(banner)!, bannerCards).id : null} onPick={setBanner} onClose={() => setBannerOpen(false)} />}
       {spotOpen && (
         <Spotlight
           lang={lang}

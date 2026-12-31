@@ -86,7 +86,7 @@ export function FormChart({ lang, events, onPick }: { lang: Lang; events: Offici
                 </button>
               ))}
             </div>
-            <small>{monthName(m.key)}</small>
+            <small>{monthName(m.key)}<span>{recordText(gameRecord(m.list.flatMap((c) => c.e.matches)))}</span></small>
           </div>
         ))}
         {over && (

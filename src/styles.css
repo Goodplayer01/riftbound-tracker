@@ -820,6 +820,8 @@ textarea.field { min-height: 160px; resize: vertical; font-family: ui-monospace,
   min-height: 0;
 }
 .deck-list-panel > .toolbar { flex-shrink: 0; }
+/* The scroll bar runs in the panel's padding, so the rows end where everything else in it ends. */
+.deck-list-panel > .deck-accordion, .split.deck-split > .panel.col-fill > .list { margin-right: -14px; padding-right: 2px; scrollbar-gutter: stable; }
 .deck-list-count {
   color: var(--muted);
   font-size: 13px;
@@ -862,10 +864,8 @@ textarea.field { min-height: 160px; resize: vertical; font-family: ui-monospace,
   height: 48px;
 }
 .deck-thumb-wrap .deck-thumb { width: 100%; height: 100%; }
-.deck-thumb.deck-thumb-lg,
-.deck-thumb-wrap.deck-thumb-lg { width: 68px; height: 96px; }
 /* The open deck shows its legend big: it is the deck's identity. */
-.deck-acc-item.expanded .deck-acc-head .deck-thumb-lg { width: 112px; height: 156px; border-radius: 10px; box-shadow: 0 8px 24px rgb(0 0 0 / .45); }
+.deck-thumb.deck-thumb-lg { width: 112px; height: 156px; border-radius: 10px; box-shadow: 0 8px 24px rgb(0 0 0 / .45); }
 .deck-card-row .deck-thumb, .deck-card-row .deck-thumb-wrap { width: 44px; height: 62px; }
 .deck-sec-main .deck-card-row .deck-thumb, .deck-sec-main .deck-card-row .deck-thumb-wrap,
 .deck-sec-sideboard .deck-card-row .deck-thumb, .deck-sec-sideboard .deck-card-row .deck-thumb-wrap { width: 72px; height: 100px; }
@@ -979,7 +979,7 @@ textarea.field { min-height: 160px; resize: vertical; font-family: ui-monospace,
 .sale-paste .quick-import { margin: 8px 0 0; }
 /* The panel of the cards for sale scrolls as one, so no part gets squeezed in window mode. */
 .split.deck-split > .panel.col-fill[data-remove-src="sale"] { overflow: auto; }
-.split.deck-split > .panel.col-fill[data-remove-src="sale"] > .list { flex: none; overflow: visible; }
+.split.deck-split > .panel.col-fill[data-remove-src="sale"] > .list { flex: none; margin-right: 0; padding-right: 0; overflow: visible; }
 /* The search lists on the right are a flex column: as a grid, Chromium sized every row to its min-height (102 px)
    while a narrow row's text needed more, so it ran into the next row. */
 .split.deck-split > .panel.col-fill > .list { display: flex; flex-direction: column; }
@@ -996,52 +996,54 @@ textarea.field { min-height: 160px; resize: vertical; font-family: ui-monospace,
   gap: 8px;
   align-items: flex-start;
 }
-/* Deck list accordion */
+/* Deck list: every closed deck is a small banner, its Legend runs out from the right. */
 .deck-accordion {
-  --grip: 26px;
+  --grip: 28px;
   display: grid; gap: 8px; align-content: start;
   grid-auto-rows: max-content;
   overflow: auto; min-height: 0; flex: 1 1 auto;
 }
-/* What you can take hold of: a strip down the left edge, lighter than its row and knurled like the handle of a tool. */
-.deck-drag {
-  position: absolute; z-index: 1; inset: 0 auto 0 0; width: var(--grip); cursor: grab; user-select: none; touch-action: none;
-  background: rgb(255 255 255 / .1); box-shadow: inset -1px 0 rgb(0 0 0 / .3);
-  transition: background-color .15s var(--ease);
+/* What you can take hold of: the left end of the row, lighter than the rest and knurled like the handle of a tool. */
+.deck-drag { position: absolute; z-index: 1; inset: 0 auto 0 0; width: var(--grip); cursor: grab; user-select: none; touch-action: none; }
+.deck-drag::before, .deck-drag::after { content: ''; position: absolute; inset: 0; transition: opacity .2s var(--ease); }
+.deck-drag::before { background: linear-gradient(90deg, rgb(255 255 255 / .2), rgb(255 255 255 / .07)); opacity: .62; }
+.deck-drag::after {
+  width: 12px; height: min(100% - 12px, 54px); margin: auto; opacity: .62;
+  background: radial-gradient(circle, #fff 1.15px, transparent 1.7px) center / 6px 6px;
+  mask-image: linear-gradient(transparent, #000 32% 68%, transparent);
 }
-.deck-drag::before {
-  content: ''; position: absolute; inset: 8px 5px;
-  background:
-    radial-gradient(circle at 50% 38%, rgb(255 255 255 / .58) .9px, transparent 1.5px) center / 6px 6px round,
-    radial-gradient(circle at 50% 62%, rgb(0 0 0 / .55) 1px, transparent 1.7px) center / 6px 6px round;
-  opacity: .8; transition: opacity .15s var(--ease);
-}
-.deck-drag:hover { background: rgb(255 255 255 / .2); }
-.deck-drag:active, .is-lifted > .deck-acc-head > .deck-drag, .deck-group.is-lifted > .deck-group-head > .deck-drag { cursor: grabbing; background: rgb(255 255 255 / .26); }
-.deck-drag:hover::before, .deck-drag:active::before { opacity: 1; }
+.deck-drag:hover::before, .deck-drag:hover::after { opacity: 1; }
+.deck-drag:active { cursor: grabbing; }
+:is(.deck-drag:active, .is-lifted > :is(.deck-acc-head, .deck-group-head) > .deck-drag)::before { opacity: 1; background-color: rgb(255 255 255 / .1); }
 body.row-drag, body.row-drag * { cursor: grabbing !important; }
 .deck-acc-item.is-lifted, .deck-group.is-lifted { position: relative; z-index: 4; background: #2f2f33; box-shadow: var(--shadow-lg); }
 .deck-group.is-lifted { border-radius: 14px; }
 /* Decks sorted into categories: a heading per category, its decks under it. */
 .deck-group { display: grid; gap: 8px; min-width: 0; }
+.deck-group + .deck-group { margin-top: 8px; }
 .deck-group-head {
-  position: relative; display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 4px 8px 4px calc(var(--grip) + 8px);
-  border-radius: 12px; overflow: hidden; cursor: pointer; transition: background-color .15s var(--ease), box-shadow .15s var(--ease);
+  position: relative; display: flex; align-items: center; gap: 9px; min-height: 36px; padding: 2px 6px 2px calc(var(--grip) + 6px);
+  border-radius: 10px; overflow: hidden; cursor: pointer; transition: background-color .15s var(--ease), box-shadow .15s var(--ease);
 }
-.deck-group-head:not(.none):hover { background: rgb(255 255 255 / .04); }
-.deck-group-head.none { cursor: default; padding-left: calc(var(--grip) + 30px); }
+/* A hairline leads from the name to the right edge and makes room for the bin. */
+.deck-group-head::after { content: ''; flex: 1; height: 1px; background: linear-gradient(90deg, rgb(255 255 255 / .16), rgb(255 255 255 / .04)); transition: margin .25s var(--spring); }
+.deck-group-head:not(.none):is(:hover, :focus-within)::after { margin-right: 36px; }
+.deck-group-head > .deck-drag::before { opacity: 0; }
+.deck-group-head > .deck-drag:hover::before { opacity: .62; }
+.deck-group-head.none { cursor: default; padding-left: calc(var(--grip) + 29px); }
 .deck-group-head.drop-into { background: var(--fill); box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / .28); }
 .deck-group-head .deck-acc-chevron .ico { display: block; transition: transform .22s var(--spring); }
 .deck-group-head[aria-expanded="true"] .deck-acc-chevron .ico { transform: rotate(90deg); }
-.deck-group-name { font-size: 15.5px; font-weight: 650; letter-spacing: -.01em; }
+.deck-group-name { font-size: 14.5px; font-weight: 650; letter-spacing: -.01em; }
+.deck-group-head > :is(.deck-group-count, .sub) { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
 input.deck-group-name {
-  field-sizing: content; min-width: 4ch; max-width: 100%; padding: 2px 8px; margin-left: -8px; border: 0; border-radius: 8px;
+  field-sizing: content; min-width: 4ch; max-width: 100%; padding: 2px 8px; margin: 0 -8px; border: 0; border-radius: 8px;
   background: transparent; color: inherit; outline: none; text-overflow: ellipsis; transition: background-color .15s var(--ease), box-shadow .15s var(--ease);
 }
 input.deck-group-name:hover { background: var(--fill); }
 input.deck-group-name:focus { background: var(--fill); box-shadow: 0 0 0 3px rgb(var(--primary-rgb) / .45); }
 .deck-group-head.none .deck-group-name { color: var(--muted); }
-.deck-group-head > .wipe { margin-left: auto; opacity: 0; transition: opacity .15s var(--ease), background-color .15s var(--ease); }
+.deck-group-head > .wipe { position: absolute; right: 2px; opacity: 0; transition: opacity .15s var(--ease), background-color .15s var(--ease); }
 .deck-group-head:hover > .wipe, .deck-group-head:focus-within > .wipe { opacity: 1; }
 /* The category menu hangs on the button that opened it, over the scrolling list. */
 .deck-group-btn { flex-shrink: 0; }
@@ -1059,36 +1061,43 @@ input.deck-group-name:focus { background: var(--fill); box-shadow: 0 0 0 3px rgb
 .deck-group-new > .field { flex: 1; min-width: 0; height: 32px; font-size: 13px; }
 .deck-group-new > .btn { min-width: 32px; padding: 0; }
 @media (prefers-reduced-motion: no-preference) { .deck-group-menu { animation: view-in .18s var(--ease); } }
-@media (prefers-reduced-motion: reduce) { .deck-group-head .deck-acc-chevron .ico { transition: none; } }
-.deck-acc-item {
-  border: 0;
-  border-radius: 14px;
-  background: rgb(255 255 255 / .045);
-  overflow: hidden;
-}
-.deck-acc-item.expanded,
-.deck-acc-item.active {
-  box-shadow: var(--edge);
-}
+@media (prefers-reduced-motion: reduce) { .deck-group-head::after, .deck-group-head .deck-acc-chevron .ico, .deck-acc-head > .legend-art { transition: none; } }
+.deck-acc-item { border: 0; border-radius: 14px; background: rgb(255 255 255 / .045); box-shadow: var(--edge); overflow: hidden; }
+/* Own stacking context for the Legend and the ambient light, above the sections so the Export menu stays on top. */
 .deck-acc-head {
-  display: flex; gap: 10px; align-items: center; width: 100%;
-  padding: 10px 12px 10px calc(var(--grip) + 10px); text-align: left;
-  background: transparent; border: 0; color: inherit;
+  position: relative; z-index: 1; display: flex; gap: 12px; align-items: center; width: 100%; min-height: 56px;
+  padding: 8px 10px 8px calc(var(--grip) + 14px); text-align: left;
+  background: transparent; border: 0; color: inherit; transition: background-color .15s var(--ease);
 }
-/* Own stacking context for the ambient light, above the sections so the Export menu stays on top. */
-.deck-acc-head { position: relative; z-index: 1; }
-.deck-acc-head:hover { background: rgb(255 255 255 / .04); }
-.deck-acc-chevron {
-  color: var(--muted); font-size: 12px; width: 14px; flex-shrink: 0;
-}
+.deck-acc-item:not(.expanded) > .deck-acc-head { cursor: pointer; }
+.deck-acc-item:not(.expanded) > .deck-acc-head:hover { background: rgb(255 255 255 / .05); }
+.deck-acc-head:has(> .deck-line) { min-height: 84px; }
+.deck-line { display: grid; gap: 5px; min-width: 0; padding-right: 96px; }
+.deck-line > .name { overflow: hidden; font-size: 17px; font-weight: 650; letter-spacing: -.018em; text-overflow: ellipsis; white-space: nowrap; }
+.deck-line-sub { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+.deck-line-sub img { width: 17px; height: 17px; }
+.deck-line-sub img + img { margin-left: -4px; }
+.deck-line-sub b { color: var(--text); font-weight: 600; }
+/* The tools of a closed deck come with the pointer, over the art. */
+.deck-line-tools { display: flex; gap: 2px; padding: 3px; border-radius: 999px; background: rgb(18 18 20 / .74); opacity: 0; transition: opacity .15s var(--ease); }
+.deck-line-tools > .btn { min-width: 34px; min-height: 32px; padding: 0; color: var(--text); }
+.deck-acc-head:is(:hover, :focus-within) > .deck-line-tools, .deck-line-tools:has([aria-expanded="true"]) { opacity: 1; }
+body.row-drag .deck-line-tools { opacity: 0; }
+@media (hover: none) { .deck-line-tools { opacity: 1; } }
+.deck-acc-head > .legend-art { width: min(46%, 270px); transform-origin: 100% 40%; transition: transform .5s var(--spring); }
+.deck-acc-head:hover > .legend-art { transform: scale(1.045); }
+.deck-acc-item:not(.expanded) > .deck-acc-head > .ambient::before { opacity: .2; }
+.deck-acc-chevron { flex-shrink: 0; color: var(--muted); }
+.deck-hero-title > .deck-acc-chevron { align-self: start; padding: 6px 0; }
 .deck-acc-body {
   padding: 6px 12px 12px;
   display: grid; gap: 8px;
   border-top: 1px solid var(--border);
 }
 .deck-acc-title {
-  display: flex; align-items: center; gap: 8px; min-width: 0; flex-wrap: wrap;
+  display: flex; align-items: center; gap: 4px 10px; min-width: 0; flex-wrap: wrap;
 }
+.deck-acc-title > .name { font-size: 16px; font-weight: 650; }
 .deck-acc-item.expanded .deck-acc-head { align-items: flex-start; padding: 14px 16px 14px calc(var(--grip) + 12px); }
 /* Open deck header: legend art left, then name, key numbers and actions stacked to its height. */
 .deck-hero {
@@ -1262,7 +1271,8 @@ body[data-removing] .deck-split > section:not([data-remove-src]) {
   background: rgb(var(--danger-rgb) / .08);
 }
 .btn.icon.deck-trash { font-size: 16px; }
-/* "Delete all": grey until the pointer is on it. */
+/* Bins and "Delete all" stay grey until the pointer is on them, so a long list is not full of red. */
+.btn.icon.deck-trash:not(:hover) { color: var(--muted); background: transparent; }
 .btn.ghost.wipe:hover:not(:disabled) { color: var(--danger); background: rgb(var(--danger-rgb) / .14); }
 .btn.deck-trash:hover {
   border-color: var(--danger);
@@ -2267,7 +2277,6 @@ input[type="checkbox"] { accent-color: var(--primary); }
 .value-view .binder-head { margin-bottom: 4px; }
 .value-up { color: var(--positive); }
 .value-down { color: var(--danger); }
-.value-area { fill: rgb(var(--primary-rgb) / .14); }
 .value-line { fill: none; stroke: var(--primary); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
 .vh-head { display: flex; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-bottom: 6px; }
 .vh-sum { display: grid; gap: 2px; font-variant-numeric: tabular-nums; }
@@ -2766,32 +2775,37 @@ textarea.field.mu-note { width: 100%; min-height: 64px; font-family: inherit; re
 .rm-name em { color: var(--text); font-style: normal; font-weight: 500; }
 .rm-when { color: var(--muted); font-size: 13.5px; white-space: nowrap; }
 
-/* —— Home page: the player's banner, then the events (left) beside collection, decks and dates (right) —— */
+/* —— Home page: the player's banner, then rows of blocks. All blocks of a row are equally high, so every row ends level. —— */
 .home-page { display: grid; gap: 14px; align-content: start; }
-.home-cols { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 14px; align-items: start; }
-.home-cols > div { display: grid; gap: 14px; min-width: 0; }
-.home-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
-/* Too narrow for both prices: today's is the one to keep. */
-.home-pair > section { container-type: inline-size; }
-@container (max-width: 320px) { .home-from { display: none; } }
-@media (max-width: 1000px) { .home-cols { grid-template-columns: minmax(0, 1fr); } }
-/* The value with its line, a button as a whole; the purchase button lies on top. */
-.home-worth { position: relative; isolation: isolate; overflow: hidden; padding: 0; }
-.home-worth > .btn { position: absolute; top: 13px; right: 14px; }
-.home-value { display: grid; gap: 3px; width: 100%; padding: 13px 20px 16px; border: 0; background: none; color: var(--text); text-align: left; font-variant-numeric: tabular-nums; transition: background-color .15s var(--ease); }
+.home-band { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 14px; }
+.home-band.played:has(> :nth-child(2)) { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
+/* The value over its line, a button as a whole; the purchase button lies on top. */
+.home-worth { position: relative; overflow: hidden; padding: 0; }
+.home-worth > .btn { position: absolute; top: 12px; right: 14px; }
+.home-value { display: flex; flex-direction: column; gap: 3px; width: 100%; height: 100%; padding: 14px 20px 16px; border: 0; background: none; color: var(--text); text-align: left; font-variant-numeric: tabular-nums; transition: background-color .15s var(--ease); }
 .home-value:hover { background: var(--fill); }
-.home-value > span { display: flex; align-items: baseline; gap: 8px; min-height: 28px; padding-top: 4px; font-size: 15px; font-weight: 600; }
+.home-value > span:first-child { min-height: 28px; font-size: 15px; font-weight: 700; letter-spacing: -.015em; }
 .home-value small { color: var(--muted); font-size: 12.5px; font-weight: 500; }
-.home-value > span small { font-size: 12px; }
 .home-value > b { font-size: 36px; letter-spacing: -.035em; line-height: 1.1; }
-/* Right half only, fading in from the left, so the line never runs through the numbers. */
-.home-spark { position: absolute; right: 0; bottom: 0; width: 54%; height: 58%; z-index: -1; mask-image: linear-gradient(90deg, transparent, #000 35%); }
+.home-spark { position: relative; flex: 1; min-height: 84px; margin: 12px -20px -16px; }
+.home-spark > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.home-spark > small { position: absolute; left: 20px; bottom: 10px; font-size: 11.5px; }
 .home-spark .value-line { vector-effect: non-scaling-stroke; stroke-width: 2; }
-.home-block { padding: 14px 12px; }
+.home-spark stop { stop-color: var(--primary); }
+.home-block { display: flex; flex-direction: column; min-width: 0; padding: 14px 12px; container-type: inline-size; }
 .home-block h2 { display: flex; align-items: baseline; gap: 8px; margin: 0 8px 8px; font-size: 15px; }
 .home-block h2 small { color: var(--muted); font-size: 12px; font-weight: 500; letter-spacing: 0; }
-.home-block h2 .link-btn { margin-left: auto; font-size: 12.5px; font-weight: 500; letter-spacing: 0; }
+.home-block h2 .link-btn { margin-left: auto; color: var(--muted); font-size: 12.5px; font-weight: 500; letter-spacing: 0; transition: color .15s var(--ease); }
+.home-block h2 .link-btn:hover { color: var(--accent2); text-decoration: none; }
 .home-block > .sub { margin: 0 8px; }
+/* Too narrow for both prices: today's is the one to keep. */
+@container (max-width: 320px) { .home-from { display: none; } }
+.home-empty { display: grid; flex: 1; place-content: center; justify-items: center; gap: 12px; margin: 0; padding: 14px 24px 22px; color: var(--muted); font-size: 13px; line-height: 1.45; text-align: center; text-wrap: balance; }
+.home-empty > .btn { color: var(--text); }
+/* Beside winners and losers a list like theirs, alone in its row side by side. */
+.home-band > :only-child .home-dates { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 0 14px; }
+.legend-face { width: 40px; height: 40px; border-radius: 11px; background: var(--fill) no-repeat; box-shadow: inset 0 0 0 1px rgb(255 255 255 / .1); }
+.home-deck { grid-template-columns: 40px minmax(0, 1fr) auto; padding-block: 5.5px; }
 .home-row { color: var(--text); font-size: 13.5px; font-variant-numeric: tabular-nums; }
 .home-row .mover-name .sub, .home-date .mover-name .sub { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .home-row img.mu-thumb { width: 28px; height: 39px; }
@@ -2814,8 +2828,13 @@ textarea.field.mu-note { width: 100%; min-height: 64px; font-family: inherit; re
    (FormChart.tsx) and the events by month, which unfold into their matches (EventHistory.tsx). */
 .off-hero { position: relative; isolation: isolate; overflow: hidden; padding: 0; }
 .off-hero .ambient::before { opacity: .34; filter: blur(76px) saturate(170%); inset: -80px; }
-/* The part of the card with the face (looked at for every Legend), without its frame on the right. */
-.off-art { position: absolute; z-index: -1; inset: 0 0 0 auto; width: clamp(380px, 42%, 460px); background: 62% 13% / 124% auto no-repeat; mask-image: linear-gradient(270deg, #000 42%, rgb(0 0 0 / .8) 55%, rgb(0 0 0 / .4) 72%, rgb(0 0 0 / .12) 88%, transparent); }
+/* A Legend that runs out from the right edge (LegendArt.tsx): the part of the card with the face, without the frame. The
+   fade goes along with a face that stands far to the left (--in), so it covers the frame there too. */
+.legend-art {
+  position: absolute; z-index: -1; inset: 0 0 0 auto; pointer-events: none; background-repeat: no-repeat;
+  mask-image: linear-gradient(270deg, #000 calc(42% + var(--in)), rgb(0 0 0 / .8) calc(55% + var(--in) * .55), rgb(0 0 0 / .4) calc(72% - var(--in) * .1), rgb(0 0 0 / .1) calc(88% - var(--in) * .7), transparent calc(100% - var(--in) * 1.2));
+}
+.off-hero > .legend-art { width: clamp(380px, 42%, 460px); }
 /* The right side belongs to the art. */
 .off-top { display: flex; align-items: center; gap: 26px; min-height: 178px; padding: 22px clamp(300px, 34%, 380px) 22px 26px; }
 .off-who { display: grid; gap: 9px; justify-items: start; min-width: 0; }
@@ -2841,7 +2860,7 @@ textarea.field.mu-note { width: 100%; min-height: 64px; font-family: inherit; re
 .hs-head .help { margin: 6px 0 0; }
 .hs-dante { width: 104px; height: 104px; border-radius: 50%; object-fit: cover; box-shadow: 0 0 0 1px rgb(255 255 255 / .18), 0 12px 34px rgb(0 0 0 / .45); }
 .hs-hero { display: flex; align-items: center; gap: 22px; min-height: 168px; padding: 20px 240px 20px 22px; border-radius: 16px; background: var(--fill); box-shadow: var(--edge); }
-.hs-hero .off-art { width: 300px; background-size: 124% auto; }
+.hs-hero > .legend-art { width: 300px; }
 .hs-hero .rec-ring-in .ico { color: var(--accent2); }
 .hs-who { display: grid; gap: 6px; min-width: 0; }
 .hs-who > b { overflow: hidden; font-size: 26px; letter-spacing: -.03em; line-height: 1.2; text-overflow: ellipsis; white-space: nowrap; }
@@ -2871,7 +2890,7 @@ body:has(.card-lightbox.welcome) .win-controls { z-index: 11995; }
 .hs-stage .hs-head h2 { margin: 0; font-size: 30px; font-weight: 700; letter-spacing: -.035em; line-height: 1.15; }
 .hs-stage .hs-head .help { font-size: 14px; line-height: 1.5; }
 .hs-stage .hs-hero { padding-right: 260px; box-shadow: var(--shadow), var(--edge); }
-.hs-stage .hs-hero .off-art { width: 320px; }
+.hs-stage .hs-hero > .legend-art { width: 320px; }
 .hs-stage .search { min-height: 42px; font-size: 15px; }
 .hs-step.lang { justify-items: center; gap: 22px; text-align: center; }
 .hs-langs { display: grid; grid-template-columns: repeat(2, 190px); gap: 14px; margin-top: 4px; }
@@ -2901,7 +2920,15 @@ body:has(.card-lightbox.welcome) .win-controls { z-index: 11995; }
 @keyframes hs-in { from { opacity: 0; transform: translateX(var(--hs-from, 36px)); } to { opacity: 1; transform: none; } }
 .off-ask { display: flex; align-items: center; gap: 12px; }
 .off-event { interpolate-size: allow-keywords; }
+.off-cols { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 27px; align-items: start; }
+.off-cols > div + div { position: relative; }
+.off-cols > div + div::before { content: ""; position: absolute; inset: 6px auto 6px -14px; width: 1px; background: var(--border); }
 .off-event summary { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto 113px 44px 14px; align-items: center; gap: 11px; padding: 6px 8px; border-radius: 12px; cursor: pointer; list-style: none; font-variant-numeric: tabular-nums; }
+/* Half a row is too narrow for everything: the record says the same as the marks. */
+@container (max-width: 1080px) {
+  .off-event .rec-pips { display: none; }
+  .off-event summary { grid-template-columns: 40px minmax(0, 1fr) 107px 42px 14px; }
+}
 .off-event summary::-webkit-details-marker { display: none; }
 .off-event summary:hover { background: var(--fill); }
 .off-event summary .mu-row-name small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -2916,7 +2943,8 @@ body:has(.card-lightbox.welcome) .win-controls { z-index: 11995; }
 .off-rec { text-align: right; }
 .off-rounds { display: grid; gap: 1px; padding: 2px 34px 12px 60px; }
 .off-match { display: grid; grid-template-columns: 38px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 3px 0; font-size: 13.5px; font-variant-numeric: tabular-nums; }
-.off-rivals { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); column-gap: 16px; margin: 0; padding: 0; list-style: none; }
+.off-rivals { display: grid; gap: 0 16px; margin: 0; padding: 0; list-style: none; }
+.off-rivals.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .off-rival { display: grid; grid-template-columns: minmax(0, 1fr) auto 46px; align-items: baseline; gap: 6px 12px; padding: 7px 8px; font-variant-numeric: tabular-nums; }
 .off-rival b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
 .off-rival b + .sub { font-size: 13px; }
@@ -2950,10 +2978,7 @@ circle.rec-go { stroke: var(--accent); }
 .rec-key i { width: 9px; height: 9px; border-radius: 3px; }
 
 .rec-counts { margin: 2px 0; font-size: 14px; }
-/* Matches by month: the month with its record, below it a leaf of a calendar per day. */
-.rec-month h3 { display: flex; align-items: baseline; gap: 8px; margin: 14px 8px 4px; font-size: 13px; color: var(--muted); font-weight: 600; }
-.rec-month:first-of-type h3 { margin-top: 0; }
-.rec-month h3 small { margin-left: auto; padding-right: 25px; font-size: 12.5px; font-weight: 500; font-variant-numeric: tabular-nums; }
+/* A leaf of a calendar. */
 .rec-day { display: grid; justify-items: center; width: 40px; padding: 4px 0 5px; border-radius: 10px; background: rgb(255 255 255 / .06); line-height: 1.15; }
 .rec-day small { color: var(--muted); font-size: 10.5px; }
 .rec-day b { font-size: 16px; letter-spacing: -.02em; }
@@ -2965,12 +2990,15 @@ circle.rec-go { stroke: var(--accent); }
 .rec-figures small { color: var(--muted); font-size: 13px; letter-spacing: 0; }
 
 /* A column per event (FormChart.tsx): --up / --down blocks of --cell px around a lane for the draws. */
+.fc { display: flex; flex-direction: column; justify-content: space-between; min-width: 0; padding: 14px 12px 16px; }
 .fc header { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 4px 16px; margin: 0 8px 14px; }
-.fc h2 { margin: 0; }
+.fc h2 { margin: 0; font-size: 15px; }
 .fc h2 small { margin-left: 8px; color: var(--muted); font-size: 12px; font-weight: 500; letter-spacing: 0; }
-.fc-plot { position: relative; display: flex; gap: 10px; }
-.fc-month { flex: var(--n) 1 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 7px; min-width: 0; max-width: calc(var(--n) * 60px); container-type: inline-size; }
+.fc-plot { position: relative; display: flex; gap: 10px; margin: 0 8px; }
+.fc-month { flex: var(--n) 1 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 7px; min-width: 0; max-width: calc(var(--n) * 84px); container-type: inline-size; }
 .fc-month > small { color: var(--muted); font-size: 11.5px; line-height: 1.2; white-space: nowrap; padding-left: 2px; }
+.fc-month > small > span { margin-left: 7px; opacity: .72; font-variant-numeric: tabular-nums; }
+@container (max-width: 92px) { .fc-month > small > span { display: none; } }
 @container (max-width: 24px) { .fc-month > small { visibility: hidden; } }
 .fc-cols { position: relative; display: flex; }
 .fc-cols::before { content: ""; position: absolute; inset: calc(var(--up) * var(--cell) + 4px) 0 auto; height: 1px; background: var(--border-strong); }
@@ -3009,15 +3037,14 @@ circle.rec-go { stroke: var(--accent); }
 .ban-box { width: min(1080px, 100%); height: min(840px, calc(100vh - 36px)); display: grid; grid-template-rows: auto auto minmax(0, 1fr); gap: 14px; overflow: hidden; }
 .ban-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .ban-tools .search-wrap { flex: 1 1 200px; }
-.ban-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 16px 14px; align-content: start; margin: -6px; padding: 6px; overflow-y: auto; }
-.ban-card { display: grid; align-content: start; min-width: 0; padding: 0; border: 0; border-radius: 9px; background: none; color: var(--text); text-align: left; }
-.ban-card img { width: 100%; aspect-ratio: 744 / 1039; border-radius: 4.6% / 3.3%; background: var(--fill); object-fit: cover; transition: transform .35s var(--spring); }
-.ban-card:hover img { transform: translateY(-3px); }
-.ban-card.on img { box-shadow: 0 0 0 3px var(--accent); }
-.ban-card :is(b, small) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ban-card b { margin-top: 7px; font-size: 13px; }
-.ban-card small { color: var(--muted); font-size: 11.5px; }
-@media (prefers-reduced-motion: reduce) { .ban-card img { transition: none; } }
+.ban-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 20px 22px; align-content: start; margin: -6px; padding: 6px; overflow-y: auto; }
+.ban-legend { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; min-width: 0; }
+.ban-legend h3 { grid-column: 1 / -1; display: flex; align-items: baseline; gap: 7px; margin: 0; overflow: hidden; font-size: 14px; white-space: nowrap; }
+.ban-legend small { overflow: hidden; color: var(--muted); font-size: 12px; font-weight: 500; text-overflow: ellipsis; }
+.ban-art { aspect-ratio: 16 / 9; padding: 0; border: 0; border-radius: 10px; background: var(--fill) no-repeat; transition: transform .35s var(--spring), filter .2s var(--ease); }
+.ban-art:hover { transform: scale(1.03); filter: brightness(1.12); }
+.ban-art.on { box-shadow: 0 0 0 3px var(--accent); }
+@media (prefers-reduced-motion: reduce) { .ban-art { transition: none; } }
 
 /* —— Deck statistics. Unit / Spell / Gear colours checked for colour blindness on the dark panel. —— */
 .ds-box { width: min(1180px, 100%); max-height: calc(100vh - 36px); display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 14px; overflow: hidden; }
@@ -3199,15 +3226,19 @@ button.ds-bar:disabled { cursor: default; }
 .hist-list h4 { break-after: avoid; }
 
 /* —— Home page: the next events the user is signed up for —— */
-.nx-line { display: flex; flex-wrap: wrap; gap: 2px 8px; margin: 0; padding: 9px 14px; border-radius: var(--r-md); background: rgb(255 255 255 / .035); font-size: 12.5px; }
-.nx-row { grid-template-columns: 40px minmax(0, 1fr) 14px; align-items: start; }
-.nx-row > .ico { margin-top: 3px; color: var(--muted); transition: transform .2s var(--ease); }
+.nx-line { display: flex; flex-wrap: wrap; gap: 2px 8px; margin: auto 0 0; padding-top: 8px; font-size: 12.5px; }
+.nx-row { grid-template-columns: 40px minmax(0, 1fr); align-items: start; }
 .nx-row .mover-name { align-items: flex-start; }
-.nx-row .mover-name > :is(b, .sub) { max-width: 100%; }
-.nx-tags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 5px; }
+.nx-row .mover-name > * { max-width: 100%; }
+/* A later one takes two lines: how long until then stands behind the name. */
+.nx-row.later { align-items: center; }
+.nx-title { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; align-self: stretch; min-width: 0; }
+.nx-title > .sub { flex: none; }
+.nx-row em { color: var(--accent2); font-style: normal; }
+.nx-tags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
 .nx-tags .mu-tag { display: inline-flex; align-items: center; gap: 4px; }
-.nx-actions { display: flex; flex-wrap: wrap; gap: 2px; padding: 3px 0 10px 58px; }
-.nx-actions .btn.ghost { padding: 0 6px; }
+.nx-actions { display: flex; flex-wrap: wrap; gap: 6px; padding: 4px 8px 10px 58px; }
+@container (max-width: 330px) { .nx-actions { padding-left: 8px; } }
 
 /* —— One event in its own window: facts, status line, player table —— */
 .ev-box { height: min(900px, calc(100vh - 36px)); }
@@ -3244,9 +3275,9 @@ button.ds-bar:disabled { cursor: default; }
 .ev-legend small { color: var(--muted); font-size: 11.5px; }
 .ev-own { padding: 2px 8px; font-size: 12px; white-space: nowrap; }
 @media (prefers-reduced-motion: reduce) { .ev-spin { animation: none; } }
-.home-block > .store-stock-more { margin: 6px 8px 0; }
-.home-block > .nx-line { padding: 8px 0 0; background: none; }
-.home-block h2 .link-btn:disabled { color: var(--muted); cursor: default; text-decoration: none; }
+.home-block > .store-stock-more { margin: 6px 8px 0; color: var(--muted); text-decoration: none; }
+.home-block > .store-stock-more:hover { color: var(--accent2); }
+.home-block h2 .link-btn:disabled { color: var(--muted); cursor: default; }
 
 /* —— Tournament deck list (dialog with the sheet's preview) —— */
 /* --h: height of the A4 preview, what the window leaves beside the dialog's head. */
