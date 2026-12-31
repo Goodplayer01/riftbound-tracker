@@ -1767,13 +1767,14 @@ body[data-removing] .deck-split > section:not([data-remove-src]) {
 .card-lightbox > * { animation: sheet-pop .38s var(--spring); }
 /* The picture flies in from its tile (motion.tsx): the panel only fades, so the landing place holds still. */
 .card-lightbox:has(> .card-lightbox-inner > .from-tile) > * { animation-name: sheet-fade; }
-.card-lightbox-left.from-next { animation: art-next .34s var(--spring); }
-.card-lightbox-left.from-prev { animation: art-prev .34s var(--spring); }
+.card-lightbox-left.from-next { --art-in: art-next .34s var(--spring); }
+.card-lightbox-left.from-prev { --art-in: art-prev .34s var(--spring); }
 @keyframes art-next { from { opacity: 0; transform: translateX(36px); } to { opacity: 1; transform: none; } }
 @keyframes art-prev { from { opacity: 0; transform: translateX(-36px); } to { opacity: 1; transform: none; } }
 .art-flight { position: fixed; z-index: 12600; object-fit: cover; border-radius: 12px; transform-origin: 0 0; pointer-events: none; box-shadow: 0 18px 50px rgb(0 0 0 / .5); }
 /* A closed window on its way out: no entrance again, and its picture is already flying. */
-.card-lightbox.leaving, .card-lightbox.leaving * { animation: none !important; }
+.card-lightbox.leaving, .card-lightbox.leaving :not(.card-lightbox-left, .card-lightbox-meta) { animation: none !important; }
+.card-lightbox.leaving .card-lightbox-left { --art-in: none; }
 .card-lightbox.leaving { pointer-events: none; }
 .card-lightbox[data-flown] .card-tilt { visibility: hidden; }
 /* The card's art, blurred, lights the panel it belongs to (Ambient in App.tsx). */
@@ -1782,7 +1783,7 @@ body[data-removing] .deck-split > section:not([data-remove-src]) {
 .card-lightbox .confirm-box { background: var(--material); backdrop-filter: var(--blur); box-shadow: var(--shadow-lg); border-radius: 20px; padding: 22px; }
 @keyframes sheet-fade { from { opacity: 0; } to { opacity: 1; } }
 @keyframes sheet-pop { from { opacity: 0; transform: scale(.96) translateY(6px); } to { opacity: 1; transform: none; } }
-@media (prefers-reduced-motion: reduce) { .card-lightbox, .card-lightbox > *, .card-lightbox-left.from-next, .card-lightbox-left.from-prev { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .card-lightbox, .card-lightbox > * { animation: none; } .card-lightbox-left:is(.from-next, .from-prev) { --art-in: none; } }
 .card-lightbox-inner {
   position: relative;
   display: grid;
@@ -1796,7 +1797,23 @@ body[data-removing] .deck-split > section:not([data-remove-src]) {
   border-radius: 22px;
   box-shadow: var(--shadow-lg);
   padding: 20px;
-  overflow: auto;
+  grid-template-rows: minmax(0, 1fr);
+  overflow: hidden;
+}
+/* Both columns of the card detail scroll by themselves, from edge to edge of the panel and without a scrollbar: where
+   text goes on, the edge fades out. The fades hang on the scroll position, so a column that fits has none. */
+@property --fade-top { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@property --fade-end { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@keyframes fade-top { to { --fade-top: 40px; } }
+@keyframes fade-end { from { --fade-end: 40px; } }
+.card-lightbox-left:has(.card-rulings, .card-errata), .card-lightbox-meta {
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  mask-image: linear-gradient(transparent, #000 var(--fade-top), #000 calc(100% - var(--fade-end)), transparent);
+  animation: var(--art-in, none), fade-top linear both, fade-end linear both;
+  animation-timeline: auto, scroll(self), scroll(self);
+  animation-range: normal, 0px 40px, calc(100% - 40px) 100%;
 }
 .card-lightbox-close {
   position: absolute;
@@ -1893,6 +1910,7 @@ body[data-removing] .deck-split > section:not([data-remove-src]) {
   flex-direction: column;
   gap: 12px;
   min-width: 0;
+  animation: var(--art-in, none);
 }
 .card-errata {
   padding: 10px 12px;
@@ -1960,10 +1978,8 @@ body[data-removing] .deck-split > section:not([data-remove-src]) {
   flex-direction: column;
   gap: 6px;
   min-width: 0;
-  padding-top: 4px;
-  padding-right: 28px;
-  overflow: auto;
-  max-height: min(780px, calc(94vh - 40px)); /* the panel (94vh) minus its padding, else both get a scrollbar */
+  margin: -20px 0;
+  padding: 24px 28px 20px 0;
 }
 .card-lightbox-title {
   margin: 0;
@@ -2859,12 +2875,11 @@ button.ds-bar:disabled { cursor: default; }
 .spot-preview .deck-use { max-width: calc(100% - 18px); }
 
 /* —— Official answers and rules of a card (card detail, Da Rules) —— */
-/* A detail with rulings always has its full height and its left column scrolls by itself, so opening an answer moves
-   nothing else. The column reaches to the panel's edge, because art that tilts needs the room, and its scrollbar sits
-   in the gap, so the art stays as wide as on other cards. */
-.card-lightbox-inner:has(.card-rulings) { height: min(820px, 94vh); grid-template-rows: minmax(0, 1fr); }
-.card-lightbox-left:has(.card-rulings) { margin: -20px -16px -20px -20px; padding: 20px 4px 20px 20px; overflow: hidden auto; scrollbar-gutter: stable; }
-.card-lightbox-left:has(.card-rulings) > * { flex-shrink: 0; }
+/* A detail with rulings always has its full height, so opening an answer moves nothing else. The left column reaches to
+   the panel's edge and over the gap, because art that tilts needs the room. */
+.card-lightbox-inner:has(.card-rulings) { height: min(820px, 94vh); }
+.card-lightbox-left:has(.card-rulings, .card-errata) { margin: -20px -16px -20px -20px; padding: 20px 16px 20px 20px; }
+.card-lightbox-left:has(.card-rulings, .card-errata) > * { flex-shrink: 0; }
 .card-rulings { display: grid; gap: 4px; }
 .card-rulings h3 { margin: 0 0 2px; font-size: 13px; letter-spacing: .02em; }
 .card-rulings h3 span { margin-left: 3px; font-weight: 500; color: var(--muted); }
