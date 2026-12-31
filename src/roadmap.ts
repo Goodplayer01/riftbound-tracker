@@ -2,7 +2,7 @@
  *  Showdowns, Summoner Skirmish, conventions) from the playriftbound.com roadmap article, kept by hand.
  *  Loaded live from main like the rules, so a new date needs a commit, not a release. */
 
-import { loadLiveJson } from './liveJson.ts'
+import { live } from './liveJson.ts'
 
 export const ROADMAP_KINDS = ['release', 'prerift', 'skirmish', 'regional', 'continental', 'showdown', 'convention'] as const
 export type RoadmapKind = (typeof ROADMAP_KINDS)[number]
@@ -26,10 +26,7 @@ export function isRoadmapFile(x: unknown): x is RoadmapFile {
   return !!f && typeof f.source === 'string' && Array.isArray(f.items) && f.items.length > 0 && f.items.every(isRoadmapItem)
 }
 
-/** Live copy from main, the bundled file when offline. */
-export function loadRoadmap(): Promise<RoadmapFile | null> {
-  return loadLiveJson('roadmap.json', isRoadmapFile)
-}
+export const roadmapFile = live('roadmap.json', isRoadmapFile)
 
 /** Dates not over yet (running ones included), soonest first. `today` is YYYY-MM-DD. */
 export function upcoming(items: RoadmapItem[], today: string) {

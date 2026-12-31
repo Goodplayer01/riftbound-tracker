@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import { fmtSignedEur } from './CopyEditor'
 import { DeckOk, deckState, type DeckInfo } from './DeckLine'
 import { displayCardName } from './deckHelpers'
@@ -10,10 +10,11 @@ import { LegendFace } from './LegendArt'
 import { Thumb } from './MatchupView'
 import { priceMovers, valueAt, type Mover, type PricePoint } from './priceHistory'
 import { DayLeaf } from './RecordMarks'
-import { loadRoadmap, upcoming, type RoadmapFile } from './roadmap'
+import { roadmapFile, upcoming } from './roadmap'
 import { whenText } from './RoadmapView'
 import { localDay } from './soldLog'
 import type { Card, Owned } from './types'
+import { useLive } from './useLive'
 
 /** The value change and the movers look back this many days. */
 const DAYS = 7
@@ -52,12 +53,7 @@ export function HomeView({ lang, profile, legend, onBanner, onSetup, value, poin
   onGo: (to: HomeTarget) => void
 }) {
   const [range, setRange] = useState<Range>('all')
-  const [dates, setDates] = useState<RoadmapFile | null>(null)
-  useEffect(() => {
-    let alive = true
-    void loadRoadmap().then((f) => { if (alive) setDates(f) })
-    return () => { alive = false }
-  }, [])
+  const { data: dates } = useLive(roadmapFile)
 
   const { player, file } = profile
   const found = !!player && !!file?.events.length

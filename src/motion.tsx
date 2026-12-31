@@ -4,9 +4,9 @@ import { flushSync } from 'react-dom'
 /** Movement that CSS alone cannot do. Everything here stands still under prefers-reduced-motion. */
 export const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 /** Same curve as --spring in styles.css. */
-const SPRING = 'cubic-bezier(.22, 1, .36, 1)'
+export const SPRING = 'cubic-bezier(.22, 1, .36, 1)'
 /** For a picture that was at rest: it sets off before it lands softly, instead of being half way in the first frame. */
-const GLIDE = 'cubic-bezier(.32, .72, 0, 1)'
+export const GLIDE = 'cubic-bezier(.32, .72, 0, 1)'
 
 /** A count that rolls in from below when it grows and from above when it shrinks, so a click on + or − is seen. */
 export function Count({ n, className }: { n: number; className?: string }) {
@@ -48,9 +48,9 @@ export function RollingSum({ value, format }: { value: number; format: (n: numbe
  *  what was just let go of (a row, or a category with its rows): it lands as one piece above the others and only then
  *  loses its raised look. `then` runs before the new places are measured. */
 export function glideRows(list: Element, change: () => void, { held, then }: { held?: HTMLElement; then?: () => void } = {}) {
-  const rows = () => [...list.querySelectorAll<HTMLElement>('[data-row]')].map((el) => ({ el, id: el.dataset.row!, top: el.getBoundingClientRect().top }))
+  const rows = () => [...list.querySelectorAll<HTMLElement>('[data-row]')].map((el) => ({ el, id: el.dataset.row!, at: el.getBoundingClientRect() }))
   const before = rows()
-  const was = new Map(before.map((r) => [r.id, r.top]))
+  const was = new Map(before.map((r) => [r.id, r.at]))
   const above = new Set(before.filter((r) => held?.contains(r.el)).map((r) => r.id))
   const look = held && getComputedStyle(held)
   const raised = look && { backgroundColor: look.backgroundColor, boxShadow: look.boxShadow }
@@ -58,17 +58,26 @@ export function glideRows(list: Element, change: () => void, { held, then }: { h
   then?.()
   if (calm()) return
   let landed = false
-  for (const { el, id, top } of rows()) {
+  for (const { el, id, at } of rows()) {
     const from = was.get(id)
     if (from === undefined) { el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, easing: 'ease-out' }); continue }
+    const transform = `translate(${from.left - at.left}px, ${from.top - at.top}px)`
     if (above.has(id)) {
       // A deck dropped into another category is a new element there, a category stays the one it was.
-      if (!landed) (held!.isConnected ? held! : el).animate([{ transform: `translateY(${from - top}px)`, zIndex: 4, ...raised }, { transform: 'none', zIndex: 4 }], { duration: 340, easing: SPRING })
+      if (!landed) (held!.isConnected ? held! : el).animate([{ transform, zIndex: 4, ...raised }, { transform: 'none', zIndex: 4 }], { duration: 340, easing: SPRING })
       landed = true
-    } else if (Math.abs(from - top) >= 1) {
-      el.animate([{ transform: `translateY(${from - top}px)`, zIndex: 1 }, { transform: 'none', zIndex: 1 }], { duration: 340, easing: SPRING })
+    } else if (Math.hypot(from.left - at.left, from.top - at.top) >= 1) {
+      el.animate([{ transform, zIndex: 1 }, { transform: 'none', zIndex: 1 }], { duration: 340, easing: SPRING })
     }
   }
+}
+
+/** A row leaves a list of such rows: first it goes, then the others close the gap. */
+export async function leaveList(row: HTMLElement | null | undefined, change: () => void) {
+  const list = row?.closest('[data-glide]')
+  if (!row || !list) return change()
+  if (!calm()) await row.animate([{ opacity: 1, scale: 1 }, { opacity: 0, scale: 0.97 }], { duration: 140, easing: 'ease-out', fill: 'forwards' }).finished
+  glideRows(list, change)
 }
 
 /** A row closes before it leaves its list, one that comes back opens, so what is below follows instead of jumping. */
@@ -80,14 +89,18 @@ export async function foldRow(row: HTMLElement, open = false) {
   ).finished
 }
 
-/** The part of the page an element scrolls in cuts it off: only what is really in sight counts. */
+/** The parts of the page an element scrolls in cut it off: only what is really in sight counts. */
 function inSight(el: Element, r: DOMRect) {
   const x = r.left + r.width / 2
   const y = r.top + r.height / 2
   if (!r.width || x < 0 || y < 0 || x > innerWidth || y > innerHeight) return false
-  const pane = el.closest('.binder-scroll, .list, .deck-accordion, .main')?.getBoundingClientRect()
-  return !pane || (y > pane.top && y < pane.bottom)
+  for (let pane = el.parentElement?.closest(PANES); pane; pane = pane.parentElement?.closest(PANES)) {
+    const p = pane.getBoundingClientRect()
+    if (y < p.top || y > p.bottom) return false
+  }
+  return true
 }
+const PANES = '.binder-scroll, .list, .deck-accordion, .panel, .main'
 
 /** A card's picture on the page: where it is, how round its corners are (top, bottom) and, when it is not the thumbnail,
  *  its file. */
@@ -149,6 +162,67 @@ export function fly(src: string, from: Spot, to: Spot, ms: number, onLand?: () =
 
 /** True when there is a flight to see: not under reduced motion. */
 export const canFly = () => !calm()
+
+/** The small flight between two lists: the card is lifted, leans to where it goes and is laid down. `out`: its place is
+ *  out of sight, so it fades on the way there. */
+function deal(src: string, from: Spot, to: Spot, out: boolean, onLand?: () => void) {
+  land()
+  const lifted = from.at.width < to.at.width * 1.5
+  const w = Math.max(from.at.width, to.at.width * 1.5)
+  const h = (w * from.at.height) / from.at.width
+  const img = new Image()
+  img.decoding = 'sync'
+  img.src = src
+  img.alt = ''
+  img.className = 'art-flight'
+  Object.assign(img.style, { left: 0, top: 0, width: `${w}px`, height: `${h}px`, transformOrigin: '50% 50%', borderRadius: `${(from.round[0] * w) / from.at.width}px` })
+  document.body.append(img)
+  const done = () => {
+    if (landing !== done) return
+    landing = null
+    img.remove()
+    onLand?.()
+  }
+  landing = done
+  const place = ({ at }: Spot) => ({ translate: `${at.left + (at.width - w) / 2}px ${at.top + (at.height - h) / 2}px` })
+  const size = ({ at }: Spot) => ({ scale: `${at.width / w} ${at.height / h}` })
+  const away = to.at.left - from.at.left
+  const move = (frames: Keyframe[], easing: string) => img.animate(frames, { duration: Math.min(540, 320 + Math.hypot(away, to.at.top - from.at.top) / 4), easing, fill: 'forwards' })
+  move(lifted ? [size(from), { scale: 1, offset: 0.36 }, size(to)] : [size(from), size(to)], 'ease-in-out')
+  move([{ rotate: '0deg' }, { rotate: `${Math.sign(away) * 7}deg`, offset: 0.4 }, { rotate: '0deg' }], 'ease-in-out')
+  if (out) move([{ opacity: 1 }, { opacity: 1, offset: 0.5 }, { opacity: 0 }], 'linear')
+  move([place(from), place(to)], GLIDE).finished.then(done, done)
+}
+
+/** A card joins a list (`add` changes it): it is dealt from `from` to its row there, which opens for it when it is new.
+ *  Out of sight it goes to the edge behind which its row lies. Nothing flies when nothing was added. */
+export function joinList(list: Element | null, id: string, src: string | undefined, from: Spot | null, add: () => void) {
+  const rows = () => [...(list?.querySelectorAll<HTMLElement>(`[data-card-id="${CSS.escape(id)}"]`) ?? [])].map((pic) => ({ pic, row: pic.closest<HTMLElement>('.list-item, .rune-tile') }))
+  const was = new Map(rows().map(({ pic, row }) => [pic, row?.textContent]))
+  const slides = list?.querySelector('[data-glide]')
+  if (slides) glideRows(slides, add)
+  else flushSync(add)
+  if (!list || !src || !from || calm()) return
+  // A new row, else the one whose numbers have changed; the other sections of a deck name the card too.
+  const now = rows().filter(({ pic, row }) => was.get(pic) !== row?.textContent)
+  const goal = now.find(({ pic }) => !was.has(pic)) ?? now.find(({ row }) => row?.closest('.deck-sec.active')) ?? now[0]
+  if (!goal) return
+  const to = spotOf(goal.pic)
+  const seen = inSight(goal.pic, to.at)
+  if (!seen) {
+    const { top, bottom } = list.getBoundingClientRect()
+    to.at = new DOMRect(to.at.left, to.at.top < top + 60 ? top : bottom - to.at.height, to.at.width, to.at.height)
+  }
+  if (!was.has(goal.pic) && !slides && goal.row) void foldRow(goal.row, true)
+  if (seen) goal.pic.style.visibility = 'hidden'
+  deal(src, from, to, !seen, () => { goal.pic.style.visibility = '' })
+}
+
+/** A card goes off to another part of the app: it flies into its sign in the sidebar, which nods. */
+export function sendOff(pic: HTMLImageElement | null | undefined, sign: Element | null | undefined) {
+  if (!pic || !sign || calm()) return
+  deal(pic.currentSrc || pic.src, spotOf(pic), spotOf(sign), true, () => sign.animate([{ scale: 1 }, { scale: 1.4 }, { scale: 1 }], { duration: 320, easing: 'ease-out' }))
+}
 
 /**
  * Closing windows fade out instead of vanishing. Every window of the app is a `.card-lightbox`; React has already let

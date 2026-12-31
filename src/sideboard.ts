@@ -4,7 +4,7 @@
 
 import { banStatus } from './banlist.ts'
 import { SECTION_CAPS, cardFitsSection, cardMatchesLegendDomains, displayCardName } from './deckHelpers.ts'
-import { loadLiveJson } from './liveJson.ts'
+import { live } from './liveJson.ts'
 import type { Card, SidePlan } from './types'
 
 /** [lists that run it, copies over all lists] */
@@ -17,14 +17,7 @@ function isToplistsFile(x: unknown): x is ToplistsFile {
   return !!f && !!f.legends && typeof f.legends === 'object'
 }
 
-let cached: Promise<ToplistsFile | null> | null = null
-
-/** Live copy from main (once per app start), the bundled file when offline. */
-export function loadToplists(): Promise<ToplistsFile | null> {
-  cached ??= loadLiveJson('toplists.json', isToplistsFile)
-  cached.then((f) => { if (!f) cached = null })
-  return cached
-}
+export const toplistsFile = live('toplists.json', isToplistsFile)
 
 export type PlayedCard = { name: string; share: number }
 
