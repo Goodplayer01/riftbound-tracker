@@ -6,6 +6,12 @@ export const RELEASES_URL = 'https://github.com/Goodplayer01/riftbound-tracker/r
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '3.0.1',
+    date: '2026-12-31',
+    de: ['Beim Ziehen einer Karte hängt das große Kartenbild wieder an der Maus. Seit 2.5.1 verschwand es, sobald man die Karte angehoben hat'],
+    en: ['The big card picture hangs at the mouse again while you drag a card. Since 2.5.1 it vanished as soon as the card was picked up'],
+  },
+  {
     version: '3.0.0',
     date: '2026-12-31',
     de: [
