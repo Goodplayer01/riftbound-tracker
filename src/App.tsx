@@ -65,6 +65,7 @@ import {
   givenCopies,
   type DeckGift,
   printScore,
+  startSection,
 } from './deckHelpers'
 import { banStatus, type BanStatus } from './banlist'
 import { cardMatchesDomains, moveDeckTo } from './domainMatch.ts'
@@ -72,6 +73,7 @@ import { dropDeck, groupDecks, inListOrder, withGroup, type DeckGroup } from './
 import { Grip, GroupHead, GroupMenu } from './GroupHead'
 import { HoverPop } from './HoverPop'
 import { dragRow } from './rowDrag'
+import { watchSections } from './sectionSpy'
 import { fromTally, legendsByPrint, recordOf, toTally } from './playerRecords'
 import {
   STORE_LOCATOR_URL,
@@ -116,7 +118,7 @@ import { loadRules, type RulesFile } from './rules'
 import { keywordRules, loadRulings, type RulesTarget, type RulingsFile } from './rulings'
 import { CardRules, RuleRef } from './CardRules'
 import { CardTilt } from './CardTilt'
-import { artOnPage, canFly, Count, fly, glideRows, land, RollingSum, spotOf, type Spot } from './motion'
+import { artOnPage, calm, canFly, Count, fly, glideRows, land, RollingSum, spotOf, type Spot } from './motion'
 import { carryPeek, hidePeek, hushPeek, peek, peekSpot } from './peek'
 import { SantaHat } from './SantaHat'
 import { Spotlight } from './Spotlight'
@@ -720,6 +722,9 @@ function DeckUses({ uses, lang, onOpenDeck }: { uses?: DeckUse[]; lang: Lang; on
 /** Not owned: one object for all, so a tile that did not change is not drawn again. */
 const NONE: Owned = { qty: 0, foil: 0 }
 
+/** A list, or what to say when there is nothing in it. */
+const orElse = (rows: ReactNode[], none: ReactNode) => (rows.length ? rows : none)
+
 /** The same function on every render, always running the newest code. Keeps memoized tiles from drawing again. */
 function useStable<A extends unknown[]>(fn: (...args: A) => void) {
   const newest = useRef(fn)
@@ -1178,6 +1183,7 @@ export default function App() {
     setDecks((prev) => [...prev, ...saved.decks])
     setDeckVersions((prev) => ({ ...saved.versions, ...prev }))
     setActiveDeckId(saved.decks[0]?.id ?? null)
+    setActiveSection(startSection(saved.decks[0]?.cards ?? []))
   }
 
   function restoreBorrowed() {
@@ -1948,6 +1954,8 @@ export default function App() {
 
   function switchTab(next: Tab) {
     if (next !== tab) resetFilters()
+    // The open deck shows its top again.
+    if (next === 'decks' && next !== tab && activeDeck) setActiveSection(startSection(activeDeck.cards))
     setTab(next)
   }
 
@@ -2146,7 +2154,12 @@ export default function App() {
   function openDeck(deckId: string) {
     leaveDialogs()
     setTab('decks')
+    unfoldDeck(deckId)
+  }
+
+  function unfoldDeck(deckId: string) {
     setActiveDeckId(deckId)
+    setActiveSection(startSection(decks.find((d) => d.id === deckId)?.cards ?? []))
     scrollDeckToTop(deckId)
   }
 
@@ -2826,6 +2839,29 @@ export default function App() {
   }
 
   const activeDeck = decks.find((d) => d.id === activeDeckId) || null
+
+  // Scrolling the open deck picks the section in front (sectionSpy.ts).
+  const sectionSpy = useRef<ReturnType<typeof watchSections> | null>(null)
+  useEffect(() => {
+    const list = tab === 'decks' && activeDeckId ? document.querySelector<HTMLElement>('.deck-accordion') : null
+    if (!list) return
+    const spy = sectionSpy.current = watchSections(list, activeSection, setActiveSection)
+    return () => { spy.stop(); sectionSpy.current = null }
+  }, [tab, activeDeckId])
+  useEffect(() => sectionSpy.current?.changed(activeSection), [activeSection])
+
+  // The search beside it keeps its place per section, so a look at the Battlefields does not lose the spot in the Main Deck.
+  const deckPool = useRef<HTMLDivElement>(null)
+  const poolPlaces = useRef<{ for: string; top: Partial<Record<DeckSection, number>> }>({ for: '', top: {} })
+  const poolFor = JSON.stringify([tab, activeDeckId, q, deckOwnedOnly])
+  useLayoutEffect(() => {
+    const el = deckPool.current
+    if (!el) return
+    const same = poolPlaces.current.for === poolFor
+    if (!same) poolPlaces.current = { for: poolFor, top: {} }
+    el.scrollTop = poolPlaces.current.top[activeSection] ?? 0
+    if (same && !calm()) el.animate([{ opacity: .25 }, { opacity: 1 }], { duration: 200, easing: 'ease-out' })
+  }, [poolFor, activeSection])
   const handDeck = handDeckId ? decks.find((d) => d.id === handDeckId) || null : null
   const handPrompt = handPromptDeckId ? decks.find((d) => d.id === handPromptDeckId) || null : null
   const activeComplete = !!activeDeck && isDeckComplete(activeDeck.cards)
@@ -3303,6 +3339,8 @@ export default function App() {
       <div
         key={sec}
         className={sectionDropClass(sec, locked)}
+        data-sec={sec}
+        data-room={atCap ? undefined : ''}
         onClick={() => setActiveSection(sec)}
         onDragOver={(e) => onSectionDragOver(e, sec)}
         onDragLeave={(e) => onSectionDragLeave(e, sec)}
@@ -5374,21 +5412,13 @@ export default function App() {
                             onClick={() => {
                               if (deckDragged.current) return
                               if (expanded) setActiveDeckId(null)
-                              else {
-                                setActiveDeckId(d.id)
-                                setActiveSection('main')
-                                scrollDeckToTop(d.id)
-                              }
+                              else unfoldDeck(d.id)
                             }}
                             onKeyDown={(e) => {
                               if (e.target !== e.currentTarget || (e.key !== 'Enter' && e.key !== ' ')) return
                               e.preventDefault()
                               if (expanded) setActiveDeckId(null)
-                              else {
-                                setActiveDeckId(d.id)
-                                setActiveSection('main')
-                                scrollDeckToTop(d.id)
-                              }
+                              else unfoldDeck(d.id)
                             }}
                           >
                             {expanded && legendImg && <Ambient src={thumbForImage(legendImg)} />}
@@ -5570,12 +5600,12 @@ export default function App() {
                   <input type="checkbox" checked={deckOwnedOnly} onChange={(e) => setDeckOwnedOnly(e.target.checked)} /> {t(lang, 'catalog.ownedOnly')}
                 </label>
               </div>
-              <div className="list">
+              <div className="list" ref={deckPool} onScroll={(e) => { poolPlaces.current.top[activeSection] = e.currentTarget.scrollTop }}>
                 {!activeDeck && <div className="empty">{t(lang, 'decks.pickFirst')}</div>}
                 {activeDeck && sectionNeedsLegend(activeSection) && !hasLegend(activeDeck.cards) && (
                   <div className="empty deck-gate">{t(lang, 'decks.legendLocked')}</div>
                 )}
-                {activeDeck && !(sectionNeedsLegend(activeSection) && !hasLegend(activeDeck.cards)) && cards
+                {activeDeck && !(sectionNeedsLegend(activeSection) && !hasLegend(activeDeck.cards)) && orElse(cards
                   .filter((c) => {
                     if (!cardFitsSection(c, activeSection)) return false
                     // Plain runes have their own counter per domain; the list offers every other rune
@@ -5609,7 +5639,7 @@ export default function App() {
                         title: locked ? t(lang, 'decks.legendLocked') : full ? t(lang, 'decks.limitReached', { cap: SECTION_CAPS[activeSection] }) : undefined,
                       },
                     })
-                  })}
+                  }), <div className="empty">{q.trim() ? t(lang, 'decks.noHits', { q: q.trim(), section: SECTION_LABEL[activeSection] }) : t(lang, 'invest.none')}</div>)}
               </div>
             </section>
           </div>

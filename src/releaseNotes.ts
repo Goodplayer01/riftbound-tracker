@@ -10,12 +10,14 @@ export const RELEASE_NOTES: ReleaseNote[] = [
     date: '2026-12-31',
     de: [
       'Decks lassen sich in Kategorien sortieren, zum Beispiel „Turnierbereit“ oder „Im Test“, eigene Namen gehen auch. Du legst sie über das Schild-Symbol am Deck fest oder ziehst das Deck einfach unter die Überschrift. Kategorien kannst du einklappen, umbenennen und verschieben',
+      'Scrollst du durch ein offenes Deck, wird der Bereich vor dir automatisch ausgewählt, von der Legend bis zum Sideboard. Die Suche rechts zeigt dann gleich die passenden Karten und merkt sich für jeden Bereich, wie weit du gescrollt hattest. Was du anklickst, bleibt ausgewählt, bis du weiterscrollst',
       'Der Griff zum Verschieben ist jetzt eine breite, geriffelte Leiste am linken Rand, bei Decks, Kategorien und unter Ausgeliehen. Beim Ziehen klappt das offene Deck zu, und am Rand scrollt die Liste mit',
       '„In anderen Drucken“ steht im Deck jetzt mit kleinen Bildern unter den Zahlen und liegt nicht mehr auf dem Papierkorb. Die große Vorschau wird nicht mehr abgeschnitten',
       'Beim Ziehen einer Karte hängt das große Kartenbild wieder an der Maus. Seit 2.5.1 verschwand es, sobald man die Karte angehoben hat',
     ],
     en: [
       'Sort your decks into categories, for example "Tournament ready" or "Testing", or name your own. Pick one with the tag sign on a deck, or just drag the deck under the heading. Categories can be folded, renamed and moved',
+      'Scrolling through an open deck picks the section in front of you, from the Legend to the Sideboard. The search on the right shows the fitting cards at once and remembers for each section how far you had scrolled. What you click stays picked until you scroll on',
       'The grip for moving is now a wide knurled strip at the left edge, on decks, categories and borrowed entries. While you drag, the open deck folds up and the list scrolls at its edges',
       '"In other prints" now stands under the numbers of a deck row with small pictures and no longer lies on the bin. Its big preview is not cut off any more',
       'The big card picture hangs at the mouse again while you drag a card. Since 2.5.1 it vanished as soon as the card was picked up',
