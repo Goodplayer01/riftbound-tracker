@@ -4,7 +4,7 @@
 import { CONDITION_FACTOR, copyGroups, lotSource, unitEur, type CopyBook } from './copies.ts'
 import { displayCardName, sectionOf } from './deckHelpers.ts'
 import { gameRecord, gameResult, newestFirst, recordsBy, type GameEntry, type GameRecord, type GameResult } from './games.ts'
-import { RIOT_START, type OfficialEvent } from './official.ts'
+import { finishes, RIOT_START, type OfficialEvent } from './official.ts'
 import type { PricePoint } from './priceHistory'
 import { localDay, type SoldEntry } from './soldLog.ts'
 import type { Collection } from './storage'
@@ -142,8 +142,7 @@ function playPages(input: YearInput, inYear: (at: string) => boolean, log: GameE
     out.push({ kind: 'record', record, results, run: run.n < MIN.run ? null : { ...run, from: played[run.start].at, to: played[run.start + run.n - 1].at } })
   }
 
-  const placed = events.filter((e) => e.rank != null && e.rank > 0 && e.rank <= e.of)
-    .sort((a, b) => a.rank! - b.rank! || b.of - a.of || Date.parse(b.at) - Date.parse(a.at))
+  const placed = finishes(events)
   const best = placed[0]
   // Only the upper half is something to look back on.
   if (best && best.rank! * 2 <= best.of) {

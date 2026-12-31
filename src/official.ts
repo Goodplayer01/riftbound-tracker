@@ -103,6 +103,12 @@ export function allMatches(events: OfficialEvent[]) {
   return events.flatMap((e) => [...e.matches].reverse().map((m) => ({ ...m, event: e.name })))
 }
 
+/** Every finish, the best first: the place, then the bigger field, then the newer event. */
+export function finishes(events: OfficialEvent[]) {
+  return events.filter((e) => e.rank != null && e.rank > 0 && e.rank <= e.of)
+    .sort((a, b) => a.rank! - b.rank! || b.of - a.of || Date.parse(b.at) - Date.parse(a.at))
+}
+
 /** Matches from before Riot's platform out of the history version 2.2 had loaded from eloshowdown.com
  *  (`rb.official.v1`): only who won, no event names. Taken when it is the same player name. */
 export function oldEvents(player: unknown, file: unknown, name: string): OfficialEvent[] {

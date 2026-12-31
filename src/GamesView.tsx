@@ -3,7 +3,8 @@ import { displayCardName } from './deckHelpers'
 import { gameRecord, gameResult, newestFirst, recordsBy, streak, type GameEntry, type GameRecord } from './games'
 import { Icon } from './Icon'
 import { t, type Lang } from './i18n'
-import { FEW_GAMES, Thumb, pct, wrClass } from './MatchupView'
+import { Thumb, pct } from './MatchupView'
+import { DayLeaf, Figure, RecordBar, RecordKey, RunFigure, WinRing } from './RecordMarks'
 import { legendKey, loadMatchups, type MatchupsFile } from './matchups'
 import { cardMatchesQuery } from './search'
 import { localDay } from './soldLog'
@@ -124,17 +125,10 @@ export function GamesView({ lang, log, onChange, decks, legendOf, legends, onOpe
   const locale = lang === 'de' ? 'de-DE' : 'en-GB'
   const oppCard = byName.get(draft.opp)
   const winRate = (r: GameRecord) => (
-    <span className={`mu-wr${wrClass(r.wr)}${r.n < FEW_GAMES ? ' few' : ''}`}>
-      <span className="mu-bar" aria-hidden><span style={{ width: `${Math.round((r.wr ?? 0) * 100)}%` }} /></span>
+    <>
       <b>{pct(r.wr)}</b>
-    </span>
-  )
-  const tile = (label: string, r: GameRecord) => (
-    <div className="deck-stat">
-      <span>{label}</span>
-      <b>{pct(r.wr)}</b>
-      <small>{recordText(r)}</small>
-    </div>
+      <RecordBar r={r} />
+    </>
   )
 
   return (
@@ -225,11 +219,12 @@ export function GamesView({ lang, log, onChange, decks, legendOf, legends, onOpe
               </button>
             ))}
           </div>
-          <span style={{ flex: 1 }} />
-          {draft.id && <button type="button" className="btn" onClick={() => setDraft(empty(lastDeck))}><Icon name="x" />{t(lang, 'decks.clearCancel')}</button>}
-          <button type="button" className="btn primary" disabled={!draft.result} title={draft.result ? undefined : t(lang, 'games.pickResult')} onClick={save}>
-            <Icon name="check" />{t(lang, draft.id ? 'games.save' : 'games.add')}
-          </button>
+          <span className="games-submit">
+            {draft.id && <button type="button" className="btn" onClick={() => setDraft(empty(lastDeck))}><Icon name="x" />{t(lang, 'decks.clearCancel')}</button>}
+            <button type="button" className="btn primary" disabled={!draft.result} title={draft.result ? undefined : t(lang, 'games.pickResult')} onClick={save}>
+              <Icon name="check" />{t(lang, draft.id ? 'games.save' : 'games.add')}
+            </button>
+          </span>
         </div>
       </section>
 
@@ -244,30 +239,28 @@ export function GamesView({ lang, log, onChange, decks, legendOf, legends, onOpe
         <div className="panel empty">{t(lang, 'games.empty')}</div>
       ) : (
         <>
-          <div className="toolbar games-filter">
-            <select className="select" value={deckFilter} aria-label={t(lang, 'games.deck')} onChange={(e) => setDeckFilter(e.target.value)}>
-              <option value="">{t(lang, 'games.allDecks')}</option>
-              {playedDecks.map((d) => <option key={d.key} value={d.key}>{d.name}</option>)}
-            </select>
-            <div className="hand-seg">
-              {RANGES.map((r) => (
-                <button key={r} type="button" className={range === r ? 'active' : ''} aria-pressed={range === r} onClick={() => setRange(r)}>{t(lang, `value.range.${r}`)}</button>
-              ))}
-            </div>
-          </div>
-
-          <div className="deck-hero-stats games-tiles">
-            {tile(t(lang, 'games.winRate'), all)}
-            {tile(t(lang, 'games.first'), first)}
-            {tile(t(lang, 'games.second'), second)}
-            {run && (
-              <div className={`deck-stat${run.result === 'win' ? ' sold-up' : run.result === 'loss' ? ' sold-down' : ''}`}>
-                <span>{t(lang, 'games.streak')}</span>
-                <b>{run.n}×</b>
-                <small>{t(lang, `games.${run.result}`)}</small>
+          <section className="panel games-sum">
+            <WinRing lang={lang} r={all} />
+            <div>
+              <div className="games-filter">
+                <select className="select" value={deckFilter} aria-label={t(lang, 'games.deck')} onChange={(e) => setDeckFilter(e.target.value)}>
+                  <option value="">{t(lang, 'games.allDecks')}</option>
+                  {playedDecks.map((d) => <option key={d.key} value={d.key}>{d.name}</option>)}
+                </select>
+                <div className="hand-seg">
+                  {RANGES.map((r) => (
+                    <button key={r} type="button" className={range === r ? 'active' : ''} aria-pressed={range === r} onClick={() => setRange(r)}>{t(lang, `value.range.${r}`)}</button>
+                  ))}
+                </div>
               </div>
-            )}
-          </div>
+              <RecordKey lang={lang} r={all} />
+              <dl className="rec-figures">
+                <Figure label={t(lang, 'games.first')} more={first.n ? recordText(first) : ''}>{pct(first.wr)}</Figure>
+                <Figure label={t(lang, 'games.second')} more={second.n ? recordText(second) : ''}>{pct(second.wr)}</Figure>
+                <RunFigure lang={lang} run={run} />
+              </dl>
+            </div>
+          </section>
 
           <div className="games-tables">
             <section className="panel">
@@ -315,11 +308,11 @@ export function GamesView({ lang, log, onChange, decks, legendOf, legends, onOpe
             <h2>{t(lang, 'games.history')}</h2>
             {months.length === 0 && <p className="sub">{t(lang, 'games.noneShown')}</p>}
             {months.map(([month, list]) => (
-              <div key={month}>
-                <h3>{new Date(`${month}-15T12:00:00`).toLocaleDateString(locale, { month: 'long', year: 'numeric' })} <small>{recordText(gameRecord(list))}</small></h3>
+              <div key={month} className="rec-month">
+                <h3>{new Date(`${month}-15T12:00:00`).toLocaleDateString(locale, { month: 'long', year: 'numeric' })}<small>{recordText(gameRecord(list))}</small></h3>
                 {list.map((g) => (
                   <div key={g.id} className="games-entry">
-                    <span className="sold-at">{new Date(`${g.at}T12:00:00`).toLocaleDateString(locale, { day: '2-digit', month: '2-digit' })}</span>
+                    <DayLeaf lang={lang} at={new Date(`${g.at}T12:00:00`)} />
                     <span className={`games-score ${gameResult(g)}`} title={t(lang, `games.${gameResult(g)}`)}>{g.won}:{g.lost}</span>
                     <Thumb c={byName.get(g.opp)} />
                     <span className="mu-row-name">
