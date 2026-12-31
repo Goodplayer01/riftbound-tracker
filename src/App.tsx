@@ -123,6 +123,7 @@ import { BigArt } from './BigArt'
 import { SourceReview, type OpenCard } from './SourceReview'
 import { artOnPage, calm, canFly, Count, fly, glideRows, joinList, land, leaveList, RollingSum, sendOff, spotOf, type Spot } from './motion'
 import { carryPeek, droppedAt, hidePeek, hushPeek, peek, peekSpot } from './peek'
+import { restFold, unfold } from './unfold'
 import { SantaHat } from './SantaHat'
 import { Spotlight } from './Spotlight'
 import type { SpotAction } from './quickSearch'
@@ -1211,11 +1212,12 @@ export default function App() {
     if (!saved) return
     deckListUndo = null
     setDeckUndoOn(false)
-    // Decks made since then stay.
-    setDecks((prev) => [...prev, ...saved.decks])
-    setDeckVersions((prev) => ({ ...saved.versions, ...prev }))
-    setActiveDeckId(saved.decks[0]?.id ?? null)
-    setActiveSection(startSection(saved.decks[0]?.cards ?? []))
+    unfold(rowList('decks'), () => {
+      // Decks made since then stay.
+      setDecks((prev) => [...prev, ...saved.decks])
+      setDeckVersions((prev) => ({ ...saved.versions, ...prev }))
+      activateDeck(saved.decks[0])
+    }, { id: saved.decks[0].id, top: true })
   }
 
   function restoreBorrowed() {
@@ -1223,9 +1225,11 @@ export default function App() {
     if (!saved) return
     borrowedListUndo = null
     setBorrowUndoOn(false)
-    // Entries made since then stay.
-    setBorrowed((prev) => [...prev, ...saved])
-    setActiveBorrowedId(saved[0]?.id ?? null)
+    unfold(rowList('borrowed'), () => {
+      // Entries made since then stay.
+      setBorrowed((prev) => [...prev, ...saved])
+      setActiveBorrowedId(saved[0].id)
+    }, saved[0])
   }
 
   function applyDeckConfirm() {
@@ -1236,16 +1240,14 @@ export default function App() {
       if (decks.length === 0) return
       deckListUndo = { decks, versions: deckVersions }
       setDeckUndoOn(true)
-      setDecks([])
-      setActiveDeckId(null)
+      unfold(rowList('decks'), () => { setDecks([]); setActiveDeckId(null) })
       return
     }
     if (pending.kind === 'borrowAll') {
       if (borrowed.length === 0) return
       borrowedListUndo = borrowed.slice()
       setBorrowUndoOn(true)
-      setBorrowed([])
-      setActiveBorrowedId(null)
+      unfold(rowList('borrowed'), () => { setBorrowed([]); setActiveBorrowedId(null) })
       return
     }
     if (pending.kind === 'settle') {
@@ -1269,14 +1271,24 @@ export default function App() {
       }, from ? SETS_SIGN : null)
       return
     }
+    const open = (id: string | null) => (id === pending.id ? null : id)
     if (pending.kind === 'borrow') {
-      setBorrowed((prev) => prev.filter((x) => x.id !== pending.id))
-      setActiveBorrowedId(null)
+      unfold(rowList('borrowed'), () => {
+        setBorrowed((prev) => prev.filter((x) => x.id !== pending.id))
+        setActiveBorrowedId(open)
+      })
       return
     }
     if (pending.kind === 'group') return dropGroup(pending.id)
-    setDecks((prev) => prev.filter((x) => x.id !== pending.id))
-    setActiveDeckId((id) => (id === pending.id ? null : id))
+    unfold(rowList('decks'), () => {
+      setDecks((prev) => prev.filter((x) => x.id !== pending.id))
+      setActiveDeckId(open)
+    })
+  }
+
+  /** The decks or borrowed entries on the page, null while another tab is open. */
+  function rowList(of: 'decks' | 'borrowed') {
+    return tab === of ? document.querySelector('.deck-list-panel > .deck-accordion') : null
   }
 
   /** Sorting by hand at the grip: a deck (also into another category), a whole category or a borrowed entry. What is open
@@ -1287,7 +1299,7 @@ export default function App() {
       row: kind === 'group' ? '.deck-group' : '.deck-acc-item',
       rows: kind === 'group' ? '.deck-group' : kind === 'deck' ? '.deck-group-head, .deck-acc-item' : '.deck-acc-item',
       heads: kind === 'deck' && deckGroups.length ? '.deck-group-head' : undefined,
-      lift: () => flushSync(() => (kind === 'borrow' ? setActiveBorrowedId(null) : setActiveDeckId(null))),
+      lift: () => { restFold(); flushSync(() => (kind === 'borrow' ? setActiveBorrowedId(null) : setActiveDeckId(null))) },
       drop: (to) => {
         if (kind === 'borrow') setBorrowed((prev) => moveDeckTo(prev, id, to))
         else if (kind === 'group') setDeckGroups((prev) => moveDeckTo(prev, id, to))
@@ -1300,7 +1312,8 @@ export default function App() {
 
   /** A change of the deck list in which the rows slide to their new places. */
   function glideDecks(change: () => void, then?: () => void) {
-    const list = document.querySelector('.deck-list-panel .deck-accordion')
+    restFold()
+    const list = rowList('decks')
     if (list) glideRows(list, change, { then })
     else change()
   }
@@ -1316,7 +1329,7 @@ export default function App() {
   }
 
   function toggleGroup(group: DeckGroup) {
-    glideDecks(() => {
+    unfold(rowList('decks'), () => {
       setDeckGroups((prev) => prev.map((g) => (g.id !== group.id ? g : { id: g.id, name: g.name, ...(g.closed ? {} : { closed: true }) })))
       if (!group.closed && decks.find((d) => d.id === activeDeckId)?.group === group.id) setActiveDeckId(null)
     })
@@ -1487,12 +1500,6 @@ export default function App() {
   useEffect(() => saveCollection(rawCollection), [rawCollection])
   useEffect(() => saveDecks(decks), [decks])
   useEffect(() => saveDeckGroups(deckGroups), [deckGroups])
-  // Opened from elsewhere, a deck brings its folded category along.
-  useEffect(() => {
-    const group = decks.find((d) => d.id === activeDeckId)?.group
-    setDeckGroups((prev) => (group && prev.some((g) => g.id === group && g.closed) ? prev.map((g) => (g.id === group ? { id: g.id, name: g.name } : g)) : prev))
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- only when another deck opens
-  }, [activeDeckId])
   useEffect(() => saveBorrowed(borrowed), [borrowed])
   useEffect(() => saveWish(wish), [wish])
   useEffect(() => saveSales(saleList), [saleList])
@@ -2169,15 +2176,20 @@ export default function App() {
     unfoldDeck(deckId)
   }
 
+  /** Opens a deck at the top of the list, so it never starts scrolled down into its sideboard. */
   function unfoldDeck(deckId: string) {
-    setActiveDeckId(deckId)
-    setActiveSection(startSection(decks.find((d) => d.id === deckId)?.cards ?? []))
-    scrollDeckToTop(deckId)
+    unfold(rowList('decks'), () => activateDeck(decks.find((d) => d.id === deckId)), { id: deckId, top: true })
+    if (tab !== 'decks') scrollDeckToTop(deckId)
   }
 
-  /** The deck list renders on the next frame (a deck open above it collapses); then the opened deck starts at
-   *  the top of the list, so it never opens scrolled down into its sideboard. A jump, not a smooth scroll:
-   *  the collapsing deck and the loading rows shift the layout and cut a smooth scroll short. */
+  function activateDeck(deck?: Deck) {
+    setActiveDeckId(deck?.id ?? null)
+    setActiveSection(startSection(deck?.cards ?? []))
+    // Opened from elsewhere, a deck brings its folded category along.
+    setDeckGroups((prev) => (prev.some((g) => g.closed && g.id === deck?.group) ? prev.map((g) => (g.id === deck?.group ? { id: g.id, name: g.name } : g)) : prev))
+  }
+
+  /** For a deck opened from another tab, whose list is not on the page yet. */
   function scrollDeckToTop(deckId: string) {
     window.setTimeout(() => document.querySelector(`[data-deck-id="${deckId}"]`)?.scrollIntoView({ block: 'start' }), 60)
   }
@@ -2871,12 +2883,13 @@ export default function App() {
   function newDeck() {
     const now = new Date().toISOString()
     const d: Deck = { id: uid(), name: t(lang, 'decks.newName', { n: decks.length + 1 }), cards: [], updatedAt: now, createdAt: now }
-    setDecks((prev) => [d, ...prev])
-    setActiveDeckId(d.id)
-    setActiveSection('legend')
-    setDeckNotice(null)
+    unfold(rowList('decks'), () => {
+      setDecks((prev) => [d, ...prev])
+      activateDeck(d)
+      setDeckNotice(null)
+    }, { id: d.id, top: true })
     // Without a category it comes after those that have one.
-    scrollDeckToTop(d.id)
+    if (tab !== 'decks') scrollDeckToTop(d.id)
     nameIt()
   }
 
@@ -2932,11 +2945,13 @@ export default function App() {
       cards: [],
       updatedAt: new Date().toISOString(),
     }
-    setBorrowed((prev) => [g, ...prev])
-    setActiveBorrowedId(g.id)
-    setBorrowNotice(null)
-    setBorrowImportOpen(false)
-    setBorrowImportText('')
+    unfold(rowList('borrowed'), () => {
+      setBorrowed((prev) => [g, ...prev])
+      setActiveBorrowedId(g.id)
+      setBorrowNotice(null)
+      setBorrowImportOpen(false)
+      setBorrowImportText('')
+    }, g)
     nameIt()
   }
 
@@ -3013,14 +3028,6 @@ export default function App() {
     const flat = result.cards
     // Someone else's lent list pasted into an empty entry: these are cards borrowed from them.
     const fromList = isLentList(text)
-    updateBorrowed((g) => {
-      const m = new Map(g.cards.map((c) => [c.id, c.qty]))
-      for (const c of flat) {
-        m.set(c.id, (m.get(c.id) || 0) + c.qty)
-      }
-      const direction = fromList && g.cards.length === 0 ? 'from' : g.direction
-      return { ...g, direction, cards: [...m.entries()].map(([id, qty]) => ({ id, qty })) }
-    })
     const copies = flat.reduce((s, c) => s + c.qty, 0)
     const parts: string[] = [
       t(lang, 'borrowed.importDone', { cards: flat.length, copies }),
@@ -3033,15 +3040,26 @@ export default function App() {
         : ''
       parts.push(names + more + t(lang, 'borrowed.namesNotFound'))
     }
-    setBorrowNotice(parts.join(' · '))
-    setBorrowImportOpen(false)
-    setBorrowImportText('')
+    unfold(rowList('borrowed'), () => {
+      updateBorrowed((g) => {
+        const m = new Map(g.cards.map((c) => [c.id, c.qty]))
+        for (const c of flat) {
+          m.set(c.id, (m.get(c.id) || 0) + c.qty)
+        }
+        const direction = fromList && g.cards.length === 0 ? 'from' : g.direction
+        return { ...g, direction, cards: [...m.entries()].map(([id, qty]) => ({ id, qty })) }
+      })
+      setBorrowNotice(parts.join(' · '))
+      setBorrowImportOpen(false)
+      setBorrowImportText('')
+    })
   }
 
 
   useEffect(() => {
     setHand(null)
-    setHandSelected([])
+    // The same list again would draw the whole app a second time, in the middle of the movement.
+    setHandSelected((prev) => (prev.length ? [] : prev))
     setHandKept(false)
     setMissingExpanded(false)
   }, [activeDeckId])
@@ -3976,7 +3994,6 @@ export default function App() {
     if (!activeDeckId) return
     const result = parseDeckImport(text, cards)
     const sanitized = sanitizeDeckCards(result.cards, byId)
-    updateDeck((d) => ({ ...d, cards: sanitized.cards }))
     const parts: string[] = []
     if (sanitized.notice) parts.push(t(lang, 'decks.importAdjusted', { notice: sanitized.notice }))
     if (result.unmatched.length) {
@@ -3987,8 +4004,11 @@ export default function App() {
         : ''
       parts.push(names + more)
     }
-    setDeckNotice(parts.length ? parts.join(' · ') : null)
-    setDeckImportOpen(false)
+    unfold(rowList('decks'), () => {
+      updateDeck((d) => ({ ...d, cards: sanitized.cards }))
+      setDeckNotice(parts.length ? parts.join(' · ') : null)
+      setDeckImportOpen(false)
+    })
     if (isDeckComplete(sanitized.cards)) setHandPromptDeckId(activeDeckId)
     const move = copiesToMove(decks, activeDeckId, sanitized.cards)
     if (move.length) setImportMove(move)
@@ -4497,7 +4517,7 @@ export default function App() {
                   {deckNotice && (
                     <div className="deck-notice" role="status">
                       <span>{deckNotice}</span>
-                      <button type="button" className="btn small" onClick={() => setDeckNotice(null)}><Icon name="check" />OK</button>
+                      <button type="button" className="btn small" onClick={() => unfold(rowList('decks'), () => setDeckNotice(null))}><Icon name="check" />OK</button>
                     </div>
                   )}
 
@@ -4626,7 +4646,7 @@ export default function App() {
 
       <div className="content">
         <header className="top titlebar">
-          <div className="win-controls no-drag">
+          <div className={`win-controls no-drag${setup === 'welcome' ? ' in-front' : ''}`}>
             <button type="button" className="win-btn" title={t(lang, 'win.minimize')} aria-label={t(lang, 'win.minimize')} onClick={() => window.riftbound?.windowMinimize?.()}>
               <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M1 5h8" stroke="currentColor" strokeWidth="1.2" fill="none" /></svg>
             </button>
@@ -5303,13 +5323,13 @@ export default function App() {
                             aria-expanded={expanded}
                             onClick={() => {
                               if (deckDragged.current) return
-                              if (expanded) setActiveDeckId(null)
+                              if (expanded) unfold(rowList('decks'), () => setActiveDeckId(null), d)
                               else unfoldDeck(d.id)
                             }}
                             onKeyDown={(e) => {
                               if (e.target !== e.currentTarget || (e.key !== 'Enter' && e.key !== ' ')) return
                               e.preventDefault()
-                              if (expanded) setActiveDeckId(null)
+                              if (expanded) unfold(rowList('decks'), () => setActiveDeckId(null), d)
                               else unfoldDeck(d.id)
                             }}
                           >
@@ -5372,10 +5392,7 @@ export default function App() {
                                       type="button"
                                       className="btn small ghost"
                                       aria-label={t(lang, 'decks.import')}
-                                      onClick={() => {
-                                        setDeckImportOpen((v) => !v)
-                                        setDeckImportText('')
-                                      }}
+                                      onClick={() => unfold(rowList('decks'), () => { setDeckImportOpen((v) => !v); setDeckImportText('') })}
                                     >
                                       <Icon name="download" /><span>{t(lang, 'decks.import')}</span>
                                     </button>
@@ -5404,13 +5421,13 @@ export default function App() {
                                         className="deck-stat deck-stat-warn"
                                         aria-expanded={missingExpanded}
                                         title={t(lang, missingExpanded ? 'decks.hideMissing' : 'decks.showMissing')}
-                                        onClick={(e) => { e.stopPropagation(); setMissingExpanded((v) => !v) }}
+                                        onClick={(e) => { e.stopPropagation(); unfold(rowList('decks'), () => setMissingExpanded((v) => !v)) }}
                                       >
                                         <span>{t(lang, 'decks.missingCopies')}</span>
                                         <b>{sums.missingPriced > 0 ? fmtEur(lang, sums.missingLow) : '—'}</b>
                                         <small>
                                           {under.length} {cardWord(lang, under.length)} · {missCopies} {copyWord(lang, missCopies)}
-                                          <Icon name={missingExpanded ? 'chevron-up' : 'chevron-down'} size={14} />
+                                          <Icon name="chevron-down" size={14} />
                                         </small>
                                       </button>
                                     )}
@@ -5578,15 +5595,12 @@ export default function App() {
                         role="button"
                         tabIndex={0}
                         onClick={() => {
-                          if (deckDragged.current) return
-                          if (expanded) setActiveBorrowedId(null)
-                          else setActiveBorrowedId(g.id)
+                          if (!deckDragged.current) unfold(rowList('borrowed'), () => setActiveBorrowedId(expanded ? null : g.id), g)
                         }}
                         onKeyDown={(e) => {
                           if (e.target !== e.currentTarget || (e.key !== 'Enter' && e.key !== ' ')) return
                           e.preventDefault()
-                          if (expanded) setActiveBorrowedId(null)
-                          else setActiveBorrowedId(g.id)
+                          unfold(rowList('borrowed'), () => setActiveBorrowedId(expanded ? null : g.id), g)
                         }}
                       >
                         {faces.length > 0 && <Ambient src={cardThumb(faces.at(-1)!)} />}
@@ -5620,7 +5634,7 @@ export default function App() {
                                   type="button"
                                   className="btn small ghost"
                                   aria-label={t(lang, 'borrowed.import')}
-                                  onClick={() => { setBorrowImportOpen((v) => !v); setBorrowImportText('') }}
+                                  onClick={() => unfold(rowList('borrowed'), () => { setBorrowImportOpen((v) => !v); setBorrowImportText('') })}
                                 ><Icon name="download" /><span>{t(lang, 'borrowed.import')}</span></button>
                                 <button
                                   type="button"
@@ -5704,7 +5718,7 @@ export default function App() {
                           {borrowNotice && (
                             <div className="deck-notice" role="status">
                               <span>{borrowNotice}</span>
-                              <button type="button" className="btn small" onClick={() => setBorrowNotice(null)}><Icon name="check" />OK</button>
+                              <button type="button" className="btn small" onClick={() => unfold(rowList('borrowed'), () => setBorrowNotice(null))}><Icon name="check" />OK</button>
                             </div>
                           )}
 

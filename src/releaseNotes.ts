@@ -6,6 +6,22 @@ export const RELEASES_URL = 'https://github.com/Goodplayer01/riftbound-tracker/r
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '3.0.5',
+    date: '2026-12-31',
+    de: [
+      'Decks und Einträge bei Ausgeliehen klappen jetzt weich auf und zu: Die Zeile wächst zum ganzen Deck, ihre Legend wird zur Karte, und bei Ausgeliehen verteilen sich die Karten aus dem Fächer auf ihre Zeilen. Die anderen machen Platz',
+      'Genauso bewegen sich jetzt Kategorien, neue und gelöschte Decks, „Fehlt dir noch“ und das Feld für den Import. Klickst du mittendrin weiter, geht es einfach von dort aus weiter',
+      'Im Katalog reagieren Plus und Minus deutlich schneller, und auch eine Karte geht flotter auf und zu',
+      'Bei Ausgeliehen lag der Papierkorb eines Eintrags halb unter den Karten. Jetzt liegt er darüber',
+    ],
+    en: [
+      'Decks and borrowed entries now open and close smoothly: the row grows into the whole deck, its Legend turns into the card, and in Borrowed the cards of the fan are dealt to their rows. The others make room',
+      'Categories, new and deleted decks, "Still missing" and the import field now move the same way. Click on in the middle of it and it simply goes on from there',
+      'Plus and minus in the catalogue react much faster, and a card opens and closes quicker too',
+      'In Borrowed the bin of an entry lay half under the cards. Now it lies on top of them',
+    ],
+  },
+  {
     version: '3.0.4',
     date: '2026-12-31',
     de: [
