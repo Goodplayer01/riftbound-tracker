@@ -78,7 +78,9 @@ export function watchSections(list: HTMLElement, active: DeckSection, pick: (sec
     (els.find((e) => e.dataset.room != null) ?? els.find((e) => mouse <= e.getBoundingClientRect().right) ?? els[0]).dataset.sec as DeckSection
 
   const scrolled = () => {
-    // The list moved because something in it grew or shrank, nobody scrolled.
+    // The list moved because something in it grew or shrank, or while the search beside it slides (slideBeside in
+    // motion.tsx): nobody scrolled.
+    if (list.getAnimations().some((a) => a.id === 'beside')) return
     if (list.scrollHeight !== height) { height = list.scrollHeight; return }
     // A dragged card lies over the page: its list must stay as it is until the drop.
     if (document.querySelector('.dragging')) return

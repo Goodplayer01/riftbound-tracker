@@ -112,7 +112,7 @@ export function SourceReview({ lang, rows, at, done, min, head, editor, pack, is
   // The card at hand counts as soon as it is done.
   const ready = done + (n ? 0 : 1)
   return (
-    <div className="split deck-split review">
+    <div className="split deck-split review sub-view">
       <section
         className="panel col-fill review-card"
         onKeyDown={(e) => {

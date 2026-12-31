@@ -3,6 +3,7 @@ import { cardsSeen, chanceAtLeast, CURVE_MAX, CURVE_TYPES, deckStats, runesSeen 
 import { Icon } from './Icon'
 import { t, type Lang } from './i18n'
 import { Thumb } from './MatchupView'
+import { RollingSum } from './motion'
 import type { Card, Deck } from './types'
 
 /** Last turn of the odds slider; games are over by then. */
@@ -134,7 +135,7 @@ export function DeckStatsView({ lang, deck, byId, domainIcon, onOpenCard, onClos
               <div className="ds-answer">
                 {picked.length ? (
                   <>
-                    <b>{chance(lang, chanceAtLeast(s.total, hits, seen, Math.min(want, hits)))}</b>
+                    <b><RollingSum value={chanceAtLeast(s.total, hits, seen, Math.min(want, hits))} format={(p) => chance(lang, p)} /></b>
                     <span>
                       {t(lang, 'ds.answer', { want: Math.min(want, hits), hits, seen: Math.min(seen, s.total) })}
                       <span className="ds-want">

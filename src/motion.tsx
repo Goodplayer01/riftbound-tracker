@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef } from 'react'
+import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react'
 import { flushSync } from 'react-dom'
 
 /** Movement that CSS alone cannot do. Everything here stands still under prefers-reduced-motion. */
@@ -8,8 +8,9 @@ export const SPRING = 'cubic-bezier(.22, 1, .36, 1)'
 /** For a picture that was at rest: it sets off before it lands softly, instead of being half way in the first frame. */
 export const GLIDE = 'cubic-bezier(.32, .72, 0, 1)'
 
-/** A count that rolls in from below when it grows and from above when it shrinks, so a click on + or − is seen. */
-export function Count({ n, className }: { n: number; className?: string }) {
+/** A count that rolls in from below when it grows and from above when it shrinks, so a click on + or − is seen. What
+ *  belongs to it ("2/3") comes along. */
+export function Count({ n, className, children }: { n: number; className?: string; children?: ReactNode }) {
   const el = useRef<HTMLElement>(null)
   const was = useRef(n)
   useEffect(() => {
@@ -18,7 +19,7 @@ export function Count({ n, className }: { n: number; className?: string }) {
     was.current = n
     if (!calm()) el.current?.animate([{ transform: `translateY(${from}px)`, opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 260, easing: SPRING })
   }, [n])
-  return <b ref={el} className={className}>{n}</b>
+  return <b ref={el} className={className}>{n}{children}</b>
 }
 
 /** A sum that counts up or down to its new value. React always holds the final text; only the frames between differ. */
@@ -122,7 +123,7 @@ export function spotOf(el: Element): Spot {
 /** Where a card's picture is on the page (tile or row, the one under the pointer first), null when it is out of sight. */
 export function artOnPage(id: string): Spot | null {
   const found = [...document.querySelectorAll(`[data-card-id="${CSS.escape(id)}"]`)]
-    .filter((el) => !el.closest('.card-lightbox'))
+    .filter((el) => !el.closest('.card-lightbox, .glide-out'))
     .map((el) => {
       // On a tile the picture ends at the top corners of the tile, which cuts it off.
       const art = el.querySelector('.art')
@@ -203,7 +204,7 @@ function deal(src: string, from: Spot, to: Spot, out: boolean, onLand?: () => vo
   move([place(from), place(to)], GLIDE).finished.then(done, done)
 }
 
-/** A card joins a list (`add` changes it): it is dealt from `from` to its row there, which opens for it when it is new.
+/** A card joins a list (`add` changes it): it is dealt from `from` to its row there, for which the others make room.
  *  Out of sight it goes to the edge behind which its row lies. Nothing flies when nothing was added. */
 export function joinList(list: Element | null, id: string, src: string | undefined, from: Spot | null, add: () => void) {
   const rows = () => [...(list?.querySelectorAll<HTMLElement>(`[data-card-id="${CSS.escape(id)}"]`) ?? [])].map((pic) => ({ pic, row: pic.closest<HTMLElement>('.list-item, .rune-tile') }))
@@ -222,7 +223,6 @@ export function joinList(list: Element | null, id: string, src: string | undefin
     const { top, bottom } = list.getBoundingClientRect()
     to.at = new DOMRect(to.at.left, to.at.top < top + 60 ? top : bottom - to.at.height, to.at.width, to.at.height)
   }
-  if (!was.has(goal.pic) && !slides && goal.row) void foldRow(goal.row, true)
   if (seen) goal.pic.style.visibility = 'hidden'
   deal(src, from, to, !seen, () => { goal.pic.style.visibility = '' })
 }
@@ -233,26 +233,103 @@ export function sendOff(pic: HTMLImageElement | null | undefined, sign: Element 
   deal(pic.currentSrc || pic.src, spotOf(pic), spotOf(sign), true, () => sign.animate([{ scale: 1 }, { scale: 1.4 }, { scale: 1 }], { duration: 320, easing: 'ease-out' }))
 }
 
+/** The part of the page an element scrolls in, which may be itself. */
+export function paneOf(el: HTMLElement) {
+  for (let p: HTMLElement | null = el; p; p = p.parentElement) if (/auto|scroll/.test(getComputedStyle(p).overflowY)) return p
+  return document.documentElement
+}
+
+/** The search beside a list goes off to the side and comes back from there, the list takes its room and gives it back.
+ *  `split` holds the two, `change` shows or hides the second one. */
+export function slideBeside(split: HTMLElement | null, change: () => void) {
+  if (!split || calm()) return change()
+  const [list, beside] = [split.firstElementChild, split.lastElementChild] as HTMLElement[]
+  // Also in the middle of the last time, from which it goes on.
+  const wide = list.getBoundingClientRect().width
+  const before = beside.offsetWidth
+  const rows = [...list.querySelectorAll<HTMLElement>('.deck-sec, [data-row]:not(.expanded)')]
+  const pane = rows.length ? paneOf(rows[0]) : list
+  const { top, bottom } = pane.getBoundingClientRect()
+  /** Where something is laid out in the window, whatever moves it at the moment. */
+  const spot = (el: HTMLElement) => {
+    let [x, y] = [0, -pane.scrollTop]
+    for (let e: HTMLElement | null = el; e; e = e.offsetParent as HTMLElement | null) { x += e.offsetLeft; y += e.offsetTop }
+    return [x, y]
+  }
+  // What stands first in sight stays there, whatever changes its height above it. The browser would see to that too, but
+  // not while something in the list moves.
+  const first = pane.scrollTop > 0 ? rows.find((el) => spot(el)[1] >= top) : undefined
+  const stays = first && spot(first)[1]
+  pane.animate([{ overflowAnchor: 'none' }, { overflowAnchor: 'none' }], { id: 'beside', duration: 400 })
+  flushSync(change)
+  for (const el of [list, beside]) for (const move of el.getAnimations()) if (move.id === 'beside') move.cancel()
+  const hides = split.classList.contains('pool-hidden')
+  const width = hides ? before : beside.offsetWidth
+  const room = width + parseFloat(getComputedStyle(split).columnGap)
+  // 0: it stands beside the list, 1: it is gone.
+  const [at, to] = [(wide - split.clientWidth + room) / room, hides ? 1 : 0]
+  if (!width || Math.abs(at - to) < 0.01) return
+  const timing = { id: 'beside', duration: 380, easing: GLIDE }
+  // Still there while it goes, but no longer in the way.
+  if (hides) Object.assign(beside.style, { display: 'flex', position: 'absolute', inset: '0 0 0 auto', width: `${width}px` })
+  beside.inert = hides
+  list.animate([at, to].map((p) => ({ marginRight: `${room * (to - p)}px` })), timing)
+  // The outline offset keeps it in step with the list: a movement alone runs some frames ahead of the page.
+  const move = beside.animate([at, to].map((p, i) => ({ translate: `${room * p}px`, opacity: 1 - p, outlineOffset: `${i}px` })), timing)
+  // On its way the list gets room for one more column, or for rows on a single line: what would jump then glides there.
+  const parts = rows.filter((el) => !el.parentElement!.closest('.deck-sec'))
+  const places = new Map<HTMLElement, number[]>()
+  const watch = new ResizeObserver(() => {
+    if (first) pane.scrollTop += spot(first)[1] - stays!
+    for (const el of parts) {
+      const [x, y] = spot(el)
+      const was = places.get(el)
+      places.set(el, [x, y])
+      if (!was || Math.abs(was[1] - y) < 3 || Math.max(was[1], y) + el.offsetHeight < top || Math.min(was[1], y) > bottom) continue
+      const beyond = !el.matches('.deck-sec') && Math.abs(was[0] - x) > el.offsetWidth / 2
+      el.animate(beyond ? [{ opacity: 0 }, { opacity: 1 }] : [{ translate: `${was[0] - x}px ${was[1] - y}px` }, { translate: '0 0' }], { duration: 300, easing: beyond ? 'ease-out' : SPRING, composite: beyond ? 'replace' : 'add' })
+    }
+  })
+  watch.observe(list)
+  move.onfinish = move.oncancel = () => {
+    watch.disconnect()
+    if (hides) for (const name of ['display', 'position', 'inset', 'width']) beside.style.removeProperty(name)
+  }
+}
+
+/** What closes goes its way instead of vanishing: windows fade, menus go back into their button, a notification leaves
+ *  to the side. */
+const LEAVE: [name: string, to: Keyframe, ms: number][] = [
+  ['card-lightbox', { opacity: 0 }, 170],
+  ['lang-dropdown', { opacity: 0, scale: 0.96 }, 120],
+  ['buy-hits', { opacity: 0 }, 120],
+  ['app-toast', { opacity: 0, translate: '24px' }, 200],
+]
+
 /**
- * Closing windows fade out instead of vanishing. Every window of the app is a `.card-lightbox`; React has already let
- * go of the element when it leaves the page, so it goes back for a moment as a picture nobody can click. Code that
- * asks for open windows has to leave out `.leaving`. `onClose` runs for every window that closes.
+ * React has already let go of the element when it leaves the page, so it goes back for a moment as a picture nobody can
+ * click: a window (every one is a `.card-lightbox`) on top of everything, the others to where they were. Code that asks
+ * for open windows has to leave out `.leaving`. `onClose` runs for every window that closes.
  */
-export function fadeClosedWindows(root: HTMLElement, onClose: () => void) {
+export function fadeClosed(root: HTMLElement, onClose: () => void) {
   // Taken off the page, a scrolled window would jump back to its top.
   const scrolled = new WeakMap<Node, number>()
   root.addEventListener('scroll', (e) => { if (e.target instanceof Element && e.target.closest('.card-lightbox')) scrolled.set(e.target, e.target.scrollTop) }, { capture: true, passive: true })
   new MutationObserver((changes) => {
     for (const c of changes) for (const node of c.removedNodes) {
-      if (!(node instanceof HTMLElement) || node.isConnected || !node.classList.contains('card-lightbox')) continue
-      onClose()
-      if (calm()) continue
+      if (!(node instanceof HTMLElement) || node.isConnected || node.classList.contains('leaving')) continue
+      const way = LEAVE.find(([name]) => node.classList.contains(name))
+      if (!way) continue
+      const isWindow = way === LEAVE[0]
+      if (isWindow) onClose()
+      if (calm() || !(isWindow || c.target.isConnected)) continue
       node.classList.add('leaving')
       node.inert = true
-      document.body.append(node)
+      ;(isWindow ? document.body : c.target).appendChild(node)
+      if (node.popover) node.showPopover()
       for (const el of [node, ...node.querySelectorAll('*')]) if (scrolled.has(el)) el.scrollTop = scrolled.get(el)!
       const gone = () => node.remove()
-      node.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 170, easing: 'ease-out', fill: 'forwards' }).finished.then(gone, gone)
+      node.animate([{}, way[1]], { duration: way[2], easing: 'ease-out', fill: 'forwards' }).finished.then(gone, gone)
     }
   }).observe(root, { childList: true, subtree: true })
 }

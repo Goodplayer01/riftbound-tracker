@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { EventSheet } from './eventSheet'
 import { gameResult, recordText, type GameRecord } from './games'
+import { Glide } from './Glide'
 import { Icon } from './Icon'
 import { t, type Lang } from './i18n'
 import { FEW_GAMES, pct, Thumb, wrClass } from './MatchupView'
@@ -254,7 +255,7 @@ export function EventView({ lang, event, me, against, total, legends, records, p
               </div>
               <table className="ev-table">
                 <thead><tr>{head('name', t(lang, 'ev.player'))}{head('record', t(lang, 'ev.record'))}{head('legend', t(lang, 'ev.lastLegend'))}{me && head('own', t(lang, 'ev.against'))}</tr></thead>
-                <tbody>
+                <Glide as="tbody">
                   {shown.map((p) => {
                     const own = against(p.name)
                     const isMe = !!p.id && p.id === me?.id
@@ -272,7 +273,7 @@ export function EventView({ lang, event, me, against, total, legends, records, p
                       </tr>
                     )
                   })}
-                </tbody>
+                </Glide>
               </table>
               {!shown.length && <p className="empty">{t(lang, 'ev.nobody')}</p>}
             </>

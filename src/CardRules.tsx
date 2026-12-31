@@ -1,5 +1,6 @@
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Icon } from './Icon'
+import { calm } from './motion'
 import { t, type Lang } from './i18n'
 import type { Rule, RulesFile } from './rules'
 import { RulesText } from './RulesText'
@@ -24,21 +25,35 @@ export function RuleWords({ rule, text, words = (s) => s }: { rule: Rule; text: 
   return /shorthand/i.test(rule.t) ? words(text) : <RulesText text={appSymbols(text)} words={words} />
 }
 
-/** A question that opens to its answer. Opened by hand it moves into view as far as it fits. */
+/** How long a question takes to open and to close (`.ruling-row.turns` in styles.css). */
+const TURN = 300
+
+/** A question that opens to its answer. By hand it unfolds, and moves into view as far as it fits. */
 export function RulingRow({ id, title, open, onToggle, children }: { id?: string; title: ReactNode; open: boolean; onToggle: () => void; children: ReactNode }) {
   const row = useRef<HTMLDetailsElement>(null)
-  const was = useRef(open)
+  const [turns, setTurns] = useState(false)
+  // The answer stays as it was until it is closed.
+  const answer = useRef(children)
+  if (open) answer.current = children
   useEffect(() => {
-    if (open && !was.current) row.current?.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
-    was.current = open
-  }, [open])
+    if (!turns) return
+    const end = performance.now() + (calm() ? 0 : TURN)
+    let frame = 0
+    const step = () => {
+      if (open) row.current?.scrollIntoView({ block: 'nearest' })
+      if (performance.now() < end) frame = requestAnimationFrame(step)
+      else setTurns(false)
+    }
+    step()
+    return () => cancelAnimationFrame(frame)
+  }, [turns, open])
   return (
-    <details ref={row} id={id} className="ruling-row" open={open}>
-      <summary onClick={(e) => { e.preventDefault(); onToggle() }}>
+    <details ref={row} id={id} className={`ruling-row${turns ? ' turns' : ''}`} open={open}>
+      <summary onClick={(e) => { e.preventDefault(); setTurns(true); onToggle() }}>
         <Icon name="chevron-right" size={14} />
         <span className="ruling-q">{title}</span>
       </summary>
-      {open && <div className="ruling-body">{children}</div>}
+      {(open || turns) && <div className="ruling-body">{answer.current}</div>}
     </details>
   )
 }

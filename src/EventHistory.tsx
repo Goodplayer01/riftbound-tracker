@@ -2,6 +2,7 @@ import { useMemo, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { FormChart } from './FormChart'
 import { gameRecord, gameResult, recordsBy, recordText } from './games'
+import { Glide } from './Glide'
 import { Icon } from './Icon'
 import { t, type Lang } from './i18n'
 import { pct } from './MatchupView'
@@ -17,7 +18,7 @@ const RIVALS = 6
 
 /** The official events: a column each beside the opponents met most, below them the history, whose events unfold into
  *  their matches. */
-export function EventHistory({ lang, events }: { lang: Lang; events: OfficialEvent[] }) {
+export function EventHistory({ lang, events, span }: { lang: Lang; events: OfficialEvent[]; /** The time they cover. */ span: string }) {
   const [all, setAll] = useState(false)
   const list = useRef<HTMLElement>(null)
   const rivals = useMemo(() => recordsBy(allMatches(events), (m) => m.opp).filter((r) => r.n > 1).slice(0, RIVALS), [events])
@@ -65,7 +66,8 @@ export function EventHistory({ lang, events }: { lang: Lang; events: OfficialEve
     <>
       {(chart || rivals.length > 0) && (
         <div className="home-band played">
-          {chart && <FormChart lang={lang} events={events} onPick={pick} />}
+          {/* Over another span of time the columns grow anew. */}
+          {chart && <FormChart key={span} lang={lang} events={events} onPick={pick} />}
           {rivals.length > 0 && <Rivals lang={lang} rivals={rivals} />}
         </div>
       )}
@@ -77,7 +79,7 @@ export function EventHistory({ lang, events }: { lang: Lang; events: OfficialEve
         {events.length === 0 && <p className="sub">{t(lang, 'games.noneShown')}</p>}
         {/* Two columns side by side, the events in turns, so one that unfolds moves nothing beside it. */}
         <div className="off-cols">
-          {[0, 1].map((side) => shown.length > side && <div key={side}>{shown.filter((_, i) => i % 2 === side).map(row)}</div>)}
+          {[0, 1].map((side) => shown.length > side && <Glide key={side} grow>{shown.filter((_, i) => i % 2 === side).map(row)}</Glide>)}
         </div>
       </section>
     </>
@@ -89,7 +91,7 @@ function Rivals({ lang, rivals }: { lang: Lang; rivals: ReturnType<typeof record
   return (
     <section className="panel home-block">
       <h2>{t(lang, 'official.rivals')}</h2>
-      <ul className={`off-rivals${rivals.length > 3 ? ' two' : ''}`}>
+      <Glide as="ul" className={`off-rivals${rivals.length > 3 ? ' two' : ''}`}>
         {rivals.map((r) => (
           <li key={r.key} className="off-rival">
             <b>{r.key}</b>
@@ -98,7 +100,7 @@ function Rivals({ lang, rivals }: { lang: Lang; rivals: ReturnType<typeof record
             <RecordBar r={r} />
           </li>
         ))}
-      </ul>
+      </Glide>
     </section>
   )
 }
