@@ -57,9 +57,11 @@ const t = soldTotals([
   { eur: 1000, cost: null },
   { eur: 6, cost: 4, fee: 0.3 },
   { eur: 2, cost: 0.5, ship: 1, shipIn: 1.25 },
-  { eur: null, cost: 3 },
+  { eur: null, cost: 3, ship: 1.1 },
 ])
-assert(t.revenue === 1008 && t.fees === 0.3 && t.postage === -0.25 && t.paid === 4.5 && t.profit === 3.45 && t.open === 2, `totals: ${JSON.stringify(t)}`)
+assert(t.revenue === 1008 && t.fees === 0.3 && t.postage === 0.85 && t.paid === 4.5 && t.profit === 3.45 && t.open === 2, `totals: ${JSON.stringify(t)}`)
+// What the open entries brought closes the gap, so the sum in the Sold view adds up.
+assert(t.left === 998.9, `left: ${t.left}`)
 
 // Cardmarket "Sold Articles" CSV: one row per article, product id = cmId, refs tell rows apart.
 const csv = [

@@ -6,6 +6,28 @@ export const RELEASES_URL = 'https://github.com/Goodplayer01/riftbound-tracker/r
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '3.0.3',
+    date: '2026-12-31',
+    de: [
+      'Neu bei „Meine Exemplare“: „Getauscht“. Du wählst aus, welche Karten du dafür gegeben hast, auch mehrere. Ihr Wert zählt als Einkaufspreis, und auf Wunsch verlassen sie gleich deine Sammlung und stehen unter „Verkauft“',
+      '„Verkauft“ sieht neu aus: links deine Verkäufe nach Monat und Tag, rechts dein Gewinn und wie er zustande kommt. Ein Klick auf einen Monat springt dorthin, und einen gelöschten Eintrag kannst du sofort zurückholen',
+      'Eine Karte kannst du jetzt überall in der Liste ablegen, auch neben und unter den Karten, die schon drin sind. Das geht unter „Zu verkaufen“, in der Wunschliste und bei Ausgeliehen',
+      'Verschiebst du ein Deck, eine Kategorie oder einen Eintrag bei Ausgeliehen, gleiten die anderen weich zur Seite, statt zu springen',
+      'Kategorie und Papierkorb sind nur noch zu sehen, solange die Maus über der Zeile ist, jetzt auch bei Ausgeliehen. Nach dem Zuklappen blieben sie vorher stehen',
+      'Fehlen dir Karten für ein Deck, steht dort jetzt schlicht „5 Karten fehlen“ und nicht mehr „Komplett“ davor',
+      'Der Knopf im Banner heißt jetzt „Riot-ID ändern“',
+    ],
+    en: [
+      'New under "My copies": "Traded". You pick which cards you gave for it, several if you like. What they were worth counts as the purchase price, and if you want they leave your collection right away and show up under "Sold"',
+      '"Sold" has a new look: your sales by month and day on the left, your profit and how it comes about on the right. A click on a month takes you there, and a deleted entry can be brought back at once',
+      'A card can now be dropped anywhere in the list, beside and below the cards already in it. That goes for "For sale", the wishlist and Borrowed',
+      'When you move a deck, a category or a borrowed entry, the others glide aside instead of jumping',
+      'Category and bin only show while the mouse is over the row, in Borrowed too. They used to stay after folding a deck up',
+      'A deck you lack cards for now simply says "5 cards missing", without "Complete" in front of it',
+      'The button in the banner now says "Change Riot ID"',
+    ],
+  },
+  {
     version: '3.0.2',
     date: '2026-12-31',
     de: [

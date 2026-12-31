@@ -4,6 +4,15 @@ import type { Owned, PriceEntry } from './types'
 export const CARDS_PER_BOOSTER = 14
 const BOOSTERS_PER_DISPLAY = 24
 
+export const cents = (x: number) => Math.round(x * 100) / 100
+
+/** A stored amount: null when there is none or it makes no sense. */
+export function storedEur(x: unknown) {
+  if (x == null || x === '') return null
+  const v = Number(x)
+  return Number.isFinite(v) && v >= 0 ? v : null
+}
+
 /** Print languages a copy can have, in Cardmarket's order. */
 export const CARD_LANGS = ['EN', 'DE', 'FR', 'IT', 'ES', 'PT', 'ZH', 'JA', 'KO'] as const
 export type CardLang = (typeof CARD_LANGS)[number]
@@ -58,7 +67,17 @@ export type PackSource = { kind: PackKind; eur: number | null }
  *  Copies of a card without a lot are EN / NM with no purchase price. */
 /** `gifted`: got for free (promo, present), so it costs 0 and its whole value is profit. */
 /** `from` / `at`: seller and day of a purchase entered with "Add a purchase" (buy then includes the shipping share). */
-export type CopyLot = { id: string; foil: boolean; n: number; lang: CardLang; cond: Condition; buy: number | null; pulled?: boolean; gifted?: boolean; pack?: PackSource; from?: string; at?: string }
+/** `traded`: the cards given for these copies. `buy` is then each copy's part of what those were worth, so a trade counts
+ *  like a purchase everywhere; `from` / `at` are the other player and the day. */
+export type CopyLot = { id: string; foil: boolean; n: number; lang: CardLang; cond: Condition; buy: number | null; pulled?: boolean; gifted?: boolean; pack?: PackSource; traded?: GivenCard[]; from?: string; at?: string }
+
+/** A card given in a trade: how many copies, and what one of them was worth then. */
+export type GivenCard = { id: string; n: number; foil: boolean; eur: number | null }
+
+/** What the given cards were worth together; null when that is not known of any of them. */
+export function givenEur(cards: GivenCard[] = []) {
+  return cards.some((g) => g.eur != null) ? cents(cards.reduce((s, g) => s + (g.eur ?? 0) * g.n, 0)) : null
+}
 
 /** One card's share of a pack: every card in it carries the same part of the price. */
 export function packShare(pack: PackSource): number | null {
@@ -66,17 +85,31 @@ export function packShare(pack: PackSource): number | null {
 }
 
 /** Where the copies of a lot came from. */
-export const COPY_SOURCES = ['bought', 'pulled', 'gifted'] as const
+export const COPY_SOURCES = ['bought', 'pulled', 'gifted', 'traded'] as const
 export type CopySource = (typeof COPY_SOURCES)[number]
 
 export function lotSource(l: CopyLot): CopySource {
-  return l.gifted ? 'gifted' : l.pulled ? 'pulled' : 'bought'
+  return l.gifted ? 'gifted' : l.pulled ? 'pulled' : l.traded ? 'traded' : 'bought'
 }
 
-/** What one copy of a lot cost: the purchase price, for pulled copies their share of the pack, for gifted ones 0. */
+/** What one copy of a lot cost: the purchase price (or its part of the given cards), for pulled copies their share of the
+ *  pack, for gifted ones 0. */
 export function lotCost(l: CopyLot): number | null {
   if (l.gifted) return 0
   return l.pulled ? (l.pack ? packShare(l.pack) : null) : l.buy
+}
+
+/** What a traded lot's copies cost together: as much as the given cards were worth, less once some of them are gone. */
+export function tradeCost(l: CopyLot) {
+  const all = givenEur(l.traded)
+  const left = (l.buy ?? 0) * l.n
+  // `buy` is rounded to the cent.
+  return all != null && Math.abs(all - left) < l.n * 0.005 + 1e-6 ? all : left
+}
+
+/** The lot with another count. What was given in a trade was given for all of its copies, so each one's part changes. */
+export function withCount(l: CopyLot, n: number): CopyLot {
+  return { ...l, n, ...(l.traded && l.buy != null ? { buy: cents(tradeCost(l) / n) } : {}) }
 }
 
 /** Lots per card id. Lives next to the collection; the counts in the collection stay the truth. */
@@ -93,6 +126,11 @@ function isCond(x: unknown): x is Condition {
   return (CONDITIONS as readonly unknown[]).includes(x)
 }
 
+function cleanGiven(g: Partial<GivenCard> | null): GivenCard[] {
+  const n = Math.floor(Number(g?.n))
+  return g && typeof g.id === 'string' && g.id && n > 0 ? [{ id: g.id, n, foil: !!g.foil, eur: storedEur(g.eur) }] : []
+}
+
 /** Drops anything malformed from a stored book (hand edits, older formats). */
 export function cleanCopyBook(raw: unknown): CopyBook {
   const out: CopyBook = {}
@@ -103,24 +141,22 @@ export function cleanCopyBook(raw: unknown): CopyBook {
     for (const l of lots as Partial<CopyLot>[]) {
       const n = Math.floor(Number(l?.n))
       if (!l || !(n > 0)) continue
-      const buy = l.buy == null ? null : Number(l.buy)
       const gifted = l.gifted === true
       const pulled = !gifted && l.pulled === true
       const kind = l.pack?.kind
-      const packEur = l.pack?.eur == null ? null : Number(l.pack.eur)
-      const pack: PackSource | null = pulled && PACK_KINDS.includes(kind as PackKind)
-        ? { kind: kind as PackKind, eur: packEur != null && Number.isFinite(packEur) && packEur >= 0 ? packEur : null }
-        : null
+      const pack: PackSource | null = pulled && PACK_KINDS.includes(kind as PackKind) ? { kind: kind as PackKind, eur: storedEur(l.pack?.eur) } : null
+      const traded = !gifted && !pulled && Array.isArray(l.traded) ? l.traded.flatMap(cleanGiven) : null
       ok.push({
         id: typeof l.id === 'string' && l.id ? l.id : crypto.randomUUID(),
         foil: !!l.foil,
         n,
         lang: isLang(l.lang) ? l.lang : DEFAULT_LANG,
         cond: isCond(l.cond) ? l.cond : DEFAULT_COND,
-        buy: !pulled && !gifted && buy != null && Number.isFinite(buy) && buy >= 0 ? buy : null,
+        buy: pulled || gifted ? null : storedEur(l.buy),
         ...(pulled ? { pulled } : {}),
         ...(gifted ? { gifted } : {}),
         ...(pack ? { pack } : {}),
+        ...(traded ? { traded } : {}),
         ...(typeof l.from === 'string' && l.from.trim() ? { from: l.from.trim().slice(0, 60) } : {}),
         ...(typeof l.at === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(l.at) ? { at: l.at } : {}),
       })
@@ -200,7 +236,7 @@ export function groupEur(g: { foil: boolean; n: number; cond: Condition }, p: Pr
 }
 
 /** Copies whose source is still open, worth at least `minEur` each: no lot at all, or bought without a price.
- *  Pulled (with or without a pack price) and gifted lots count as done. Cheaper copies are bulk nobody wants to sort. */
+ *  Pulled (with or without a pack price), gifted and traded lots count as done. Cheaper copies are bulk nobody wants to sort. */
 export function unsourcedCopies(lots: CopyLot[] | undefined, o: Owned | undefined, foilOnly: boolean, p: PriceEntry | null | undefined, minEur: number) {
   let n = 0
   for (const g of copyGroups(lots, o, foilOnly)) {
@@ -261,14 +297,17 @@ export function splitLot(lots: CopyLot[], id: string, newId: string): CopyLot[] 
 /** The lot with another source; what only fits the old one (price, pack) goes. */
 export function withSource(l: CopyLot, source: CopySource): CopyLot {
   if (source === lotSource(l)) return l
-  const { pulled: _p, gifted: _g, pack: _k, ...rest } = l
-  return { ...rest, buy: null, ...(source === 'bought' ? {} : { [source]: true }) }
+  const { pulled: _p, gifted: _g, pack: _k, traded: _t, ...rest } = l
+  return { ...rest, buy: null, ...(source === 'bought' ? {} : { [source]: source === 'traded' ? [] : true }) }
 }
 
+/** Copies nothing is known about yet. */
+export const plainLot = (id: string, foil: boolean, n: number): CopyLot => ({ id, foil, n, lang: DEFAULT_LANG, cond: DEFAULT_COND, buy: null })
+
 /** Gives `n` copies without details a source. Pulled and gifted copies join a lot that is just like them;
- *  bought ones always get their own, because each purchase has its own price. */
+ *  bought ones always get their own, because each purchase has its own price. Traded ones go through `bookTrade`. */
 export function addSourced(lots: CopyLot[], c: { id: string; foil: boolean; n: number; source: CopySource; pack?: PackSource }): CopyLot[] {
-  const lot = withSource({ id: c.id, foil: c.foil, n: c.n, lang: DEFAULT_LANG, cond: DEFAULT_COND, buy: null }, c.source)
+  const lot = withSource(plainLot(c.id, c.foil, c.n), c.source)
   if (c.source === 'pulled' && c.pack) lot.pack = c.pack
   const like = c.source === 'bought' ? undefined : lots.find((l) => lotSource(l) === c.source && l.foil === lot.foil && l.lang === lot.lang && l.cond === lot.cond
     && l.pack?.kind === lot.pack?.kind && l.pack?.eur === lot.pack?.eur)
@@ -280,5 +319,5 @@ export function parseEur(text: string): number | null | undefined {
   const s = text.trim().replace(/€/g, '').replace(/\s/g, '').replace(',', '.')
   if (!s) return null
   const n = Number(s)
-  return Number.isFinite(n) && n >= 0 ? Math.round(n * 100) / 100 : undefined
+  return Number.isFinite(n) && n >= 0 ? cents(n) : undefined
 }

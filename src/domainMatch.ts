@@ -4,34 +4,12 @@ export function cardMatchesDomains(domains: string[] | undefined, selected: stri
   return (domains || []).some((d) => selected.includes(d))
 }
 
-/** Move fromId to toId's index. Same id or unknown id returns the same array. */
-export function moveDeck<T extends { id: string }>(list: T[], fromId: string, toId: string): T[] {
-  if (!fromId || fromId === toId) return list
-  const i = list.findIndex((x) => x.id === fromId)
-  const j = list.findIndex((x) => x.id === toId)
-  if (i < 0 || j < 0) return list
-  const next = list.slice()
-  const [item] = next.splice(i, 1)
-  next.splice(j, 0, item)
-  return next
-}
-
-/** Post-removal index for a vertical drop. pointerY uses the same origin as row tops. */
-export function deckDropIndex(
-  pointerY: number,
-  rows: { top: number; height: number }[],
-  from: number,
-): number {
-  const drag = rows[from]
-  if (!drag || rows.length === 0) return 0
-  const gap = rows.length > 1 ? rows[1].top - (rows[0].top + rows[0].height) : 0
-  let to = 0
-  for (let i = 0; i < rows.length; i++) {
-    if (i === from) continue
-    const top = rows[i].top + (i > from ? -(drag.height + gap) : 0)
-    if (pointerY > top + rows[i].height / 2) to++
-  }
-  return to
+/** The row `from` is carried to `top`: how many of the other rows lie above it there. Up and down alike, a row makes room
+ *  once half of it is covered. */
+export function deckDropIndex(top: number, rows: { top: number; height: number }[], from: number): number {
+  const held = rows[from]
+  if (!held) return 0
+  return rows.filter((r, i) => i !== from && (i < from ? top : top + held.height) > r.top + r.height / 2).length
 }
 
 /** Insert fromId at a post-removal index. Same place or unknown id returns the same array. */

@@ -45,22 +45,39 @@ export function RollingSum({ value, format }: { value: number; format: (n: numbe
 }
 
 /** Rows of a list (known by `data-row`) that change places slide there instead of jumping, new ones fade in. `held` is
- *  what was just let go of: it stays above the others. `then` runs before the new places are measured. */
-export function glideRows(list: Element, change: () => void, { held, then }: { held?: Element; then?: () => void } = {}) {
+ *  what was just let go of (a row, or a category with its rows): it lands as one piece above the others and only then
+ *  loses its raised look. `then` runs before the new places are measured. */
+export function glideRows(list: Element, change: () => void, { held, then }: { held?: HTMLElement; then?: () => void } = {}) {
   const rows = () => [...list.querySelectorAll<HTMLElement>('[data-row]')].map((el) => ({ el, id: el.dataset.row!, top: el.getBoundingClientRect().top }))
   const before = rows()
   const was = new Map(before.map((r) => [r.id, r.top]))
   const above = new Set(before.filter((r) => held?.contains(r.el)).map((r) => r.id))
+  const look = held && getComputedStyle(held)
+  const raised = look && { backgroundColor: look.backgroundColor, boxShadow: look.boxShadow }
   flushSync(change)
   then?.()
   if (calm()) return
+  let landed = false
   for (const { el, id, top } of rows()) {
     const from = was.get(id)
     if (from === undefined) { el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, easing: 'ease-out' }); continue }
-    if (Math.abs(from - top) < 1) continue
-    const zIndex = above.has(id) ? 4 : 1
-    el.animate([{ transform: `translateY(${from - top}px)`, zIndex }, { transform: 'none', zIndex }], { duration: 340, easing: SPRING })
+    if (above.has(id)) {
+      // A deck dropped into another category is a new element there, a category stays the one it was.
+      if (!landed) (held!.isConnected ? held! : el).animate([{ transform: `translateY(${from - top}px)`, zIndex: 4, ...raised }, { transform: 'none', zIndex: 4 }], { duration: 340, easing: SPRING })
+      landed = true
+    } else if (Math.abs(from - top) >= 1) {
+      el.animate([{ transform: `translateY(${from - top}px)`, zIndex: 1 }, { transform: 'none', zIndex: 1 }], { duration: 340, easing: SPRING })
+    }
   }
+}
+
+/** A row closes before it leaves its list, one that comes back opens, so what is below follows instead of jumping. */
+export async function foldRow(row: HTMLElement, open = false) {
+  if (calm()) return
+  await row.animate(
+    [{ height: `${row.offsetHeight}px`, overflow: 'clip' }, { height: 0, paddingBlock: 0, opacity: 0, overflow: 'clip' }],
+    { duration: 220, easing: 'ease', direction: open ? 'reverse' : 'normal', fill: open ? 'none' : 'forwards' },
+  ).finished
 }
 
 /** The part of the page an element scrolls in cuts it off: only what is really in sight counts. */

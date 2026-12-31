@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { fmtSignedEur } from './CopyEditor'
-import { lackText, type DeckInfo } from './DeckLine'
+import { DeckOk, deckState, type DeckInfo } from './DeckLine'
 import { displayCardName } from './deckHelpers'
 import { EventHistory } from './EventHistory'
 import { HomeHero, type BannerLegend, type Profile, type Range } from './HomeHero'
@@ -120,11 +120,11 @@ export function HomeView({ lang, profile, legend, onBanner, onSetup, value, poin
       <LegendFace card={d.legend} />
       <span className="mover-name">
         <b>{d.name}</b>
-        <span className="sub">{d.complete ? t(lang, 'home.deckComplete') : t(lang, 'home.deckCards', { n: d.cards })}</span>
+        <span className="sub">{deckState(lang, d)}</span>
       </span>
       {d.missing > 0
-        ? <span className="mover-price"><b>{lackText(lang, d.missing)}</b>{d.missingEur != null && <span className="sub">{fmtEur(lang, d.missingEur)}</span>}</span>
-        : d.complete && <span className="home-ok" title={t(lang, 'home.allOwned')}><Icon name="check" size={16} /></span>}
+        ? d.missingEur != null && <b className="mover-price">{fmtEur(lang, d.missingEur)}</b>
+        : d.complete && <DeckOk lang={lang} size={16} />}
     </button>
   )))
 

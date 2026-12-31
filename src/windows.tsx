@@ -2,8 +2,10 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Icon } from './Icon'
 import { t, type Lang } from './i18n'
 
+const openWindows = () => [...document.querySelectorAll('.card-lightbox:not(.leaving)')]
+
 /** False while another window lies on top or underneath: then Escape is for that one. */
-export const onlyWindow = () => document.querySelectorAll('.card-lightbox:not(.leaving)').length <= 1
+export const onlyWindow = () => openWindows().length <= 1
 
 /**
  * A click beside a window closes it. Marking text in the window and letting go beside it is no such click, but the
@@ -21,8 +23,9 @@ export function guardWindows() {
 const asText = (v: unknown) => JSON.stringify(v, (_key, x) => x || undefined)
 
 /**
- * A window people type into (a sale, a purchase). Escape and a click beside it close it only while everything is as it
- * was when it opened. After that a question takes the place of the buttons; a second Escape goes back to the field.
+ * A window people type into (a sale, a purchase, a trade). Escape and a click beside it close it only while everything is
+ * as it was when it opened. After that a question takes the place of the buttons; a second Escape goes back to the field.
+ * Escape is for the window on top, the last one in the page.
  */
 export function EntryWindow({ lang, titleId, className = '', entered, onClose, actions, children }: {
   lang: Lang
@@ -40,6 +43,7 @@ export function EntryWindow({ lang, titleId, className = '', entered, onClose, a
   /** How often somebody tried to leave since the last answer: every try makes the question jump once more. */
   const [tries, setTries] = useState(0)
   const field = useRef<Element | null>(null)
+  const box = useRef<HTMLDivElement>(null)
   function leave() {
     if (now === first) return onClose()
     if (!tries) field.current = document.activeElement
@@ -54,12 +58,12 @@ export function EntryWindow({ lang, titleId, className = '', entered, onClose, a
   const escape = useRef(leave)
   escape.current = tries ? stay : leave
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && onlyWindow()) escape.current() }
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && openWindows().at(-1) === box.current) escape.current() }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [])
   return (
-    <div className="card-lightbox" role="dialog" aria-modal="true" aria-labelledby={titleId} onClick={leave}>
+    <div ref={box} className="card-lightbox" role="dialog" aria-modal="true" aria-labelledby={titleId} onClick={leave}>
       <div className={`panel confirm-box sold-box ${className}`} onClick={(e) => e.stopPropagation()}>
         {children}
         {tries > 0 ? (
