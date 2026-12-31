@@ -195,7 +195,7 @@ export function LentLine({ lang, name, from, cards, eur, faces }: { lang: Lang; 
       </div>
       {faces.length > 0 && (
         <span className="card-fan" aria-hidden="true" style={{ '--n': faces.length } as CSSProperties}>
-          {faces.map((c, i) => <img key={c.id} src={cardThumb(c)} alt="" draggable={false} style={{ '--i': i } as CSSProperties} />)}
+          {faces.map((c, i) => <img key={c.id} data-face={c.id} src={cardThumb(c)} alt="" draggable={false} style={{ '--i': i } as CSSProperties} />)}
         </span>
       )}
     </>
