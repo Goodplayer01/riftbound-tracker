@@ -3,27 +3,27 @@ import { cardThumb } from './cardImages'
 import { displayCardName, matchCardByName } from './deckHelpers'
 import { Icon } from './Icon'
 import { t, type Lang } from './i18n'
-import { legendKey, loadMatchups, matchupRows, type MatchupRow, type MatchupsFile } from './matchups'
+import { legendKey, matchupRows, matchupsFile, type MatchupRow } from './matchups'
 import { cardMatchesQuery } from './search'
 import {
   adviceFor,
   fitPlan,
   isEmptyPlan,
   knownCards,
-  loadToplists,
   mostPlayed,
   opponentProfile,
   suggestCards,
   swapCount,
+  toplistsFile,
   typicalTricks,
   type Advice,
   type Suggestion,
   type SwapLine,
-  type ToplistsFile,
   type TopLegend,
   type Verdict,
 } from './sideboard'
 import type { Card, Deck, SidePlan } from './types'
+import { useLive } from './useLive'
 
 /** Below this many games a number is shown as uncertain. */
 export const FEW_GAMES = 10
@@ -92,23 +92,12 @@ export function MatchupView({
   openLink: (url: string) => void
   onClose: () => void
 }) {
-  const [rates, setRates] = useState<MatchupsFile | null>(null)
-  const [lists, setLists] = useState<ToplistsFile | null>(null)
-  const [loading, setLoading] = useState(true)
+  const { data: rates, failed: noRates } = useLive(matchupsFile)
+  const { data: lists, failed: noLists } = useLive(toplistsFile)
+  const loading = !(rates || noRates) || !(lists || noLists)
   const [q, setQ] = useState('')
   const [opp, setOpp] = useState<string | null>(null)
   const [part, setPart] = useState<'plan' | 'cards'>('plan')
-
-  useEffect(() => {
-    let alive = true
-    void Promise.all([loadMatchups(), loadToplists()]).then(([m, l]) => {
-      if (!alive) return
-      setRates(m)
-      setLists(l)
-      setLoading(false)
-    })
-    return () => { alive = false }
-  }, [])
 
   const byName = useMemo(() => {
     const m = new Map<string, Card | undefined>()

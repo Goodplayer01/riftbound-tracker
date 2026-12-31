@@ -1,4 +1,4 @@
-import { cardInvest, cleanCopyBook, lotCost, lotSource, plainLot, unsourcedCopies, withCount, withSource } from '../src/copies.ts'
+import { cardInvest, cleanCopyBook, lotCost, lotSource, plainLot, unsourced, withCount, withSource } from '../src/copies.ts'
 import { cleanSoldLog, entryProfit, takeCopies } from '../src/soldLog.ts'
 import { bookTrade, endTrades, entryEach, maybeTraded } from '../src/trade.ts'
 
@@ -87,7 +87,7 @@ assert(order.copies.x.map((l) => l.id).join() === 'de,en', 'a lot that changes i
 
 // Unknown worth stays unknown; the source is known all the same.
 const free = bookTrade(shelf, { ...trade, given: [{ id: 'gone', n: 1, foil: false, eur: null }] }, rules).copies.yone[0]
-assert(free.buy === null && unsourcedCopies([free], { qty: 0, foil: 1 }, true, { foilLow: 20 }, 1) === 0 && cardInvest([free], { qty: 0, foil: 1 }, true, { foilLow: 20 }).copies === 0, 'no worth, no cost, nothing left to ask')
+assert(free.buy === null && unsourced([free], { qty: 0, foil: 1 }, true, { foilLow: 20 }, 1).n === 0 && cardInvest([free], { qty: 0, foil: 1 }, true, { foilLow: 20 }).copies === 0, 'no worth, no cost, nothing left to ask')
 
 // Storage: trades survive the cleaners, broken parts do not; another source forgets the cards.
 const stored = cleanCopyBook(JSON.parse(JSON.stringify({ yone: [y], bad: [{ id: 'b', n: 1, buy: 3, traded: [{ id: 'defy', n: '2', eur: -1 }, { n: 1 }, null, 'x'] }], pulled: [{ id: 'p', n: 1, pulled: true, traded: [{ id: 'defy', n: 1 }] }] })))

@@ -6,6 +6,10 @@
   /* Three clear levels like iOS grouped dark: near-black canvas, raised sidebar, lifted cards. */
   --bg-deep: #0b0b0d;
   --bg-glow: var(--bg);
+  --canvas:
+    radial-gradient(1100px 620px at 12% -8%, rgb(var(--primary-rgb) / .11), transparent 62%),
+    radial-gradient(900px 560px at 100% 104%, rgb(90 120 255 / .08), transparent 62%),
+    var(--bg-deep);
   --sidebar: rgb(30 30 33 / .86);
   --panel: #1f1f22;
   --panel2: #2c2c30;
@@ -62,8 +66,7 @@
 :focus-visible { outline: 3px solid rgb(var(--primary-rgb) / .55); outline-offset: 1px; }
 
 * { box-sizing: border-box; }
-html, body, #root { height: 100%; width: 100%; max-width: 100%; margin: 0; overflow: hidden; background: var(--bg); color: var(--text); }
-body { background: var(--bg); }
+html, body, #root { height: 100%; width: 100%; max-width: 100%; margin: 0; overflow: hidden; background: var(--bg-deep); color: var(--text); }
 button, input, select, textarea { font: inherit; color: inherit; letter-spacing: inherit; }
 button { cursor: pointer; }
 a { color: var(--accent2); }
@@ -80,11 +83,47 @@ a { color: var(--accent2); }
   height: 100%; width: 100%; max-width: 100%; min-width: 0; min-height: 0;
   display: grid; grid-template-columns: 228px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr);
   overflow: hidden;
-  background:
-    radial-gradient(1100px 620px at 12% -8%, rgb(var(--primary-rgb) / .11), transparent 62%),
-    radial-gradient(900px 560px at 100% 104%, rgb(90 120 255 / .08), transparent 62%),
-    var(--bg-deep);
+  background: var(--canvas);
 }
+/* —— Start (Intro.tsx): a hand of cards opens behind Dante, then the cards are dealt onto the page. —— */
+.boot { display: grid; place-content: center; height: 100%; background: var(--canvas); color: var(--muted); animation: sheet-fade .4s 1.5s backwards; }
+.intro { position: fixed; inset: 0; z-index: 20000; overflow: hidden; user-select: none; }
+.intro.leaving { pointer-events: none; }
+.intro-canvas { position: absolute; inset: 0; background: var(--canvas); }
+.intro-glow { position: absolute; inset: -500px; background: radial-gradient(circle, rgb(var(--primary-rgb) / .15), transparent 58%); animation: intro-glow .9s ease-out backwards; }
+@keyframes intro-glow { from { opacity: 0; transform: scale(.6); } }
+.intro-stage { position: absolute; left: 50%; top: 50%; }
+.intro-card {
+  position: absolute; left: -72px; top: -226px; width: 144px; height: 202px; border-radius: 12px;
+  background: var(--panel); box-shadow: 0 14px 34px rgb(0 0 0 / .5), inset 0 1px 0 rgb(255 255 255 / .12), inset 0 0 0 1px rgb(255 255 255 / .07);
+  transform-origin: 50% 126%; transform: rotate(calc(var(--i) * 18deg)) translateY(var(--up, 0px));
+  animation: intro-fan .8s 40ms backwards;
+}
+.intro-card.dealt { position: fixed; left: 0; top: 0; transform: none; transform-origin: 50% 50%; animation: none; }
+/* The back of the cards: a frame, a lattice that fades out to the edges, the paw. */
+.intro-back { position: relative; display: grid; place-items: center; height: 100%; }
+.intro-back::before { content: ""; position: absolute; inset: 9px; border: 1px solid rgb(var(--primary-rgb) / .5); border-radius: 6px; background: repeating-linear-gradient(45deg, rgb(var(--primary-rgb) / .16) 0 1px, transparent 1px 11px), repeating-linear-gradient(-45deg, rgb(var(--primary-rgb) / .16) 0 1px, transparent 1px 11px); }
+.intro-back::after { content: ""; position: absolute; width: 92px; height: 92px; border-radius: 50%; background: radial-gradient(circle, rgb(var(--primary-rgb) / .16), transparent 70%), var(--panel); box-shadow: 0 0 0 1px rgb(var(--primary-rgb) / .55), 0 0 12px 9px var(--panel); }
+.intro-back svg { position: relative; z-index: 1; width: 58px; fill: var(--primary); }
+/* A light runs over the open hand from left to right. */
+.intro-back > i { position: absolute; z-index: 2; inset: 0; overflow: hidden; border-radius: 12px; }
+.intro-back > i::before { content: ""; position: absolute; inset: -20% -60%; background: linear-gradient(105deg, transparent 38%, rgb(255 236 200 / .34) 50%, transparent 62%); transform: translateX(-90%); animation: intro-shine .5s calc(400ms + (var(--i) + 2) * 50ms) cubic-bezier(.4, .1, .5, 1); }
+@keyframes intro-shine { to { transform: translateX(90%); } }
+@keyframes intro-fan {
+  0% { opacity: 0; transform: translateY(70px) scale(.9); animation-timing-function: cubic-bezier(.2, .8, .3, 1); }
+  36% { opacity: 1; transform: rotate(0deg); animation-timing-function: cubic-bezier(.3, 1.3, .5, 1); }
+}
+.intro-dante { position: absolute; z-index: 5; left: -66px; top: -50px; width: 132px; height: 132px; transform-origin: 0 0; }
+.intro-dante > div { position: relative; height: 100%; animation: intro-pop .56s .3s cubic-bezier(.3, 1.4, .5, 1) backwards; }
+.intro-dante img { width: 100%; height: 100%; border-radius: 50%; box-shadow: 0 0 0 1px rgb(255 255 255 / .18), 0 14px 38px rgb(0 0 0 / .6); }
+/* The amber ring stays behind when he flies off. */
+.intro-dante::before { content: ""; position: absolute; inset: -6px; border-radius: 50%; border: 2px solid var(--primary); background: var(--bg-deep); animation: intro-pop .56s .3s cubic-bezier(.3, 1.4, .5, 1) backwards; }
+.intro-dante .santa-hat { left: 0; top: 0; width: 100%; height: 100%; }
+.intro.leaving .intro-dante::before { opacity: 0; transition: opacity .16s; }
+@keyframes intro-pop { from { opacity: 0; transform: translateY(26px) scale(.6); } }
+.intro-name { position: absolute; z-index: 5; top: 104px; left: 0; width: max-content; transform-origin: 0 0; font-size: 46px; font-weight: 700; letter-spacing: -.025em; line-height: 1.15; translate: -50% 0; }
+.intro-name b { display: block; font-weight: inherit; animation: intro-rise .5s .42s var(--spring) backwards; }
+@keyframes intro-rise { from { opacity: 0; transform: translateY(18px); } }
 
 /* Sidebar: translucent source list like Finder / Music. */
 .sidebar {
@@ -308,7 +347,6 @@ button.side-value:hover { color: var(--primary); }
 .backup-compare tr.picked.less td:last-child { color: var(--danger); font-weight: 700; }
 .backup-compare tr:not(.picked) td { opacity: .45; }
 .backup-pick { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; color: var(--text); font-weight: 600; }
-.backup-pick input { width: 16px; height: 16px; accent-color: var(--primary); cursor: pointer; }
 /* App and file already hold the same data for this part. */
 .backup-same {
   padding: 1px 7px; border-radius: 999px; font-size: 10.5px; font-weight: 650; letter-spacing: .03em;
@@ -478,12 +516,9 @@ textarea.field { min-height: 160px; resize: vertical; font-family: ui-monospace,
 .lang-option:disabled { opacity: .45; cursor: default; background: transparent; color: var(--text); }
 /* In the sidebar footer the language menu opens upwards. */
 .side-footer .lang-dropdown { top: auto; bottom: calc(100% + 6px); }
-.lang-check {
+input[type="checkbox"].lang-check {
   width: 13px;
   height: 13px;
-  margin: 0;
-  flex-shrink: 0;
-  accent-color: var(--accent);
   pointer-events: none;
 }
 .lang-flag {
@@ -822,6 +857,13 @@ textarea.field { min-height: 160px; resize: vertical; font-family: ui-monospace,
 .deck-list-panel > .toolbar { flex-shrink: 0; }
 /* The scroll bar runs in the panel's padding, so the rows end where everything else in it ends. */
 .deck-list-panel > .deck-accordion, .split.deck-split > .panel.col-fill > .list { margin-right: -14px; padding-right: 2px; scrollbar-gutter: stable; }
+/* Head of a list: what it is and what it adds up to, then its buttons. */
+.toolbar.list-head { container-type: inline-size; flex-wrap: nowrap; }
+.list-title { flex: 1; min-width: 0; margin-right: auto; }
+.list-title > h2 { margin: 0; line-height: 1.25; }
+.list-title > p { display: flex; flex-wrap: wrap; gap: 0 10px; margin: 1px 0 0; color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+@container (max-width: 640px) { .list-head > .pool-toggle > span { display: none; } }
+@container (max-width: 500px) { .list-head > .btn:not(.primary) > span { display: none; } }
 .deck-list-count {
   color: var(--muted);
   font-size: 13px;
@@ -939,33 +981,25 @@ textarea.field { min-height: 160px; resize: vertical; font-family: ui-monospace,
 /* Card search panel hidden: main area takes the full width */
 .split.deck-split.pool-hidden { grid-template-columns: minmax(0, 1fr); }
 .split.deck-split.pool-hidden > .panel:last-child { display: none; }
-/* Cards for sale: one row per card. The controls go under the name when the panel is narrow. */
 .split.deck-split.sale-split:not(.pool-hidden) { grid-template-columns: 1fr 1fr; }
 @media (max-width: 960px) { .split.deck-split.sale-split:not(.pool-hidden) { grid-template-columns: 1fr; } }
-.sale-rows { display: grid; gap: 8px; container-type: inline-size; }
-.list-item.sale-row { display: grid; grid-template-columns: auto auto minmax(130px, 1fr) auto auto; gap: 10px 12px; cursor: grab; }
-.sale-row > input { width: 18px; height: 18px; margin: 0; cursor: pointer; }
-.sale-row .deck-thumb { display: block; width: 51px; height: 72px; }
-.sale-row.sale-selected { box-shadow: 0 0 0 2px var(--primary); }
-.sale-controls { display: flex; align-items: end; gap: 8px 14px; }
-.sale-field { display: grid; gap: 4px; justify-items: start; }
-.sale-field .money-input .field { width: 96px; }
-.sale-qty { display: inline-flex; align-items: center; gap: 6px; min-width: 122px; white-space: nowrap; }
-.sale-sum { min-width: 78px; justify-items: end; }
-.sale-sum b { line-height: 28px; font-variant-numeric: tabular-nums; }
-@container (max-width: 740px) {
-  .list-item.sale-row { grid-template-columns: auto auto minmax(0, 1fr) auto; }
-  .sale-row > .sale-controls { grid-row: 2; grid-column: 2 / -1; flex-wrap: wrap; }
-  .sale-row .sale-sold { margin-left: auto; }
-}
 .ban-badge.no-details-badge { cursor: pointer; gap: 4px; color: var(--warn); background: rgb(var(--warn-rgb) / .12); border-color: rgb(var(--warn-rgb) / .45); }
 .ban-badge.no-details-badge:hover { background: rgb(var(--warn-rgb) / .2); }
 .sale-split .picker-card > .grow { flex-basis: 160px; }
 .sale-paste { margin-top: 10px; }
 .sale-paste .quick-import { margin: 8px 0 0; }
-/* The panel of the cards for sale scrolls as one, so no part gets squeezed in window mode. */
-.split.deck-split > .panel.col-fill[data-remove-src="sale"] { overflow: auto; }
-.split.deck-split > .panel.col-fill[data-remove-src="sale"] > .list { flex: none; margin-right: 0; padding-right: 0; overflow: visible; }
+/* The ticked cards for sale, over the end of their list. */
+.col-fill:has(> .pick-bar) { position: relative; }
+.col-fill:has(> .pick-bar.on) > .list { padding-bottom: 64px; }
+.pick-bar {
+  position: absolute; z-index: 2; left: 50%; bottom: 18px; display: flex; align-items: center; gap: 12px; width: max-content; max-width: calc(100% - 40px); padding: 7px 8px 7px 18px;
+  border-radius: 999px; background: var(--material); backdrop-filter: var(--blur); box-shadow: var(--shadow-lg), var(--edge); font-size: 13.5px; font-variant-numeric: tabular-nums; white-space: nowrap;
+  opacity: 0; translate: -50% 24px; transition: opacity .16s var(--ease), translate .34s var(--spring);
+}
+.pick-bar.on { opacity: 1; translate: -50% 0; }
+.pick-bar > .btn { min-height: 32px; }
+.pick-bar > .btn.icon { width: 32px; margin-left: -6px; }
+@media (prefers-reduced-motion: reduce) { .pick-bar { transition: none; } }
 /* The search lists on the right are a flex column: as a grid, Chromium sized every row to its min-height (102 px)
    while a narrow row's text needed more, so it ran into the next row. */
 .split.deck-split > .panel.col-fill > .list { display: flex; flex-direction: column; }
@@ -975,12 +1009,24 @@ textarea.field { min-height: 160px; resize: vertical; font-family: ui-monospace,
 .picker-end.coll { display: flex; align-items: center; gap: 12px; }
 .picker-stats { display: flex; gap: 14px; }
 .picker-actions { display: grid; gap: 6px; }
+.sub-in-deck { display: none; color: var(--accent2); }
 /* Narrow panel (window mode): the controls wrap under the card instead of squeezing its name and prices. */
 .picker-card > .grow { flex: 1 1 220px; }
-.deck-acc-summary-row {
-  display: flex;
-  gap: 8px;
-  align-items: flex-start;
+/* Next to a list in a small window (Full HD at 150 %) the buttons are only their signs, so every card stays one row. */
+.split.deck-split > .panel:last-child > .list { container: pool / inline-size; }
+@container pool (max-width: 380px) {
+  .picker-card { flex-wrap: nowrap; }
+  .picker-card > .grow { flex: 1 1 0; }
+  .picker-actions > .btn { width: 36px; min-height: 36px; padding: 0; justify-content: center; }
+  .picker-actions > .btn > span { display: none; }
+  .sub-in-deck { display: inline; }
+  .picker-stats > .row-stat:not(:last-child) { display: none; }
+}
+@container pool (max-width: 530px) {
+  .picker-card:has(> .coll) { flex-wrap: nowrap; }
+  .picker-card:has(> .coll) > .grow { flex: 1 1 0; }
+  .coll > .picker-actions > .btn { width: 36px; min-height: 36px; padding: 0; justify-content: center; }
+  .coll > .picker-actions > .btn > span { display: none; }
 }
 /* Deck list: every closed deck is a small banner, its Legend runs out from the right. */
 .deck-accordion {
@@ -1085,10 +1131,6 @@ body.row-drag .deck-acc-head > .deck-line-tools { opacity: 0; }
   display: grid; gap: 8px;
   border-top: 1px solid var(--border);
 }
-.deck-acc-title {
-  display: flex; align-items: center; gap: 4px 10px; min-width: 0; flex-wrap: wrap;
-}
-.deck-acc-title > .name { font-size: 16px; font-weight: 650; }
 .deck-acc-item.expanded .deck-acc-head { align-items: flex-start; padding: 14px 16px 14px calc(var(--grip) + 12px); }
 /* Open deck header: legend art left, then name, key numbers and actions stacked to its height. */
 .deck-hero {
@@ -1132,13 +1174,6 @@ button.deck-stat:hover { background: var(--fill-hover); }
 .deck-hero-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 /* Export / Import / delete beside the deck name, right aligned. */
 .deck-hero-tools { margin-left: auto; align-self: start; display: flex; align-items: center; gap: 4px; }
-.deck-acc-name-input {
-  flex: 1 1 140px;
-  min-width: 0;
-  max-width: 280px;
-  padding: 6px 10px;
-  font-weight: 600;
-}
 .deck-acc-count {
   color: var(--muted);
   font-size: 13px;
@@ -1474,6 +1509,7 @@ body[data-removing] .deck-split > section:not([data-remove-src]) {
 .ban-badge {
   display: inline-flex;
   align-items: center;
+  max-width: 100%;
   margin-left: 6px;
   padding: 1px 7px;
   border-radius: 999px;
@@ -1487,6 +1523,7 @@ body[data-removing] .deck-split > section:not([data-remove-src]) {
   color: var(--danger);
   white-space: nowrap;
 }
+.pill-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .ban-badge.ban-2v2 {
   border-color: rgb(var(--warn-rgb) / .5);
   background: rgb(var(--warn-rgb) / .12);
@@ -1809,12 +1846,16 @@ body[data-removing] .deck-split > section:not([data-remove-src]) {
 @keyframes sheet-pop { from { opacity: 0; transform: scale(.96) translateY(6px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .card-lightbox, .card-lightbox > * { animation: none; } .card-lightbox-left:is(.from-next, .from-prev) { --art-in: none; } }
 .card-lightbox-inner {
+  /* The picture grows with the window; what stands beside it needs no more room than that. */
+  --art: clamp(400px, min(26vw, 60vh), 520px);
+  --meta: 412px;
+  --room: 96vw;
   position: relative;
   display: grid;
-  grid-template-columns: minmax(260px, 400px) minmax(240px, 340px);
+  grid-template-columns: minmax(260px, var(--art)) minmax(240px, var(--meta));
   gap: 16px;
-  max-width: min(780px, 96vw);
-  max-height: min(820px, 94vh);
+  max-width: min(var(--art) + var(--meta) + 56px, var(--room));
+  max-height: min(var(--art) * 1.4 + 260px, 94vh);
   background: var(--material);
   backdrop-filter: var(--blur);
   border: 0;
@@ -1830,7 +1871,7 @@ body[data-removing] .deck-split > section:not([data-remove-src]) {
 @property --fade-end { syntax: "<length>"; inherits: false; initial-value: 0px; }
 @keyframes fade-top { to { --fade-top: 40px; } }
 @keyframes fade-end { from { --fade-end: 40px; } }
-.card-lightbox-left:has(.card-rulings, .card-errata), .card-lightbox-meta, .sold-list {
+.card-lightbox-left:has(.card-rulings, .card-errata), .card-lightbox-meta, .review-info, .sold-list {
   overflow: hidden auto;
   overscroll-behavior: contain;
   scrollbar-width: none;
@@ -1872,7 +1913,7 @@ body[data-removing] .deck-split > section:not([data-remove-src]) {
 }
 .card-lightbox-nav.prev { order: 0; margin-right: 16px; }
 .card-lightbox-nav.next { order: 2; margin-left: 16px; }
-.card-lightbox-nav ~ .card-lightbox-inner { order: 1; max-width: min(780px, calc(96vw - 136px)); }
+.card-lightbox-nav ~ .card-lightbox-inner { order: 1; --room: calc(96vw - 136px); }
 .card-lightbox-nav:hover:not(:disabled) { background: var(--accent2); }
 .card-lightbox-nav:disabled { opacity: .25; cursor: default; box-shadow: none; }
 .card-lightbox-close:hover {
@@ -1906,19 +1947,13 @@ body[data-removing] .deck-split > section:not([data-remove-src]) {
   background: var(--bg-deep);
   box-shadow: 0 8px 28px rgba(0,0,0,.45);
 }
-/* Portrait BF files store the landscape card on its side. 90deg clockwise
-   lays the title flat. Landscape files already read horizontal, so no turn. */
-.card-lightbox-inner:has(img.bf-on) {
-  grid-template-columns: minmax(280px, 640px) minmax(220px, 320px);
-  max-width: min(1000px, 96vw);
-}
-.card-lightbox-art:has(img.bf-on) {
-  width: min(640px, 58vw);
-  aspect-ratio: 1039 / 744;
-  container-type: inline-size;
-  position: relative;
-}
-.card-lightbox-art img.bf-on {
+/* A Battlefield lies on its side, so it gets a wider column. */
+.card-lightbox-inner.wide { --art: clamp(640px, 40vw, 800px); max-height: min(820px, 94vh); }
+.card-lightbox-art.wide { width: 100%; aspect-ratio: 1039 / 744; }
+.card-lightbox-art.wide img { aspect-ratio: auto 1039 / 744; }
+/* Its file stands upright (promos): 90 degrees clockwise lay the title flat. */
+.card-lightbox-art:has(img.bf-turned) { container-type: inline-size; position: relative; }
+.card-lightbox-art img.bf-turned {
   position: absolute;
   left: 50%;
   top: 50%;
@@ -2003,11 +2038,11 @@ body[data-removing] .deck-split > section:not([data-remove-src]) {
   gap: 6px;
   min-width: 0;
   margin: -20px 0;
-  padding: 24px 28px 20px 0;
+  padding: 24px 4px 20px 0;
 }
 .card-lightbox-title {
   margin: 0;
-  font-size: 18px;
+  font-size: 20px;
   line-height: 1.25;
   font-weight: 700;
 }
@@ -2020,7 +2055,7 @@ button.card-lightbox-title-link {
   cursor: pointer;
   text-align: left;
   font: inherit;
-  font-size: 18px;
+  font-size: 20px;
   font-weight: 700;
   line-height: 1.25;
   text-decoration: underline;
@@ -2031,19 +2066,18 @@ button.card-lightbox-title-link:hover {
   color: #f0d78c;
   text-decoration-color: rgb(var(--primary-rgb) / 0.85);
 }
+/* The copy button follows the last word of the name, also on a second line. */
+.card-name { min-width: 0; padding-right: 32px; }
+.card-line { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-bottom: 6px; font-variant-numeric: tabular-nums; }
+.card-line .ban-badge { margin-left: 0; }
+.card-name > .card-lightbox-title { display: inline; }
+.copy-name { display: inline-grid; place-items: center; width: 28px; height: 28px; margin: -4px 0 -4px 4px; padding: 0; vertical-align: middle; border: 0; border-radius: var(--r-sm); background: transparent; color: var(--muted); transition: color .15s var(--ease), background-color .15s var(--ease); }
+.copy-name:hover { background: var(--fill); color: var(--text); }
+.copy-name:active .ico { transform: scale(.86); }
+.copy-name.done { color: var(--positive); }
+@media (prefers-reduced-motion: no-preference) { .copy-name.done .ico { animation: copy-done .32s var(--spring); } }
+@keyframes copy-done { from { opacity: 0; transform: scale(.4); } }
 
-/* —— Section heads in the card lightbox (copies, prices) —— */
-.card-ocr-head {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-.card-ocr-head strong {
-  font-size: 13px;
-  letter-spacing: 0.02em;
-  color: var(--text);
-}
-.card-ocr-note,
 .card-ocr-status {
   margin: 0;
   font-size: 11px;
@@ -2235,7 +2269,19 @@ button.card-lightbox-title-link:hover {
 .foil-star { display: inline-block; margin-left: 3px; color: #d7b4ff; opacity: .9; vertical-align: -1px; }
 
 /* Toolbar controls share one height (36px) so search, selects, menus and toggles line up. */
-input[type="checkbox"] { accent-color: var(--primary); }
+input[type="checkbox"] {
+  appearance: none; position: relative; flex-shrink: 0; width: 18px; height: 18px; margin: 0; border-radius: 30%; cursor: pointer; vertical-align: -4px;
+  background: rgb(0 0 0 / .2); box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / .3); transition: background-color .15s var(--ease), box-shadow .15s var(--ease);
+}
+input[type="checkbox"]:hover { box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / .55); }
+input[type="checkbox"]::before {
+  content: ""; position: absolute; inset: 8%; background: var(--on-primary); scale: 0; transition: scale .24s var(--spring);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='3.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12.8 4.6 4.7L19.3 7'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+input[type="checkbox"]:is(:checked, :indeterminate) { background: var(--primary); box-shadow: none; }
+input[type="checkbox"]:is(:checked, :indeterminate)::before { scale: 1; }
+input[type="checkbox"]:indeterminate::before { inset: 44% 22%; mask: none; border-radius: 9px; }
+@media (prefers-reduced-motion: reduce) { input[type="checkbox"]::before { transition: none; } }
 .toolbar .lang-trigger { height: 34px; padding: 0 14px; font-size: 13px; color: var(--text); }
 .toolbar label.pill {
   min-height: 34px; padding: 0 14px; align-items: center; cursor: pointer;
@@ -2319,23 +2365,28 @@ input[type="checkbox"] { accent-color: var(--primary); }
   padding: 6px 8px; border-radius: var(--r-sm); background: rgb(var(--bg-rgb) / .55);
   font-size: 12.5px;
 }
-.copy-row-free { color: var(--muted); background: transparent; border: 1px dashed var(--border-strong); }
-/* Text on its own line, the source buttons and the value below it. */
-.copy-free-text { flex: 1 1 100%; min-width: 0; }
-.copy-row-new .copy-free-text { flex: 1 1 auto; }
-.copy-row-free .copy-source button:not(.on) { color: var(--text); }
+/* One more copy: an empty place, unlike the copies that are there. */
+.copy-row-new { color: var(--muted); background: transparent; border: 1px dashed var(--border-strong); }
+.copy-row-new > span { flex: 1 1 auto; min-width: 0; padding-left: 6px; }
+.copy-row-new .copy-source button, .copy-free .copy-source button:not(.on) { color: var(--text); }
+.copy-many { margin-left: auto; }
+.copy-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 12px; }
+.copy-head strong { font-size: 13px; letter-spacing: .02em; }
+.copy-head > span { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
 .copy-qty { gap: 2px; padding: 2px; }
 .copy-qty button { width: 22px; height: 22px; }
 .copy-qty b { min-width: 14px; }
 .copy-one { padding: 0 6px; font-variant-numeric: tabular-nums; }
 .copy-select.select { width: auto; max-width: none; min-height: 28px; padding: 3px 20px 3px 8px; background-position: right 4px center; font-size: 12.5px; }
 .copy-tag { padding: 3px 10px; border-radius: 999px; background: var(--primary-soft); color: var(--accent2); font-weight: 600; font-size: 12px; }
+.copy-tag.plain { background: var(--fill); color: var(--text); }
+.copy-tag + .copy-share { margin-left: 4px; }
 .copy-eur { margin-left: auto; display: inline-flex; flex-direction: column; align-items: flex-end; font-variant-numeric: tabular-nums; line-height: 1.2; }
 .copy-eur b { font-size: 12px; }
 .copy-row .btn.icon.deck-trash, .copy-row .btn.icon.small { min-width: 30px; min-height: 28px; padding: 4px 6px; }
 .copy-lines { display: grid; gap: 6px; width: 100%; }
 .copy-line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 4px; min-width: 0; }
-.copy-line .btn.icon.deck-trash { margin-left: auto; min-width: 26px; padding: 4px; }
+.copy-line .btn.icon.deck-trash { min-width: 26px; padding: 4px; }
 /* What was given for traded copies; a click opens the trade. */
 .copy-given { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 4px 6px; padding: 3px 10px 3px 8px; border: 0; border-radius: 8px; background: transparent; color: var(--text); font: inherit; text-align: left; cursor: pointer; transition: background-color .15s var(--ease); }
 .copy-given:hover { background: var(--fill); }
@@ -2352,8 +2403,6 @@ input[type="checkbox"] { accent-color: var(--primary); }
 /* Pulled copies: their share of the booster / display price. */
 .copy-share { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .copy-source button:hover:not(.on) { color: var(--text); }
-.copy-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
-.copy-foot .sub { font-variant-numeric: tabular-nums; }
 
 .invest-strip {
   display: flex; align-items: center; gap: 10px; width: 100%;
@@ -2369,12 +2418,70 @@ input[type="checkbox"] { accent-color: var(--primary); }
 
 .alert-notice { margin: 0 0 14px; }
 .alert-notice span { display: inline-flex; align-items: center; gap: 8px; }
-.alert-count { display: inline-flex; align-items: center; gap: 4px; color: var(--accent2); }
+.alert-count { display: inline-flex; align-items: center; gap: 4px; color: var(--positive); }
 .side-badge {
   margin-left: auto; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px;
   display: inline-flex; align-items: center; justify-content: center;
   background: var(--primary); color: var(--on-primary); font-size: 11px; font-weight: 700;
 }
+
+/* The lists on the left (ListRows.tsx): a row per card in the light of its own art. Side by side only where a whole row
+   fits, so a narrow list is always one with one column. */
+.art-rows { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 550px), 1fr)); gap: 10px; container-type: inline-size; }
+.list-item.art-row {
+  position: relative; isolation: isolate; overflow: hidden; display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; gap: 4px 16px;
+  padding: 12px 14px 12px 12px; border-radius: 14px; box-shadow: var(--edge); cursor: grab;
+}
+.list-item.art-row.sale-row { grid-template-columns: auto auto minmax(0, 1fr) auto auto; }
+.art-row > .ambient::before { opacity: .26; transition: opacity .2s var(--ease); }
+.art-row:hover > .ambient::before { opacity: .34; }
+/* A wish that is down to its price lights up from there. */
+.art-row.hit::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(270deg, rgb(var(--positive-rgb) / .24), transparent 60%); }
+/* Drawn inside, because the list cuts off what goes over its edge. */
+.art-row.picked { outline: 2px solid var(--primary); outline-offset: -2px; }
+.art-row.dragging { opacity: .45; }
+.art-row .deck-thumb { display: block; width: 72px; height: 100px; border-radius: 7px; }
+.art-row-what { display: grid; gap: 3px; min-width: 0; }
+.art-row-what > .name { width: fit-content; max-width: 100%; font-size: 15.5px; font-weight: 650; letter-spacing: -.012em; }
+.art-row-what > .card-tags { align-items: center; gap: 4px 6px; }
+.art-row-counts { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 4px; }
+.art-row-counts .qty b.some { color: var(--text); }
+/* The big picture at the pointer stays away from the whole end of a row, not only from what stands there. */
+.art-row > :is(.art-row-price, .art-row-do) { align-self: stretch; align-content: center; }
+.art-row-price { display: grid; justify-items: end; gap: 5px; margin: -12px 0; padding: 12px 0; font-variant-numeric: tabular-nums; }
+.art-row-price > b { font-size: 20px; font-weight: 700; letter-spacing: -.02em; line-height: 1.15; }
+.art-row-price > small { color: var(--muted); font-size: 12px; }
+.art-row.hit > .art-row-price > :is(b, small) { color: var(--positive); }
+.art-row-field { position: relative; display: flex; align-items: center; }
+.art-row-field > :is(.ico, span:first-child:not(.money-input)) { position: absolute; left: 10px; z-index: 1; color: var(--muted); font-size: 12.5px; pointer-events: none; }
+.art-row-field:has(input:not(:placeholder-shown)) > .ico { color: var(--primary); }
+.art-row-field .money-input .field { width: 142px; min-height: 30px; padding-left: 38px; }
+.art-row-field .field::placeholder { font-size: 13px; }
+/* The rarer one comes with the pointer, under the button, which keeps its place. */
+.art-row-do { display: grid; margin: -12px -14px -12px -16px; padding: 12px 14px 12px 16px; }
+.art-row-do > span { position: relative; display: block; }
+.art-row-more { position: absolute; top: calc(100% + 4px); right: 0; opacity: 0; transition: opacity .15s var(--ease); }
+.art-row:hover .art-row-more, .art-row-more:has(:focus-visible) { opacity: 1; }
+@media (hover: none) { .art-row-more { opacity: 1; } }
+@container (max-width: 549px) {
+  .list-item.art-row { grid-template-columns: auto minmax(0, 1fr) auto; column-gap: 14px; }
+  .list-item.art-row.sale-row { grid-template-columns: auto auto minmax(0, 1fr) auto; }
+  .art-row > :not(.ambient, .art-row-price, .art-row-do) { grid-row: 1 / span 2; }
+  .art-row > .art-row-price { align-content: end; margin: -12px -14px 0; padding: 12px 14px 0; }
+  .art-row > .art-row-do { grid-column: -2; grid-row: 2; justify-items: end; align-content: start; margin: 0 -14px -12px; padding: 0 14px 12px; }
+  .art-row-more { top: 0; right: calc(100% + 4px); }
+}
+/* A closed entry of the Borrowed tab ends in a fan of its cards, which opens a little under the pointer. */
+.deck-line:has(+ .card-fan) { padding-right: 0; }
+.deck-line-sub > .lent-from { color: #c4a3ff; }
+.card-fan { --step: 24px; position: relative; flex: none; width: calc(44px + (var(--n) - 1) * var(--step)); height: 62px; }
+.card-fan > img {
+  --off: calc(var(--i) - (var(--n) - 1) / 2);
+  position: absolute; left: calc(var(--i) * var(--step)); width: 44px; height: 62px; border-radius: 5px; object-fit: cover; box-shadow: 0 3px 10px rgb(0 0 0 / .5);
+  transform-origin: 50% 160%; rotate: calc(var(--off) * 5deg); transition: rotate .4s var(--spring), translate .4s var(--spring);
+}
+.deck-acc-head:hover > .card-fan > img { rotate: calc(var(--off) * 8deg); translate: calc(var(--off) * 4px) -2px; }
+@media (prefers-reduced-motion: reduce) { .card-fan > img { transition: none; } }
 
 /* Price alert: one bar, label left and the price field filling the rest, so it never wraps. */
 .wish-alert {
@@ -2384,9 +2491,6 @@ input[type="checkbox"] { accent-color: var(--primary); }
 .wish-alert-label { display: inline-flex; align-items: center; gap: 5px; flex: none; white-space: nowrap; }
 .wish-alert .money-input { flex: 1; }
 .wish-alert .money-input .field { width: 100%; }
-/* "Got it" takes the width, the trash stays small next to it. */
-.wish-actions { display: grid; grid-template-columns: 1fr auto; gap: 6px; align-items: center; }
-.wish-actions .btn.positive { justify-content: center; }
 .wish-alert.hit .wish-alert-label { color: var(--accent2); }
 .wish-alert.hit .money-input .field { box-shadow: 0 0 0 2px rgb(var(--primary-rgb) / .6); }
 .wish-alert-hit { color: var(--positive); font-size: 12px; font-weight: 600; }
@@ -2441,36 +2545,63 @@ input[type="checkbox"] { accent-color: var(--primary); }
 .rule-head { margin-top: 10px; border-bottom-color: rgb(var(--primary-rgb) / .3); }
 .rule-head .rule-text { font-size: 16px; font-weight: 700; }
 
-/* Sales → source review: one card at a time, worked off like a stack. */
+/* Add sources (SourceReview.tsx): the card at hand in the light of its art, beside it all that are open. */
 .review-badge {
   min-width: 20px; padding: 0 6px; border-radius: 999px; font-size: 11px; font-weight: 700; line-height: 18px; text-align: center;
   background: var(--primary); color: var(--on-primary);
 }
-.review { display: grid; gap: 14px; max-width: 1100px; }
-.review-head { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
-.review-count { display: grid; justify-items: center; min-width: 92px; padding: 8px 12px; border-radius: 12px; background: var(--panel2); }
-.review-count b { font-size: 28px; line-height: 1.1; color: var(--accent2); font-variant-numeric: tabular-nums; }
-.review-count span { font-size: 11px; font-weight: 650; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); }
-.review-progress { height: 6px; margin: 8px 0 6px; border-radius: 999px; background: var(--panel2); overflow: hidden; }
-.review-progress span { display: block; height: 100%; background: var(--positive); border-radius: inherit; transition: width .3s; }
-.review-pack { display: grid; gap: 4px; }
+.split.deck-split.review {
+  --art: min(clamp(210px, 68vw - 654px, 480px), (100vh - 270px) * .716);
+  --info: clamp(400px, 26vw, 620px);
+  grid-template-columns: minmax(0, calc(var(--art) + var(--info) + 64px)) minmax(280px, 1fr);
+}
+.review-card { position: relative; isolation: isolate; }
+.review-body { flex: 1; display: grid; grid-template: minmax(0, 1fr) / var(--art) minmax(0, 1fr); gap: 24px; min-height: 0; }
+.review-art { display: grid; align-content: start; align-items: start; }
+.review-art > button { grid-area: 1 / 1; min-width: 0; padding: 0; border: 0; background: none; cursor: zoom-in; }
+.review-info { display: flex; flex-direction: column; gap: 6px; min-width: 0; margin-top: -20px; padding: 20px 0; }
+.review-info > .price-boxes { align-self: flex-start; margin: 6px 0 2px; }
+.review-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; min-height: 54px; padding-top: 14px; }
+.review-pack { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-right: auto; font-size: 12.5px; color: var(--muted); }
+.review-pack > span { margin-right: 4px; }
+.review-ok { display: inline-flex; align-items: center; gap: 6px; font-size: 13.5px; font-weight: 600; }
+.review-progress { flex: none; height: 4px; margin: -6px 0 12px; border-radius: 999px; background: var(--fill); overflow: hidden; }
+.review-progress span { display: block; height: 100%; background: var(--positive); border-radius: inherit; transition: width .4s var(--spring); }
+.review-rows { position: relative; isolation: isolate; anchor-scope: --review-on; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 270px), 1fr)); gap: 2px; }
+/* The highlight slides from card to card, like in the sidebar. Placed from the top left alone, because the list gets
+   shorter while it moves. */
+.review-rows:has(> .on)::before {
+  content: ""; position: absolute; z-index: -1; position-anchor: --review-on;
+  top: anchor(top); left: anchor(left); width: anchor-size(width); height: anchor-size(height);
+  border-radius: 12px; background: rgb(255 255 255 / .1); box-shadow: inset 0 1px 0 rgb(255 255 255 / .06);
+  transition: top .38s var(--spring), left .38s var(--spring);
+}
+.review-row {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-content: center; align-items: center; gap: 4px 12px; padding: 7px 12px 7px 8px;
+  border: 0; border-radius: 12px; background: transparent; color: var(--text); font: inherit; text-align: left; cursor: pointer; transition: background-color .15s var(--ease);
+}
+.review-row:hover:not(.on) { background: rgb(255 255 255 / .045); }
+.review-row.on { anchor-name: --review-on; }
+.review-row > .deck-thumb { grid-row: 1 / 3; width: 38px; height: 53px; }
+.review-row > b { align-self: end; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13.5px; font-weight: 600; }
+.review-row > em { align-self: end; font-style: normal; font-size: 13.5px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.review-row > small { grid-column: 2 / 4; align-self: start; display: flex; align-items: center; gap: 7px; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.review-row .set-badge { margin: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .review-info { --art-in: review-in .34s var(--spring); }
+  .review-card > .ambient + .ambient { animation: sheet-fade .42s var(--ease); }
+  .review-card > .ambient:has(+ .ambient) { animation: sheet-fade .42s var(--ease) reverse both; }
+}
+@keyframes review-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.review-end { display: grid; justify-items: center; gap: 16px; padding: 56px 28px; }
+.review-end > .ico { box-sizing: content-box; padding: 15px; border-radius: 50%; color: var(--positive); background: rgb(var(--positive-rgb) / .14); animation: sheet-pop .5s var(--spring); }
+@media (prefers-reduced-motion: reduce) { .review-rows::before, .review-progress span { transition: none !important; } .review-end > .ico { animation: none; } }
 .link-btn { border: 0; padding: 0; background: none; color: var(--accent2); font: inherit; cursor: pointer; }
 .link-btn:hover { text-decoration: underline; }
-.review-card { display: grid; grid-template-columns: minmax(240px, 360px) 1fr; gap: 24px; align-items: start; }
-.review-art {
-  aspect-ratio: 744 / 1039; width: 100%; border: 0; padding: 0; border-radius: 14px; cursor: zoom-in;
-  background: var(--panel2) center / cover no-repeat; box-shadow: var(--shadow);
-}
-.review-info { display: grid; gap: 8px; min-width: 0; }
-.review-info h2 { margin: 0; font-size: 24px; }
-.review-info .price-boxes { justify-self: start; }
-.review-actions { display: flex; align-items: center; justify-content: flex-end; gap: 12px; margin-top: 6px; }
-.review-actions > span { margin-right: auto; font-weight: 600; }
-@media (max-width: 760px) { .review-card { grid-template-columns: 1fr; } }
 
 /* Card tile: one borrowed pill per person, each on its own line. */
 .borrowed-tags { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; }
-.borrowed-tags .ban-badge, .deck-card-row .card-tags .ban-badge { margin-left: 0; max-width: 100%; }
+.borrowed-tags .ban-badge { margin-left: 0; }
 .borrowed-prefix { min-width: 1.2em; overflow: hidden; text-overflow: ellipsis; }
 .borrowed-who { flex-shrink: 0; }
 .ban-badge.borrowed-badge { overflow: hidden; }
@@ -2688,7 +2819,7 @@ input[type="checkbox"] { accent-color: var(--primary); }
 }
 
 /* Card detail: "Add a purchase with shipping" under My copies. */
-.btn.buy-open { justify-self: start; margin-top: -4px; }
+.btn.buy-open { margin-top: 2px; }
 
 /* Deck builder Matchup view (src/MatchupView.tsx): matchup lists left, details of one opponent right. */
 .mu-box { width: min(1180px, 100%); max-height: calc(100vh - 36px); display: grid; grid-template-rows: auto 1fr auto; gap: 14px; overflow: hidden; }
@@ -3174,7 +3305,8 @@ button.ds-bar:disabled { cursor: default; }
 /* —— Official answers and rules of a card (card detail, Da Rules) —— */
 /* A detail with rulings always has its full height, so opening an answer moves nothing else. The left column reaches to
    the panel's edge and over the gap, because art that tilts needs the room. */
-.card-lightbox-inner:has(.card-rulings) { height: min(820px, 94vh); }
+.card-lightbox-inner:has(.card-rulings) { height: min(var(--art) * 1.4 + 260px, 94vh); }
+.card-lightbox-inner.wide:has(.card-rulings) { height: min(820px, 94vh); }
 .card-lightbox-left:has(.card-rulings, .card-errata) { margin: -20px -16px -20px -20px; padding: 20px 16px 20px 20px; }
 .card-lightbox-left:has(.card-rulings, .card-errata) > * { flex-shrink: 0; }
 .card-rulings { display: grid; gap: 4px; }
@@ -3350,9 +3482,8 @@ button.ds-bar:disabled { cursor: default; }
   );
   mix-blend-mode: color-dodge;
 }
-/* A turned Battlefield keeps to its column instead of running into the text, and fills its box whatever the file's ratio. */
-.card-tilt > .card-lightbox-art:has(img.bf-on) { max-width: 100%; }
-.card-tilt img.bf-on { width: calc(100cqw * 744 / 1039); }
+/* A turned Battlefield fills its box whatever the file's ratio. */
+.card-tilt img.bf-turned { width: calc(100cqw * 744 / 1039); }
 
 /* —— Sidebar: Dante's Santa hat over his picture, the search field in line with the tabs —— */
 .brand { position: relative; }
@@ -3363,18 +3494,11 @@ button.ds-bar:disabled { cursor: default; }
 @media (max-height: 712px) { .side-item { min-height: 30px; } .side-heading { padding-top: 6px; } }
 
 .stores-view-switch .chip, .hand-seg button { white-space: nowrap; }
-.deck-acc-summary-row { flex-wrap: wrap; }
-.deck-acc-summary-row > .grow { flex: 1 0 auto; }
-
 /* Full HD at 150 % is only 1280 px wide: the list gets more of the room and nothing in it is cut off. */
 @media (min-width: 961px) and (max-width: 1400px) {
-  .split.deck-split:not(.pool-hidden, .sale-split) { grid-template-columns: minmax(0, 1.6fr) minmax(0, .9fr); }
+  .split.deck-split:not(.pool-hidden, .sale-split, .review) { grid-template-columns: minmax(0, 1.6fr) minmax(0, .9fr); }
   .deck-card-row { grid-template-columns: auto minmax(6.5rem, 1fr) auto auto auto; column-gap: 10px; }
   .deck-card-row.miss-row { grid-template-columns: auto minmax(6.5rem, 1fr) auto auto auto minmax(46px, auto); }
   .deck-card-row .grow { min-width: 6.5rem; }
   .deck-stat { min-width: 126px; }
-  .deck-acc-summary-row { justify-content: flex-end; }
-  .deck-acc-summary-row > .grow { flex-basis: 100%; }
-  .picker-card > .grow { flex-basis: 150px; }
-  .picker-end { display: flex; align-items: center; gap: 14px; }
 }

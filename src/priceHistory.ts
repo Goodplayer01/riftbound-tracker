@@ -1,4 +1,5 @@
 import { unitEur } from './copies.ts'
+import { live } from './liveJson.ts'
 import type { Card, PriceBook, PriceEntry } from './types'
 
 /** public/price-history.json, written by scripts/bake_price_history.py.
@@ -16,39 +17,12 @@ export type PricePoint = { at: string; n: Record<string, number>; f: Record<stri
  *  no market did, so they are left out: across that day everything would look like a winner or a loser. */
 export const PRICES_FROM = '2026-10-23'
 
-const REMOTE_HISTORY_URL = 'https://raw.githubusercontent.com/Goodplayer01/riftbound-tracker/main/public/price-history.json'
-const REMOTE_TIMEOUT_MS = 15000
-
 function isHistory(x: unknown): x is PriceHistoryFile {
   const h = x as PriceHistoryFile
   return !!h && Array.isArray(h.ids) && Array.isArray(h.points)
 }
 
-async function getJson(url: string | URL, init?: RequestInit) {
-  const r = await fetch(url, init)
-  if (!r.ok) return null
-  const data = await r.json()
-  return isHistory(data) ? data : null
-}
-
-/** Live copy from main, the bundled file when offline. */
-export async function loadPriceHistory(): Promise<PriceHistoryFile | null> {
-  const ctrl = new AbortController()
-  const timer = setTimeout(() => ctrl.abort(), REMOTE_TIMEOUT_MS)
-  try {
-    const remote = await getJson(REMOTE_HISTORY_URL, { cache: 'no-cache', signal: ctrl.signal })
-    if (remote) return remote
-  } catch {
-    // offline: fall through to the bundled copy
-  } finally {
-    clearTimeout(timer)
-  }
-  try {
-    return await getJson(new URL('price-history.json', window.location.href))
-  } catch {
-    return null
-  }
-}
+export const priceHistoryFile = live('price-history.json', isHistory)
 
 /** Same unit prices as the collection value (low, else trend; foil falls back to normal). */
 export function unitPrices(p: PriceEntry) {

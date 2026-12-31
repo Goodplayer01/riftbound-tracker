@@ -235,15 +235,20 @@ export function groupEur(g: { foil: boolean; n: number; cond: Condition }, p: Pr
   return u == null ? null : g.n * u * CONDITION_FACTOR[g.cond]
 }
 
-/** Copies whose source is still open, worth at least `minEur` each: no lot at all, or bought without a price.
- *  Pulled (with or without a pack price), gifted and traded lots count as done. Cheaper copies are bulk nobody wants to sort. */
-export function unsourcedCopies(lots: CopyLot[] | undefined, o: Owned | undefined, foilOnly: boolean, p: PriceEntry | null | undefined, minEur: number) {
+/** Copies whose source is still open, worth at least `minEur` each: no lot at all, or bought without a price. How many
+ *  there are and what they are worth together. Pulled (with or without a pack price), gifted and traded lots count as
+ *  done. Cheaper copies are bulk nobody wants to sort. */
+export function unsourced(lots: CopyLot[] | undefined, o: Owned | undefined, foilOnly: boolean, p: PriceEntry | null | undefined, minEur: number) {
   let n = 0
+  let eur = 0
   for (const g of copyGroups(lots, o, foilOnly)) {
     const open = !g.lot || (lotSource(g.lot) === 'bought' && g.lot.buy == null)
-    if (open && (unitEur(p, g.foil) ?? 0) * CONDITION_FACTOR[g.cond] >= minEur) n += g.n
+    const worth = groupEur(g, p) ?? 0
+    if (!open || worth / g.n < minEur) continue
+    n += g.n
+    eur += worth
   }
-  return n
+  return { n, eur }
 }
 
 /** Value of every owned copy of a card, condition included. */

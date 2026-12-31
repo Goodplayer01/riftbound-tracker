@@ -122,7 +122,7 @@ function createWindow() {
     maximizable: false,
     fullscreenable: false,
     title: 'Deakrix',
-    backgroundColor: '#1c1c1e',
+    backgroundColor: '#0b0b0d',
     frame: false,
     autoHideMenuBar: true,
     icon: icon && !icon.isEmpty() ? icon : iconPath || undefined,

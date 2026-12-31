@@ -1,12 +1,13 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import { Ambient } from './Ambient'
 import { cardThumb, layeredArtBackground } from './cardImages'
 import { t, type Lang } from './i18n'
 import { Icon, type IconName } from './Icon'
-import { daysUntil, headlines, loadRoadmap, setOf, upcoming, type RoadmapFile, type RoadmapItem, type RoadmapKind } from './roadmap'
+import { daysUntil, headlines, roadmapFile, setOf, upcoming, type RoadmapItem, type RoadmapKind } from './roadmap'
 import { setFaces } from './SetsView'
 import { localDay } from './soldLog'
 import type { Card } from './types'
+import { useLive } from './useLive'
 
 const KIND_ICON: Record<RoadmapKind, IconName> = {
   release: 'package',
@@ -28,17 +29,7 @@ export function whenText(lang: Lang, i: RoadmapItem, today: string) {
 /** "Dates" view of the Stores tab: Riot's official dates still ahead. On top what comes next, in the colours of its set,
  *  below everything by month. */
 export function RoadmapView({ lang, cards, sets, openLink }: { lang: Lang; cards: Card[]; sets: Record<string, string>; openLink: (url: string) => void }) {
-  const [file, setFile] = useState<RoadmapFile | null>(null)
-  const [failed, setFailed] = useState(false)
-  useEffect(() => {
-    let alive = true
-    loadRoadmap().then((f) => {
-      if (!alive) return
-      setFile(f)
-      setFailed(!f)
-    })
-    return () => { alive = false }
-  }, [])
+  const { data: file, failed } = useLive(roadmapFile)
 
   const locale = lang === 'de' ? 'de-DE' : 'en-GB'
   const today = localDay()

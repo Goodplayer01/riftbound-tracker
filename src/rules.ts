@@ -2,7 +2,7 @@
  *  playriftbound.com rules hub (scripts/bake_rules.mjs, workflow "Bake rules"). Loaded live from main
  *  like the prices, so new rules reach every app without a release; the bundled copy covers offline. */
 
-import { loadLiveJson } from './liveJson.ts'
+import { live } from './liveJson.ts'
 import { searchNorm } from './search.ts'
 
 export type Rule = { n: string; t: string; h?: true }
@@ -14,10 +14,7 @@ function isRulesFile(x: unknown): x is RulesFile {
   return !!f && Array.isArray(f.docs) && f.docs.length > 0 && f.docs.every((d) => Array.isArray(d.rules) && d.rules.length > 0)
 }
 
-/** Live copy from main, the bundled file when offline. */
-export function loadRules(): Promise<RulesFile | null> {
-  return loadLiveJson('rules.json', isRulesFile)
-}
+export const rulesLive = live('rules.json', isRulesFile)
 
 /** Lower case search words without apostrophes; empty when there is nothing to search for. */
 export function searchWords(query: string) {

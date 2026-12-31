@@ -1,4 +1,4 @@
-import { addSourced, cardEur, cardInvest, cleanCopyBook, fitLots, lotCost, packShare, parseEur, soldGroups, splitLot, unsourcedCopies, withSource } from '../src/copies.ts'
+import { addSourced, cardEur, cardInvest, cleanCopyBook, fitLots, lotCost, packShare, parseEur, soldGroups, splitLot, unsourced, withSource } from '../src/copies.ts'
 
 function assert(cond, msg) {
   if (!cond) throw new Error(msg)
@@ -61,9 +61,9 @@ assert(splitLot(packBook.p, 'p', 'p2')[1].pulled === true, 'a copy split off a p
 
 // Source review: copies without a lot or bought without a price are open, pulled ones are done, bulk under the limit is left out.
 const rev = [lot('r1', false, 1, 2), lot('r2', false, 1, null), { ...lot('r3', false, 1, null), pulled: true }]
-assert(unsourcedCopies(rev, { qty: 5, foil: 0 }, false, { low: 3 }, 1) === 3, '1 bought without price + 2 without details')
-assert(unsourcedCopies(rev, { qty: 5, foil: 0 }, false, { low: 0.5 }, 1) === 0, 'bulk is left out')
-assert(unsourcedCopies([], { qty: 1, foil: 1 }, false, { low: 0.2, foilLow: 4 }, 1) === 1, 'only the foil is worth reviewing')
+assert(unsourced(rev, { qty: 5, foil: 0 }, false, { low: 3 }, 1).n === 3, '1 bought without price + 2 without details')
+assert(unsourced(rev, { qty: 5, foil: 0 }, false, { low: 0.5 }, 1).n === 0, 'bulk is left out')
+assert(unsourced([], { qty: 1, foil: 1 }, false, { low: 0.2, foilLow: 4 }, 1).n === 1, 'only the foil is worth reviewing')
 
 // Splitting a lot: one copy moves into its own lot right after, without a price.
 const split = splitLot([a, b], 'a', 'a2')
@@ -75,7 +75,7 @@ const gift = cleanCopyBook({ g: [{ id: 'g', n: 1, gifted: true, buy: 5, pulled: 
 assert(gift.gifted === true && gift.buy === null && !('pulled' in gift) && !('pack' in gift) && lotCost(gift) === 0, 'gifted lot kept, costs 0')
 const invG = cardInvest([gift], { qty: 1, foil: 0 }, false, price)
 assert(invG.copies === 1 && invG.paid === 0 && invG.worth === 10, 'gifted copies count with 0 paid')
-assert(unsourcedCopies([gift], { qty: 1, foil: 0 }, false, { low: 3 }, 1) === 0, 'gifted is a source')
+assert(unsourced([gift], { qty: 1, foil: 0 }, false, { low: 3 }, 1).n === 0, 'gifted is a source')
 assert(splitLot([{ ...gift, n: 2 }], 'g', 'g2')[1].gifted === true, 'a copy split off a gifted lot stays gifted')
 
 // Changing the source drops what only fits the old one.

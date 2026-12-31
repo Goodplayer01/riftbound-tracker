@@ -126,6 +126,10 @@ export function hushPeek() {
 export const peekSpot = (image: string): Spot | null =>
   shown === image && !carried && shape() !== 'turned' ? { ...spotOf(box), src: img.currentSrc } : null
 
+/** Where a card was let go of last, so it can go on from there into its list. */
+let letGo: Spot | null = null
+export const droppedAt = () => letGo
+
 /** Shows the card of the row the pointer is on, or nothing. */
 function look(on: EventTarget | null) {
   if (carried || flying()) return
@@ -182,5 +186,11 @@ export function startPeek() {
     pointer = { x: e.clientX, y: e.clientY }
     aim()
   }, true)
-  for (const end of ['drop', 'dragend']) document.addEventListener(end, () => { if (carried) hushPeek() }, true)
+  document.addEventListener('drop', () => {
+    letGo = carried ? spotOf(box) : null
+    if (!carried) return
+    hidePeek(true)
+    hushPeek()
+  }, true)
+  document.addEventListener('dragend', () => { if (carried) hushPeek() }, true)
 }

@@ -3,7 +3,7 @@
  *  numbers reach every app without a release; the bundled copy covers offline. The file also carries card
  *  numbers (vs, pair, by) that only versions up to 2.0 read: those reject a live file without them. */
 
-import { loadLiveJson } from './liveJson.ts'
+import { live } from './liveJson.ts'
 
 export type MatchupsFile = {
   updatedAt: string
@@ -20,14 +20,7 @@ function isMatchupsFile(x: unknown): x is MatchupsFile {
   return !!f && ['legends', 'matrix'].every((k) => !!f[k as keyof MatchupsFile] && typeof f[k as keyof MatchupsFile] === 'object')
 }
 
-let cached: Promise<MatchupsFile | null> | null = null
-
-/** Live copy from main (once per app start), the bundled file when offline. */
-export function loadMatchups(): Promise<MatchupsFile | null> {
-  cached ??= loadLiveJson('matchups.json', isMatchupsFile)
-  cached.then((f) => { if (!f) cached = null })
-  return cached
-}
+export const matchupsFile = live('matchups.json', isMatchupsFile)
 
 /** RiftLite names a Legend by its champion ("Rengar"); champions with several Legends by the full name
  *  ("Master Yi, Wuju Bladesman"). `full` is the catalogue's "name, subtitle". */

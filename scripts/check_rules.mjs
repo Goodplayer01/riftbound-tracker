@@ -18,10 +18,12 @@ const lines = [
   { x: 200, text: 'Example: A Recruit token is played to a battlefield.' },
   { x: 44, text: '351. Permanents are non-' },
   { x: 128, text: 'Board objects too.' },
+  { x: 44, text: '352. * Gear says "this."' },
 ]
 const doc = parseRules(lines)
 assert(doc.title === 'Riftbound Core Rules' && doc.lastUpdated === '2026-10-09', 'title and date')
-assert(doc.rules.map((r) => r.n).join(' ') === '100 103.2.b.1 350.2 351', 'rule numbers, stray line ignored')
+assert(doc.rules.map((r) => r.n).join(' ') === '100 103.2.b.1 350.2 351 352', 'rule numbers, stray line ignored')
+assert(doc.rules[4].t === 'Gear says "this."', 'no star in front of a rule')
 assert(doc.rules[0].h === true && !doc.rules[1].h, 'short top level rule is a heading')
 assert(doc.rules[1].t === 'Cards included in your deck must abide by your Domain Identity.', 'continuation joined')
 const tok = doc.rules[2].t
