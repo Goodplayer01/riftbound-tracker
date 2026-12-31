@@ -1,7 +1,7 @@
 import { memo, useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type DragEvent as ReactDragEvent, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type ReactNode, type RefObject } from 'react'
 import { fetchRemotePrices, loadBundledPrices, loadCachedPrices, newerPriceBook } from './prices'
 import type { BorrowedCard, BorrowedGroup, Card, Catalog, Deck, DeckSection, Owned, PriceBook, PriceEntry, SidePlan } from './types'
-import { backupOnce, loadAlertsSeen, loadBorrowed, loadCollection, loadCopies, loadDeckGifts, loadDecks, loadDeckVersions, loadGames, loadMyEventsFile, loadNoted, loadOfficialFile, loadOldEvents, loadRecordsFile, saveRecordsFile, loadPlayer, loadRulingsFile, oldPlayerName, loadSaleAsks, loadSales, loadSoldLog, loadWish, loadWishTargets, saveAlertsSeen, saveBorrowed, saveCollection, saveCopies, saveDeckGifts, saveDecks, saveDeckVersions, saveGames, saveMyEventsFile, saveNoted, saveOfficialFile, savePlayer, saveRulingsFile, saveSaleAsks, saveSales, saveSoldLog, saveWish, saveWishTargets, type Collection } from './storage'
+import { backupOnce, loadAlertsSeen, loadBorrowed, loadCollection, loadCopies, loadDeckGifts, loadBanner, loadDecks, loadDeckVersions, loadMyEventsFile, loadNoted, loadOfficialFile, loadOldEvents, loadRecordsFile, saveRecordsFile, loadPlayer, loadRulingsFile, oldPlayerName, loadSaleAsks, loadSales, loadSoldLog, loadWish, loadWishTargets, saveAlertsSeen, saveBanner, saveBorrowed, saveCollection, saveCopies, saveDeckGifts, saveDecks, saveDeckVersions, saveMyEventsFile, saveNoted, saveOfficialFile, savePlayer, saveRulingsFile, saveSaleAsks, saveSales, saveSoldLog, saveWish, saveWishTargets, type Collection } from './storage'
 import { ownedQty, saleSplit } from './collection'
 import { fmtEur, loadLang, saveLang, t, type Lang } from './i18n'
 import { autoBackup, BackupView, importJustDone } from './BackupView'
@@ -10,13 +10,13 @@ import { publicAsset, powerText, RulesText, RUNE_ICON } from './RulesText'
 import { MatchupView } from './MatchupView'
 import { isEmptyPlan, swapLines } from './sideboard'
 import { HomeView, type HomeTarget } from './HomeView'
-import { GamesView } from './GamesView'
+import type { BannerLegend, OfficialState } from './HomeHero'
+import { BannerPicker } from './BannerPicker'
 import { Ambient } from './Ambient'
-import { OfficialView, type OfficialState, type OwnLegend } from './OfficialView'
 import { RIOT_START, allMatches, loadOfficial, type OfficialFile, type OfficialPlayer } from './official'
 import { ReleaseNotes } from './ReleaseNotesDialog'
 import { DeckStatsView } from './DeckStatsView'
-import { gameRecord, recordsBy, type GameEntry } from './games'
+import { recordsBy } from './games'
 import { SearchInput } from './SearchInput'
 import { SET_RGB, SetEmblem } from './SetEmblem'
 import { raritySlug, SetCounts, setRest, SetRings, SetShelf, type RarityProgress, type SetProgress } from './SetsView'
@@ -114,15 +114,13 @@ import { carryPeek, hidePeek, hushPeek, peek, peekSpot } from './peek'
 import { SantaHat } from './SantaHat'
 import { Spotlight } from './Spotlight'
 import type { SpotAction } from './quickSearch'
-import { keepCurrent, labelVersion, notePlayed, recordVersions, unpackList, type DeckVersion, type DeckVersions } from './deckHistory'
+import { keepCurrent, labelVersion, recordVersions, unpackList, type DeckVersion, type DeckVersions } from './deckHistory'
 import { DeckHistoryView } from './DeckHistoryView'
 import { PlaceNotFound, loadMyEvents, riotKey, type MyEvent, type MyEventsFile, type MyEventsState } from './myEvents'
 import { NextEvents } from './NextEvents'
 import { DayLeaf } from './RecordMarks'
 import { EventView } from './EventView'
 import { DeckSheetDialog } from './DeckSheetDialog'
-import { reviewYearOf, yearReview } from './yearReview'
-import { YearBanner, YearReviewView } from './YearReviewView'
 import { sellText, stockCsv, wantsText, type CmLine } from './cardmarket'
 import { historyPoints, loadPriceHistory, type PriceHistoryFile } from './priceHistory'
 import { ValueHistory, type InvestRow, type ValueRange } from './ValueHistory'
@@ -133,11 +131,11 @@ import { CopyEditor, MoneyInput, fmtSignedEur } from './CopyEditor'
 import { EntryWindow } from './windows'
 import { cardArt, cardThumb, layeredArtBackground, loadThumbIndex, preloadArt, thumbForImage } from './cardImages'
 
-type Tab = 'home' | 'games' | 'collection' | 'catalog' | 'sales' | 'decks' | 'borrowed' | 'stores' | 'rules' | 'backup'
+type Tab = 'home' | 'collection' | 'catalog' | 'sales' | 'decks' | 'borrowed' | 'stores' | 'rules' | 'backup'
 
 /** Sidebar: tabs with their icon, a single entry is a heading. */
 const SIDEBAR = [
-  ['home', 'tab.home', 'house', 'start startseite home'],
+  ['home', 'tab.home', 'house', 'start startseite übersicht overview matches spiele games ergebnisse results winrate gegner riot'],
   ['nav.collection'],
   ['collection', 'tab.collection', 'binder', 'sammlung collection binder ordner'],
   ['catalog', 'tab.catalog', 'cards-grid', 'karten cards'],
@@ -145,7 +143,6 @@ const SIDEBAR = [
   ['borrowed', 'tab.borrowed', 'lend', 'verliehen verleihen ausleihen geliehen lent lend'],
   ['nav.play'],
   ['decks', 'tab.decks', 'deck', 'deckbuilder import export matchup'],
-  ['games', 'tab.games', 'trophy', 'spiele games ergebnisse results winrate'],
   ['stores', 'tab.stores', 'calendar', 'läden stores shops turniere tournaments nexus night'],
   ['nav.more'],
   ['rules', 'tab.rules', 'book-open', 'regeln regelwerk rules rulebook faq'],
@@ -1011,9 +1008,8 @@ export default function App() {
   const [saleReport, setSaleReport] = useState<string | null>(null)
   /** Sales tab: cards for sale, the sold list, or the source review stack (bought or pulled, one card at a time). */
   const [salesView, setSalesView] = useState<'cart' | 'sold' | 'review'>('cart')
-  const [games, setGames] = useState<GameEntry[]>(loadGames)
-  /** Deck preselected in the Matches form ("Log a match" in the deck header). */
-  const [gamesView, setGamesView] = useState<'official' | 'own'>('official')
+  /** The hint about copies without a source over the Sales tab: until it is closed, once per start. */
+  const [sourceHint, setSourceHint] = useState(true)
   /** The user's Riot ID and the official matches found so far. */
   const [player, setPlayer] = useState<OfficialPlayer | null>(loadPlayer)
   const [official, setOfficial] = useState<OfficialFile | null>(loadOfficialFile)
@@ -1044,8 +1040,10 @@ export default function App() {
   const myEventsTried = useRef(0)
   /** Tournament deck list: for which deck, and the event it is for. */
   const [sheetFor, setSheetFor] = useState<{ deckId: string; event?: string; date?: string } | null>(null)
-  const [reviewYear, setReviewYear] = useState<number | null>(null)
   const [noted, setNoted] = useState(loadNoted)
+  /** The print the home page's banner wears, null for the Legend played last; and the window to pick it. */
+  const [banner, setBanner] = useState(loadBanner)
+  const [bannerOpen, setBannerOpen] = useState(false)
   const officialMatches = useMemo(() => (player && official ? allMatches(official.events) : null), [player, official])
   /** Review card being edited: stays on screen until "Next", even once its copies are done. */
   const [reviewId, setReviewId] = useState<string | null>(null)
@@ -1455,12 +1453,11 @@ export default function App() {
   useEffect(() => saveSales(saleList), [saleList])
   useEffect(() => saveSaleAsks(saleAsks), [saleAsks])
   useEffect(() => saveSoldLog(soldLog), [soldLog])
-  useEffect(() => saveGames(games), [games])
   useEffect(() => saveDeckVersions(deckVersions), [deckVersions])
   useEffect(() => saveNoted(noted), [noted])
-  // Every change of a deck lands in its history, and a match keeps the list it was logged with. Only once the
-  // catalogue is in, because loading it tidies the decks.
-  useEffect(() => { if (catalog) setDeckVersions((prev) => notePlayed(recordVersions(prev, decks), games)) }, [decks, games, catalog])
+  useEffect(() => saveBanner(banner), [banner])
+  // Every change of a deck lands in its history. Only once the catalogue is in, because loading it tidies the decks.
+  useEffect(() => { if (catalog) setDeckVersions((prev) => recordVersions(prev, decks)) }, [decks, catalog])
   // Rules and FAQ load behind the catalogue, so the first screen never waits for them.
   useEffect(() => {
     if (!catalog) return
@@ -1549,7 +1546,7 @@ export default function App() {
     myEventsTried.current = 0
     setMyEventsState('idle')
   }, [player, storeHome])
-  // On the Overview, again after two hours or for another player or place, and 15 minutes after a search that failed.
+  // On the home page, again after two hours or for another player or place, and 15 minutes after a search that failed.
   // A running one goes on while the user is in other tabs. The short delay lets the search for past matches start
   // first: while that one runs (minutes, the first time) this one waits.
   useEffect(() => {
@@ -2055,7 +2052,7 @@ export default function App() {
     setHandDeckId(null)
     setHistoryDeckId(null)
     setSheetFor(null)
-    setReviewYear(null)
+    setBannerOpen(false)
     setNotesOpen(false)
     setSharePreview(null)
     setCmExport(null)
@@ -2075,13 +2072,12 @@ export default function App() {
     return [
       ...SIDEBAR.flatMap(([id, key, icon, words]) => (key === undefined ? [] : [{ id: `tab-${id}`, label: t(lang, key), icon, words: `${t(lang === 'de' ? 'en' : 'de', key)} ${words}`, run: () => switchTab(id) }])),
       { id: 'buy', label: t(lang, 'buy.open'), icon: 'card-plus', words: 'einkauf kaufen kauf purchase buy order', run: () => openBuyAsk([]) },
-      { id: 'log', label: t(lang, 'games.log'), icon: 'match-log', words: 'match spiel eintragen log game', run: () => goFromHome('log') },
       { id: 'deck', label: t(lang, 'decks.new'), icon: 'plus', words: 'neues deck bauen erstellen new build create', run: () => { switchTab('decks'); newDeck() } },
       { id: 'wish', label: t(lang, 'wish.title'), icon: 'heart', words: 'wunschliste wishlist wish list preisalarm alert', run: openWish },
       { id: 'value', label: t(lang, 'value.open'), icon: 'trending-up', words: 'wert verlauf value history preise prices', run: () => openValue() },
-      { id: 'review', label: t(lang, 'sales.viewReview'), icon: 'tag', words: 'herkunft quelle source', run: () => goFromHome('review') },
+      { id: 'review', label: t(lang, 'sales.viewReview'), icon: 'tag', words: 'herkunft quelle source', run: openReview },
+      { id: 'banner', label: t(lang, 'banner.change'), icon: 'image', words: 'legend hintergrund titelbild background', run: () => { switchTab('home'); setBannerOpen(true) } },
       { id: 'dates', label: t(lang, 'home.dates'), icon: 'calendar', words: 'termine release dates roadmap', run: () => goFromHome('roadmap') },
-      ...(yearData ? [{ id: 'year', label: t(lang, 'year.open', { year: yearData.year }), icon: 'sparkle' as const, words: 'rückblick wrapped year review statistik', run: () => setReviewYear(yearData.year) }] : []),
       { id: 'notes', label: t(lang, 'notes.title'), icon: 'file-down', words: 'neu neuigkeiten changelog version update', run: () => setNotesOpen(true) },
       { id: 'lang', label: `${t(lang, 'lang.label')}: ${t(lang, lang === 'de' ? 'lang.en' : 'lang.de')}`, icon: 'globe', words: 'sprache language deutsch englisch english german', run: () => setAppLang(lang === 'de' ? 'en' : 'de') },
     ]
@@ -2106,18 +2102,26 @@ export default function App() {
     )
   }
 
-  /** Links of the overview into the other tabs. */
+  /** Links of the home page into the other tabs. */
   function goFromHome(to: HomeTarget) {
     if (to === 'value') openValue()
     else if (to === 'week') openValue('7')
-    else if (to === 'wish') openWish()
-    else if (to === 'sets') openSet(null)
     else if (to === 'buy') openBuyAsk([])
-    else if (to === 'review') { switchTab('sales'); setSalesView(to) }
     else if (to === 'roadmap') { switchTab('stores'); setStoreView('roadmap') }
-    else if (to === 'log') { switchTab('games'); setGamesView('own') }
-    else if (to === 'official') { switchTab('games'); setGamesView('official') }
     else switchTab(to)
+  }
+
+  /** The stack of cards whose copies lack a source. */
+  function openReview() {
+    switchTab('sales')
+    setSalesView('review')
+  }
+
+  /** The Riot ID is entered in the banner of the home page. */
+  function askRiotId() {
+    leaveDialogs()
+    switchTab('home')
+    window.setTimeout(() => document.querySelector<HTMLInputElement>('.off-form input')?.focus(), 60)
   }
 
   /** Opens the other prints popover upward when the deck list has no room for it below (it would be clipped). */
@@ -4096,34 +4100,17 @@ export default function App() {
 
   const statsDeck = statsDeckId ? decks.find((d) => d.id === statsDeckId) : undefined
   const deckLegend = (d: Deck) => byId.get(d.cards.find((c) => sectionOf(c) === 'legend')?.id ?? '')
-  /** Every Legend once; the catalogue lists the ordinary print first. */
-  const legends = useMemo(() => {
-    const m = new Map<string, Card>()
-    for (const c of cards) if (c.types.includes('Legend') && !m.has(displayCardName(c))) m.set(displayCardName(c), c)
-    return [...m.values()]
-  }, [cards])
-  /** The Legend the official matches wear: the one Riot named last, else the most played one of the own log, else the
-   *  first deck's. */
-  function ownLegend(): OwnLegend | null {
+  /** The Legend in the home page's banner: the picked print, else the one Riot named last, else the first deck's. */
+  function bannerLegend(): BannerLegend | null {
+    const own = banner ? byId.get(banner) : undefined
+    if (own) return { card: own, from: 'picked' }
     const named = legendNames.get(recordOf(records.players, official?.player ?? null)?.legend ?? '')
-    if (named) return { card: named, played: true }
-    const logged = recordsBy(games, (g) => g.legend)[0]?.key
-    const card = legends.find((c) => displayCardName(c) === logged) ?? decks.map(deckLegend).find(Boolean)
-    return card ? { card, played: false } : null
+    if (named) return { card: named, from: 'played' }
+    const card = decks.map(deckLegend).find(Boolean)
+    return card ? { card, from: 'guess' } : null
   }
   const historyDeck = historyDeckId ? decks.find((d) => d.id === historyDeckId) : undefined
   const sheetDeck = sheetFor ? decks.find((d) => d.id === sheetFor.deckId) : undefined
-  // The year in review: the open one, else the one the Overview's banner or the quick search would offer. Null when
-  // there is too little to tell, then neither of them does.
-  const today = localDay()
-  const yearDue = reviewYearOf(today)
-  const yearBanner = tab === 'home' && yearDue != null && noted.year !== yearDue
-  const yearAsked = reviewYear ?? (yearBanner || spotOpen ? yearDue ?? Number(today.slice(0, 4)) : null)
-  const yearData = useMemo(() => (yearAsked == null ? null : yearReview({
-    year: yearAsked, today, byId, collection, copies, prices: priceBook, points: pricePoints,
-    decks, games, events: player ? official?.events ?? [] : [], soldLog, foilOnly: foilOnlyId,
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- foilOnlyId only reads byId
-  })), [yearAsked, today, byId, collection, copies, priceBook, pricePoints, decks, games, player, official, soldLog])
   const matchupDeck = matchupDeckId ? decks.find((d) => d.id === matchupDeckId) : undefined
   const matchupLegendId = matchupDeck?.cards.find((c) => sectionOf(c) === 'legend')?.id
   const matchupLegend = matchupLegendId ? byId.get(matchupLegendId) : undefined
@@ -4520,13 +4507,14 @@ export default function App() {
         {tab === 'home' && catalog && (
           <HomeView
             lang={lang}
+            profile={{ player, file: official, state: officialState, progress: officialProgress, defaultName: oldPlayerName(), onLink: linkPlayer, onRefresh: () => { if (player) void refreshOfficial(player, official) }, openLink }}
+            legend={bannerLegend()}
+            onBanner={() => setBannerOpen(true)}
             value={collectionValue?.sum ?? null}
             points={pricePoints}
             weighted={weightedCollection}
             collection={collection}
             byId={byId}
-            alerts={[...wishHits]}
-            sets={setProgress}
             decks={decks.map((d) => {
               const sums = deckPriceSums(d)
               return {
@@ -4537,51 +4525,26 @@ export default function App() {
                 complete: isDeckComplete(d.cards),
                 missing: underOwnedLines(d).reduce((s, l) => s + l.short, 0),
                 missingEur: sums.missingPriced > 0 ? sums.missingLow : null,
-                record: gameRecord(games.filter((g) => g.deckId === d.id)),
               }
             })}
-            games={games}
-            official={officialMatches}
-            review={reviewStack.map((r) => r.card)}
-            banner={yearBanner && yearData && (
-              <YearBanner lang={lang} review={yearData} onOpen={() => setReviewYear(yearDue)} onDismiss={() => setNoted((n) => ({ ...n, year: yearDue }))} />
-            )}
-            events={
+            next={player && (
               <NextEvents
                 lang={lang}
                 player={player}
                 home={storeHome}
                 file={myEvents}
                 state={myEventsState}
-                onSetup={(what) => { if (what === 'player') goFromHome('official'); else { switchTab('stores'); setStoreView('stores'); window.setTimeout(() => document.querySelector<HTMLInputElement>('.stores-query')?.focus(), 60) } }}
+                onSetup={() => { switchTab('stores'); setStoreView('stores'); window.setTimeout(() => document.querySelector<HTMLInputElement>('.stores-query')?.focus(), 60) }}
                 onRefresh={() => void refreshMyEvents(true)}
                 onOpen={setEventOpen}
                 onSheet={sheetForEvent}
               />
-            }
+            )}
+            nextCount={player && myEvents?.who === riotKey(player) ? myEvents.items.length : 0}
             onOpenCard={openCardLightbox}
             onOpenDeck={openDeck}
-            onOpenSet={openSet}
             onGo={goFromHome}
           />
-        )}
-
-        {tab === 'games' && (
-          <div className="stores-view-switch" role="tablist">
-            {(['official', 'own'] as const).map((v) => (
-              <button key={v} type="button" role="tab" aria-selected={gamesView === v} className={`chip${gamesView === v ? ' active' : ''}`} onClick={() => setGamesView(v)}>
-                <Icon name={v === 'official' ? 'trophy' : 'match-log'} />{t(lang, v === 'official' ? 'official.tab' : 'games.tab')}
-              </button>
-            ))}
-          </div>
-        )}
-
-        {tab === 'games' && gamesView === 'official' && (
-          <OfficialView lang={lang} player={player} file={official} state={officialState} progress={officialProgress} defaultName={oldPlayerName()} legend={ownLegend()} onLink={linkPlayer} onRefresh={() => { if (player) void refreshOfficial(player, official) }} openLink={openLink} />
-        )}
-
-        {tab === 'games' && gamesView === 'own' && catalog && (
-          <GamesView lang={lang} log={games} onChange={setGames} decks={decks} legendOf={deckLegend} legends={legends} onOpenDeck={openDeck} />
         )}
 
         {tab === 'collection' && binderView == null && !wishOpen && !valueOpen && (
@@ -6140,7 +6103,7 @@ export default function App() {
           legends={legendNames}
           records={!player ? 'noplayer' : counted && Object.keys(records.players).length ? 'ready' : officialState === 'busy' ? 'busy' : 'error'}
           progress={officialProgress}
-          onSetup={() => { leaveDialogs(); goFromHome('official') }}
+          onSetup={askRiotId}
           onCount={() => { if (player) void refreshOfficial(player, official) }}
           onSheet={sheetForEvent}
           onExport={shareEvent}
@@ -6202,7 +6165,6 @@ export default function App() {
           deck={historyDeck}
           versions={deckVersions[historyDeck.id] ?? []}
           byId={byId}
-          games={games.filter((g) => g.deckId === historyDeck.id)}
           onRestore={(v) => restoreVersion(historyDeck.id, v)}
           onCopy={(v) => copyVersion(historyDeck, v)}
           onLabel={(v, label) => setDeckVersions((prev) => labelVersion(prev, historyDeck.id, v.from, label))}
@@ -6223,7 +6185,7 @@ export default function App() {
           onClose={() => setSheetFor(null)}
         />
       )}
-      {reviewYear != null && yearData && <YearReviewView lang={lang} review={yearData} onOpenCard={openCardLightbox} onClose={() => setReviewYear(null)} />}
+      {bannerOpen && <BannerPicker lang={lang} cards={cards} owned={(id) => ownedQty(collection[id]) > 0} picked={banner} onPick={setBanner} onClose={() => setBannerOpen(false)} />}
       {spotOpen && (
         <Spotlight
           lang={lang}
@@ -6776,7 +6738,6 @@ export default function App() {
           onPlan={(opp, plan) => savePlan(matchupDeck.id, opp, plan)}
           textOf={(c) => errataFor(c)?.newText || c.rulesText || ''}
           renderRules={(text) => <RulesText text={text} />}
-          ownRecord={(opp) => gameRecord(games.filter((g) => g.opp === opp && g.legend === displayCardName(matchupLegend)))}
           owns={(c) => poolAvailable(c.id)}
           onOpenCard={openCardLightbox}
           openLink={openLink}
@@ -6938,6 +6899,21 @@ export default function App() {
             </div>
           </div>
           <button type="button" className="app-toast-close" aria-label={t(lang, 'decks.shareClose')} onClick={() => setHandPromptDeckId(null)}><Icon name="x" size={14} /></button>
+        </div>
+      )}
+
+      {tab === 'sales' && salesView !== 'review' && sourceHint && !handPrompt && reviewStack.length > 0 && (
+        <div className="app-toast" role="status" aria-live="polite">
+          <span className="app-toast-icon" aria-hidden><Icon name="tag" size={20} /></span>
+          <div className="app-toast-body">
+            <b>{t(lang, reviewStack.length === 1 ? 'review.hintTitle.1' : 'review.hintTitle', { n: reviewStack.length })}</b>
+            <p>{t(lang, 'review.hint')}</p>
+            <div className="app-toast-actions">
+              <button type="button" className="btn small primary" onClick={() => { setSourceHint(false); setSalesView('review') }}><Icon name="tag" />{t(lang, 'sales.viewReview')}</button>
+              <button type="button" className="btn small" onClick={() => setSourceHint(false)}>{t(lang, 'hand.later')}</button>
+            </div>
+          </div>
+          <button type="button" className="app-toast-close" aria-label={t(lang, 'decks.shareClose')} onClick={() => setSourceHint(false)}><Icon name="x" size={14} /></button>
         </div>
       )}
 

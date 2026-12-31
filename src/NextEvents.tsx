@@ -9,17 +9,17 @@ import { EVENT_SEARCH_MAX_KM } from './stores'
 /** More events than this wait behind a button. */
 const SHOWN = 3
 
-/** Top of the Overview's last column: the next events the user is signed up for, each opens in its own window. One
- *  quiet line while there is nothing to show, nothing at all without a Riot ID and a place. */
+/** On the home page: the next events the user is signed up for, each opens in its own window. One quiet line while there
+ *  is nothing to show. */
 export function NextEvents({ lang, player, home, file, state, onSetup, onRefresh, onOpen, onSheet }: {
   lang: Lang
-  player: OfficialPlayer | null
+  player: OfficialPlayer
   /** home place of the event search, empty while there is none */
   home: string
   file: MyEventsFile | null
   state: MyEventsState
-  /** to where the Riot ID or the home place is entered */
-  onSetup: (what: 'player' | 'home') => void
+  /** to where the home place is entered */
+  onSetup: () => void
   onRefresh: () => void
   /** opens the event's window */
   onOpen: (e: MyEvent) => void
@@ -37,13 +37,12 @@ export function NextEvents({ lang, player, home, file, state, onSetup, onRefresh
   const line = (text: string, action?: string, onAction?: () => void, hint?: string) => (
     <p className="sub nx-line" role="status">{text}{action && <button type="button" className="link-btn" title={hint} onClick={onAction}>{action}</button>}</p>
   )
-  if (!player) return home ? line(t(lang, 'myev.needPlayer'), t(lang, 'myev.setPlayer'), () => onSetup('player')) : null
-  if (!home) return line(t(lang, 'myev.needHome'), t(lang, 'myev.setHome'), () => onSetup('home'), t(lang, 'myev.homeHint'))
+  if (!home) return line(t(lang, 'myev.needHome'), t(lang, 'myev.setHome'), onSetup, t(lang, 'myev.homeHint'))
 
   // Found for another Riot ID: somebody else's events.
   const mine = file?.who === riotKey(player) ? file : null
   const events = (mine?.items ?? []).filter((e) => !isOver(e, now))
-  const noPlace = state === 'noplace' && line(t(lang, 'myev.noPlace', { place: home }), t(lang, 'myev.changePlace'), () => onSetup('home'), t(lang, 'myev.homeHint'))
+  const noPlace = state === 'noplace' && line(t(lang, 'myev.noPlace', { place: home }), t(lang, 'myev.changePlace'), onSetup, t(lang, 'myev.homeHint'))
   if (!mine || !events.length) {
     if (noPlace) return noPlace
     if (state === 'error') return line(t(lang, 'myev.failed'), t(lang, 'official.refresh'), onRefresh)

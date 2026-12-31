@@ -214,7 +214,7 @@ export function sheetHtml(lang: Lang, deck: Deck, byId: Map<string, Card>, info:
 <body>
 <header>
 <h1>${t(lang, 'sheet.p.title')}<small>Riftbound Constructed</small></h1>
-<dl>${field('sheet.name', info.name)}${field('official.riotId', info.riotId)}${field('games.date', date)}${field('games.event', info.event)}${field('sheet.deck', deck.name, ' class="wide"')}</dl>
+<dl>${field('sheet.name', info.name)}${field('official.riotId', info.riotId)}${field('sheet.date', date)}${field('sheet.event', info.event)}${field('sheet.deck', deck.name, ' class="wide"')}</dl>
 </header>
 <main>
 <div>

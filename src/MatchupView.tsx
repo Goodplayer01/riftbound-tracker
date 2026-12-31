@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { cardThumb } from './cardImages'
 import { displayCardName, matchCardByName } from './deckHelpers'
-import type { GameRecord } from './games'
 import { Icon } from './Icon'
 import { t, type Lang } from './i18n'
 import { legendKey, loadMatchups, matchupRows, type MatchupRow, type MatchupsFile } from './matchups'
@@ -67,7 +66,6 @@ export function MatchupView({
   onPlan,
   textOf,
   renderRules,
-  ownRecord,
   owns,
   onOpenCard,
   openLink,
@@ -88,8 +86,6 @@ export function MatchupView({
   /** rules text of a card, errata first */
   textOf: (c: Card) => string
   renderRules: (text: string) => ReactNode
-  /** the player's own matches with this Legend against another one (full name) */
-  ownRecord: (opp: string) => GameRecord
   /** copies the player has for decks, all prints of the card */
   owns: (c: Card) => number
   onOpenCard: (c: Card) => void
@@ -312,7 +308,6 @@ export function MatchupView({
   )
 
   const row = opp ? rows.get(opp) : undefined
-  const own = opp ? ownRecord(opp) : null
 
   return (
     <div className="card-lightbox" role="dialog" aria-modal="true" aria-labelledby="mu-title" onClick={onClose}>
@@ -340,7 +335,6 @@ export function MatchupView({
                   <Thumb c={oppCard} />
                   <div className="grow">
                     <h3>{t(lang, 'mu.vs', { legend: legend.name, opp })}</h3>
-                    {own && own.n > 0 && <p className="sub">{t(lang, 'mu.own', { w: own.wins, l: own.losses, d: own.draws, wr: pct(own.wr) })}</p>}
                     {row?.wr != null && <p className="sub">{t(lang, row.games < FEW_GAMES ? 'mu.communityFew' : 'mu.community', { wr: pct(row.wr), n: row.games })}</p>}
                   </div>
                   {!isEmptyPlan(plan) && (

@@ -1,6 +1,5 @@
 import { cleanCopyBook, type CopyBook } from './copies.ts'
 import { cleanSoldLog, type SoldEntry } from './soldLog.ts'
-import { cleanGames, type GameEntry } from './games.ts'
 import { RIOT_START, cleanOfficial, oldEvents, type OfficialFile, type OfficialPlayer } from './official.ts'
 import { cleanRecords, type RecordsFile } from './playerRecords.ts'
 import { cleanDeckVersions, type DeckVersions } from './deckHistory.ts'
@@ -118,17 +117,6 @@ export function saveSoldLog(s: SoldEntry[]) {
   writeJson(SOLD_LOG_KEY, s)
 }
 
-/** The player's own matches (`src/games.ts`), newest first. */
-const GAMES_KEY = 'rb.games.v1'
-
-export function loadGames(): GameEntry[] {
-  return cleanGames(readJson(GAMES_KEY, []))
-}
-
-export function saveGames(g: GameEntry[]) {
-  writeJson(GAMES_KEY, g)
-}
-
 /** The user's Riot ID and the official matches found so far (`src/official.ts`).
  *  The v1 keys held the same from eloshowdown.com (version 2.2) and are only read once, by `loadOldEvents`. */
 const PLAYER_KEY = 'rb.player.v2'
@@ -213,17 +201,36 @@ export function saveRulingsFile(f: RulingsFile | null) {
   writeExtra(RULINGS_KEY, f)
 }
 
-/** Small things this PC remembers, not in a backup (it is shared with friends, and `name` is the player's real one): `name` for the deck registration sheet, `year` whose review was dismissed. */
+/** Small things this PC remembers, not in a backup (it is shared with friends, and `name` is the player's real one):
+ *  `name` for the deck registration sheet. */
 const NOTED_KEY = 'rb.noted.v1'
-export type Noted = { name?: string; year?: number }
+export type Noted = { name?: string }
 
 export function loadNoted(): Noted {
   const n = readJson<Record<string, unknown>>(NOTED_KEY, {})
-  return { ...(typeof n.name === 'string' ? { name: n.name } : {}), ...(typeof n.year === 'number' ? { year: n.year } : {}) }
+  return typeof n.name === 'string' ? { name: n.name } : {}
 }
 
 export function saveNoted(n: Noted) {
   writeExtra(NOTED_KEY, n)
+}
+
+/** The print the banner of the home page wears, null for the Legend played last. */
+const BANNER_KEY = 'rb.banner.v1'
+
+export function loadBanner(): string | null {
+  try {
+    const id: unknown = JSON.parse(localStorage.getItem(BANNER_KEY) ?? 'null')
+    return typeof id === 'string' && id ? id : null
+  } catch {
+    return null
+  }
+}
+
+export function saveBanner(id: string | null) {
+  // As JSON: a backup holding a plain string under this key would be turned down as unreadable.
+  if (id) localStorage.setItem(BANNER_KEY, JSON.stringify(id))
+  else localStorage.removeItem(BANNER_KEY)
 }
 
 const COPIES_KEY = 'rb.copies.v1'

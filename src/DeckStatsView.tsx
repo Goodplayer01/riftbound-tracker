@@ -124,9 +124,9 @@ export function DeckStatsView({ lang, deck, byId, domainIcon, onOpenCard, onClos
                   <span>{turn === 0 ? t(lang, 'ds.opening') : t(lang, 'ds.byTurn', { n: turn })}</span>
                   <input type="range" min={0} max={MAX_TURN} value={turn} onChange={(e) => setTurn(Number(e.target.value))} />
                 </label>
-                <div className="hand-seg" role="group" aria-label={t(lang, 'games.start')}>
-                  <button type="button" className={first ? 'active' : ''} aria-pressed={first} onClick={() => setFirst(true)}>{t(lang, 'games.first')}</button>
-                  <button type="button" className={first ? '' : 'active'} aria-pressed={!first} onClick={() => setFirst(false)}>{t(lang, 'games.second')}</button>
+                <div className="hand-seg" role="group" aria-label={t(lang, 'ds.start')}>
+                  <button type="button" className={first ? 'active' : ''} aria-pressed={first} onClick={() => setFirst(true)}>{t(lang, 'ds.first')}</button>
+                  <button type="button" className={first ? '' : 'active'} aria-pressed={!first} onClick={() => setFirst(false)}>{t(lang, 'ds.second')}</button>
                 </div>
                 <button type="button" className={`chip${mulligan ? ' active' : ''}`} aria-pressed={mulligan} title={t(lang, 'ds.mulliganHint')} onClick={() => setMulligan(!mulligan)}>{t(lang, 'ds.mulligan')}</button>
               </div>

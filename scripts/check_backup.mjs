@@ -26,6 +26,7 @@ const user = {
   'rb.sales.v1': JSON.stringify({ a: 1 }),
   'rb.borrowed.v1': JSON.stringify([{ id: 'g', name: 'Tim', cards: {} }]),
   'rb.storeHome.v1': 'Köln',
+  'rb.banner.v1': '"ogn-303-star-298"',
   'riftbound-lang': 'de',
   'riftbound-hide-nexus-night': '1',
   // Never in a backup: caches, the personal token, the app's own snapshots.
@@ -58,6 +59,8 @@ assert(s.cards === 1 && s.copies === 3 && s.decks === 2 && s.wish === 1 && s.sal
 // A fresh install (only the language set) is empty, so no automatic backup pushes the real one down.
 assert(isEmptyBackup(makeBackup(store({ 'riftbound-lang': 'de', 'rb.collection.v1': '{}' }), '1')), 'fresh install is empty')
 assert(!isEmptyBackup(parsed), 'real data is not empty')
+assert(!isEmptyBackup(makeBackup(store({ 'rb.games.v1': '[{}]' }), '1')), 'the old match log counts, although the app no longer shows it')
+assert(!isBackupKey('rb.official.v2') && isBackupKey('rb.player.v2') && isBackupKey('rb.banner.v1'), 'official matches come back by themselves, the Riot ID and the banner do not')
 
 // Bad files change nothing.
 assert(parseBackup('not json') === 'invalid', 'not json')

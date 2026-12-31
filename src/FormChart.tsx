@@ -1,6 +1,5 @@
 import { useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react'
-import { gameRecord } from './games'
-import { recordText } from './GamesView'
+import { gameRecord, recordText } from './games'
 import { t, type Lang } from './i18n'
 import type { OfficialEvent } from './official'
 import { localDay } from './soldLog'

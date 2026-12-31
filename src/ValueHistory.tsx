@@ -52,7 +52,7 @@ export function ValueHistory(props: {
     if (range === 'all' || points.length === 0) return points
     const cut = Date.parse(points[points.length - 1].at) - Number(range) * DAY
     const inRange = points.filter((p) => Date.parse(p.at) > cut)
-    // The newest snapshot at least that old is where the range starts, as on the Overview.
+    // The newest snapshot at least that old is where the range starts, as on the home page.
     const before = points.filter((p) => Date.parse(p.at) <= cut).pop()
     return before ? [before, ...inRange] : inRange
   }, [points, range])
