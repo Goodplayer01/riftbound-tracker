@@ -1,7 +1,5 @@
 /** Every deck's earlier lists, kept by themselves while it is edited (`rb.deckVersions.v1`). */
 import { cardKey, sectionOf, SECTION_ORDER } from './deckHelpers.ts'
-import { gameRecord, type GameEntry, type GameRecord } from './games.ts'
-import { localDay } from './soldLog.ts'
 import type { Card, Deck, DeckCard, DeckSection } from './types'
 
 /** One list of a deck. The newest version is always the deck as it is now. */
@@ -13,11 +11,10 @@ export type DeckVersion = {
   /** The cards in deck order (`packList`). */
   cards: string
   label?: string
-  /** Done changing (it was played, or a later version followed): the next change starts a new one. */
+  /** Done changing (the deck went back from it, or a later version followed): the next change starts a new one. */
   closed?: true
-  /** Matches logged while this was the deck's list. */
+  /** Both from the match log the app had up to 2.5.1: kept as they are, nothing reads them. */
   games?: string[]
-  /** Set when the version after it was dropped (`MAX_VERSIONS`): from then on the deck had another list. */
   until?: string
 }
 /** By deck id, oldest first. */
@@ -70,8 +67,7 @@ const heldBy = (list: DeckVersion[], cards: string) => list.some((v) => sameList
 function capped(list: DeckVersion[]): DeckVersion[] {
   if (list.length <= MAX_VERSIONS) return list
   const gone = Math.max(1, list.findIndex((v, i) => i > 0 && i < list.length - 2 && !v.label))
-  const before = list[gone - 1]
-  return capped([...list.slice(0, gone - 1), { ...before, until: before.until ?? list[gone].from }, ...list.slice(gone + 1)])
+  return capped(list.filter((_, i) => i !== gone))
 }
 
 /** One deck's history with its present list. The same array when the list did not change. */
@@ -120,39 +116,10 @@ export function keepCurrent(book: DeckVersions, deckId: string): DeckVersions {
   return { ...book, [deckId]: [...list.slice(0, -1), { ...last, closed: true }] }
 }
 
-/** The matches of the present list, by their day: it stays as it is and remembers them, so another change on the same
- *  day does not take them along. The same object when all of them are noted already. */
-export function notePlayed(book: DeckVersions, games: GameEntry[]): DeckVersions {
-  let next = book
-  for (const g of games) {
-    const list = listOf(next, g.deckId ?? '')
-    const last = list.at(-1)
-    if (!last?.cards || localDay(new Date(last.from)) > g.at || list.some((v) => v.games?.includes(g.id))) continue
-    next = { ...next, [g.deckId!]: [...list.slice(0, -1), { ...last, closed: true, games: [...(last.games ?? []), g.id] }] }
-  }
-  return next
-}
-
 /** Names a version, an empty name takes it away again. */
 export function labelVersion(book: DeckVersions, deckId: string, from: string, label: string): DeckVersions {
   const text = label.trimStart().slice(0, MAX_LABEL) || undefined
   return { ...book, [deckId]: listOf(book, deckId).map((v) => (v.from === from ? { ...v, label: text } : v)) }
-}
-
-/** The deck's own matches per version (by `from`). The log only knows days: a match belongs to the last version that
- *  began on or before its day. On a day the list changed, the version it was logged with wins. */
-export function versionRecords(list: DeckVersion[], games: GameEntry[]): Map<string, GameRecord> {
-  const days = list.map((v) => localDay(new Date(v.from)))
-  const played = new Map<string, GameEntry[]>()
-  for (const g of games) {
-    const byDay = days.reduce((last, day, i) => (day <= g.at ? i : last), -1)
-    const logged = list.findIndex((v, i) => v.games?.includes(g.id) && days[i] <= g.at && (i === list.length - 1 || g.at <= days[i + 1]))
-    const v = list[logged < 0 ? byDay : logged]
-    // Played before the history began, or with a version that was dropped.
-    if (!v || (logged < 0 && v.until && localDay(new Date(v.until)) <= g.at)) continue
-    played.set(v.from, [...(played.get(v.from) ?? []), g])
-  }
-  return new Map([...played].map(([from, log]) => [from, gameRecord(log)]))
 }
 
 /** One line of a comparison: `n` copies of a card (`id` is the print to show), `from` only for a moved one. */

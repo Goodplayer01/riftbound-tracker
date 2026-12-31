@@ -1,7 +1,6 @@
 import { readFileSync } from 'node:fs'
-import { cleanDeckVersions, diffLists, keepCurrent, labelVersion, MAX_LABEL, MAX_VERSIONS, notePlayed, packList, recordVersions, sameList, unpackList, versionRecords } from '../src/deckHistory.ts'
+import { cleanDeckVersions, diffLists, keepCurrent, labelVersion, MAX_LABEL, MAX_VERSIONS, packList, recordVersions, sameList, unpackList } from '../src/deckHistory.ts'
 import { SECTION_ORDER, swapPrint } from '../src/deckHelpers.ts'
-import { localDay } from '../src/soldLog.ts'
 
 function assert(cond, msg) {
   if (!cond) throw new Error(msg)
@@ -17,7 +16,6 @@ const list = (text) => text.split(' ').filter(Boolean).map((x) => {
 })
 /** Minutes after 1 December 2026, 18:00 local time. */
 const at = (min) => new Date(2026, 11, 1, 18, min)
-const day = (n) => `2026-12-${String(n).padStart(2, '0')}`
 const deck = (cards, o = {}) => ({ id: 'd', name: 'Deck', updatedAt: at(0).toISOString(), cards: typeof cards === 'string' ? list(cards) : cards, ...o })
 const pack = (text) => packList(list(text))
 const lists = (book, id = 'd') => (book[id] ?? []).map((v) => v.cards)
@@ -127,7 +125,6 @@ assert(book.d.length === MAX_VERSIONS, `${book.d.length} versions`)
 assert(book.d[0].cards.endsWith('c0') && book.d.at(-1).cards.endsWith('c59') && book.d.at(-2).cards.endsWith('c58'), 'first, current and the one just left are there')
 assert(book.d[1].label === 'Behalten' && book.d[2].cards.endsWith('c22'), `the named one stays, the oldest others went: ${book.d[2].cards}`)
 assert(book.d.every((v, i) => i === 0 || v.from > book.d[i - 1].from), 'still in order')
-assert(book.d[0].until === at(60).toISOString() && book.d[1].until === at(6 * 60).toISOString() && !book.d[2].until, 'where versions are missing, the one before knows since when')
 for (const v of book.d.slice(0, -1)) book = labelVersion(book, 'd', v.from, 'Name')
 book = recordVersions(book, [deck('1l:leg 1m:last')], at(60 * 60))
 assert(book.d.length === MAX_VERSIONS && book.d[0].cards.endsWith('c0') && book.d[1].cards.endsWith('c22') && book.d.at(-2).cards.endsWith('c59') && book.d.at(-1).cards.endsWith('last'), 'when all others have names, the oldest named one goes and not the list just left')
@@ -164,34 +161,6 @@ expect(`2m:${base}`, `2m:${other}`, `+2main:${other} -2main:${base} ~ =`)
 expect('6r:ogn-007-298 6r:ogn-166-298', '7r:ogn-007-298 5r:ogn-166-298', '+1rune:ogn-007-298 -1rune:ogn-166-298 ~ =')
 assert(diff(`3m:${base}`, swapPrint(list(`3m:${base}`), 'main', base, alt, 2)) === `+ - ~ =2:${base}>${alt}`, 'the button "Swap to this" is no change of the list')
 
-// —— Matches per version ——
-const game = (id, at, won, lost, deckId = 'd') => ({ id, at, deckId, deck: 'Deck', legend: '', opp: '', won, lost })
-/** Versions that began on the given days at noon. */
-const began = (...days) => days.map((n) => ({ from: new Date(2026, 11, n, 12).toISOString(), at: new Date(2026, 11, n, 12).toISOString(), cards: `${n}ma` }))
-const records = (versions, games) => { const r = versionRecords(versions, games); return versions.map((v) => { const x = r.get(v.from); return x ? `${x.wins}-${x.losses}-${x.draws}` : '' }).join(' ') }
-let vs = began(5, 10, 12)
-assert(records(vs, [game('1', day(1), 2, 0), game('2', day(5), 2, 0), game('3', day(9), 0, 2), game('4', day(10), 1, 1), game('5', day(24), 2, 1)]) === '1-1-0 0-0-1 1-0-0', `by day, matches before the first version belong to none: ${records(vs, [])}`)
-assert(records(began(5, 20, 8), [game('1', day(10), 2, 0)]) === '  1-0-0', 'also after the clock was set back')
-// Played, logged and then changed on the same evening: the match stays with the list it was played with.
-book = recordVersions({}, [deck('3m:a')], at(0))
-const played = [game('p', day(1), 2, 0)]
-next = notePlayed(book, played)
-assert(next !== book && next.d[0].closed && notePlayed(next, played) === next, 'a match closes the list it was played with, once')
-next = recordVersions(next, [deck('2m:a 1m:b')], at(5))
-assert(is(next, '3m:a', '2m:a 1m:b'), 'so the next change starts a new version')
-next = notePlayed(next, [game('q', day(1), 0, 2)])
-assert(records(next.d, [...played, game('q', day(1), 0, 2)]) === '1-0-0 0-1-0', 'two lists on one day, each with its own match')
-assert(records(next.d, [game('r', day(1), 0, 2)]) === ' 0-1-0', 'without a note the day decides')
-assert(records(next.d, [game('p', day(3), 2, 0)]) === ' 1-0-0', 'so it does when the match gets another day later on')
-assert(records(next.d, [game('p', '2026-11-03', 2, 0)]) === ' ', 'or one from before the history')
-assert(notePlayed(next, [game('s', '2026-11-30', 2, 0)]) === next, 'an older match leaves the list alone')
-assert(notePlayed(next, [{ ...game('s', day(1), 2, 0), deckId: undefined }, game('s', day(1), 2, 0, 'weg')]) === next, 'so does one without a deck or of a deleted one')
-assert(notePlayed(recordVersions(book, [deck('')], at(40)), played).d.at(-1).cards === '', 'nobody plays an empty deck')
-// The matches of a dropped version are not put down to the one before it.
-vs = began(5, 12)
-vs[0].until = new Date(2026, 11, 8, 12).toISOString()
-assert(records(vs, [game('1', day(7), 2, 0), game('2', day(9), 0, 2), game('3', day(12), 0, 2)]) === '1-0-0 0-1-0', `a gap in the history: ${records(vs, [game('2', day(9), 0, 2)])}`)
-
 // —— Whatever is stored, the app starts ——
 for (const raw of [null, undefined, 0, 'x', [], [1], { d: null }, { d: 'x' }, { d: {} }, { d: [null, 1, 'x', {}, { from: 'gestern', cards: '1ma' }, { from: at(0).toISOString() }, { from: at(0).toISOString(), cards: 'kaputt' }] }]) {
   assert(JSON.stringify(cleanDeckVersions(raw)) === '{}', `nothing usable in ${JSON.stringify(raw)}`)
@@ -199,9 +168,9 @@ for (const raw of [null, undefined, 0, 'x', [], [1], { d: null }, { d: 'x' }, { 
 const ok = { from: at(0).toISOString(), at: at(5).toISOString(), cards: '3ma 1lleg' }
 const cleaned = cleanDeckVersions({ d: [ok, null, { ...ok, cards: '1mb' }, { from: at(60).toISOString(), at: 7, cards: '3ma kaputt', label: '  Name ', closed: 'ja', games: ['g', 1, null], until: 'nie' }], e: [{}] })
 assert(JSON.stringify(cleaned) === JSON.stringify({ d: [ok, { from: at(60).toISOString(), at: at(60).toISOString(), cards: '3ma', label: 'Name', games: ['g'] }] }), `usable parts stay: ${JSON.stringify(cleaned)}`)
-assert(JSON.stringify(cleanDeckVersions(JSON.parse(JSON.stringify(next)))) === JSON.stringify(next), 'what the app writes comes back as it was')
+assert(JSON.stringify(cleanDeckVersions(JSON.parse(JSON.stringify(named)))) === JSON.stringify(cleanDeckVersions(named)), 'what the app writes comes back as it was')
 
-// —— Random evenings: no list the user left, played or named ever goes missing ——
+// —— Random evenings: no list the user left or named ever goes missing ——
 let seed = 7
 const rnd = (n) => { seed = (seed * 1103515245 + 12345) % 2147483648; return Math.floor((seed / 2147483648) * n) }
 const pick = (a) => a[rnd(a.length)]
@@ -211,13 +180,12 @@ for (let run = 0; run < 150; run++) {
   let b = {}
   let cur = []
   let min = 0
-  const log = []
   /** Lists that must be somewhere in the history. */
   const must = []
   const keep = () => { if (cur.length) must.push(packList(cur)) }
   for (let step = 0; step < 60; step++) {
     const before = packList(cur)
-    const op = rnd(12)
+    const op = rnd(11)
     min += 1 + rnd(5)
     if (op < 6) {
       const section = pick(['main', 'sideboard'])
@@ -241,23 +209,17 @@ for (let run = 0; run < 150; run++) {
       keep()
       b = keepCurrent(b, 'd')
       cur = unpackList(pick(b.d).cards)
-    } else if (op === 10) {
-      if (cur.length) { keep(); log.push({ ...game(`g${step}`, localDay(at(min)), 2, 0), list: packList(cur) }) }
-    } else if (op === 11 && b.d) {
+    } else if (op === 10 && b.d) {
       if (cur.length) { keep(); b = labelVersion(b, 'd', b.d.at(-1).from, `Name ${step}`) }
     }
     const d = deck(cur, { updatedAt: at(min).toISOString() })
-    b = notePlayed(recordVersions(b, [d], at(min)), log)
+    b = recordVersions(b, [d], at(min))
     const why = `run ${run}, step ${step}, op ${op}: ${before} -> ${packList(cur)}: ${show(b)}`
-    assert(notePlayed(recordVersions(b, [d], at(min)), log) === b, `settles at once (${why})`)
+    assert(recordVersions(b, [d], at(min)) === b, `settles at once (${why})`)
     assert(cur.length ? sameList(b.d.at(-1).cards, packList(cur)) : !b.d || !b.d.at(-1).cards, `the newest version is the deck (${why})`)
     assert(!b.d || new Set(b.d.map((v) => v.from)).size === b.d.length, `every version has its own time (${why})`)
     if ((b.d?.length ?? 0) >= MAX_VERSIONS) break
     for (const m of must) assert(b.d.some((v) => sameList(v.cards, m)), `lost ${m} (${why})`)
-    for (const g of log) {
-      const [from] = versionRecords(b.d, [g]).keys()
-      assert(sameList(b.d.find((v) => v.from === from)?.cards ?? '', g.list), `match ${g.id} left the list ${g.list} (${why})`)
-    }
   }
 }
 
@@ -291,7 +253,6 @@ assert(ms < 10, `${ms.toFixed(2)} ms per unchanged call`)
 for (const id of ['constructor', 'toString']) {
   const odd = { id, name: 'x', cards: [{ id: 'ogn-001-298', qty: 1, section: 'main' }], updatedAt: '2026-12-01T10:00:00.000Z' }
   if (recordVersions({}, [odd])[id]?.length !== 1) throw new Error(`deck id ${id}`)
-  notePlayed({}, [{ id: 'g', at: '2026-12-02', deckId: id, deck: 'x', legend: '', opp: '', won: 1, lost: 0 }])
 }
 
 console.log('check_deckhistory ok')

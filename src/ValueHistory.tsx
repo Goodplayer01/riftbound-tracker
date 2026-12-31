@@ -1,41 +1,32 @@
-import { useMemo, useState, type MouseEvent } from 'react'
+import { useMemo, useState, type CSSProperties, type ReactNode } from 'react'
+import { fmtSignedEur } from './CopyEditor'
+import { displayCardName } from './deckHelpers'
 import { Icon } from './Icon'
 import { fmtEur, t, type Lang } from './i18n'
+import { Thumb } from './MatchupView'
+import { RollingSum } from './motion'
 import { priceMovers, valueAt, type Mover, type PricePoint } from './priceHistory'
 import type { Collection } from './storage'
 import type { Card } from './types'
-import { cardThumb } from './cardImages'
+import { ValueChart } from './ValueChart'
 
-type Range = '30' | '90' | '365' | 'all'
+const RANGES = ['7', '30', '90', '365', 'all'] as const
+export type ValueRange = (typeof RANGES)[number]
+const DAY = 86400000
 
 /** Copies of one card with a purchase price: what they cost and what they are worth today. */
 export type InvestRow = { card: Card; copies: number; paid: number; worth: number }
 
-const W = 760
-const H = 220
-const PAD = { top: 16, right: 16, bottom: 26, left: 64 }
-
-function fmtDate(lang: Lang, at: string, withYear = false) {
-  return new Date(at).toLocaleDateString(lang === 'de' ? 'de-DE' : 'en-GB', withYear
-    ? { day: 'numeric', month: 'short', year: 'numeric' }
-    : { day: 'numeric', month: 'short' })
+function fmtPct(lang: Lang, from: number, to: number) {
+  if (from <= 0) return ''
+  const pct = ((to - from) / from) * 100
+  const s = new Intl.NumberFormat(lang === 'de' ? 'de-DE' : 'en-GB', { maximumFractionDigits: Math.abs(pct) < 100 ? 1 : 0, signDisplay: 'exceptZero' }).format(pct)
+  return `${s.replace('-', '−')} %`
 }
 
-function pct(from: number, to: number) {
-  if (from <= 0) return null
-  return ((to - from) / from) * 100
-}
+const tone = (n: number) => (n < 0 ? 'value-down' : 'value-up')
 
-function fmtPct(lang: Lang, p: number | null) {
-  if (p == null) return ''
-  const s = new Intl.NumberFormat(lang === 'de' ? 'de-DE' : 'en-GB', { maximumFractionDigits: 1, signDisplay: 'exceptZero' }).format(p)
-  return `${s} %`
-}
-
-function fmtSigned(lang: Lang, n: number) {
-  return `${n > 0 ? '+' : n < 0 ? '−' : ''}${fmtEur(lang, Math.abs(n))}`
-}
-
+/** What the collection was worth over time, what moved it, and what the bought cards have gained. */
 export function ValueHistory(props: {
   lang: Lang
   points: PricePoint[]
@@ -44,208 +35,130 @@ export function ValueHistory(props: {
   weighted: Collection
   byId: Map<string, Card>
   invest: { copies: number; paid: number; worth: number; rows: InvestRow[] }
+  /** the range it opens with */
+  start: ValueRange
   onBack: () => void
   onOpenCard: (c: Card) => void
 }) {
-  const { lang, points, collection, byId } = props
-  const [range, setRange] = useState<Range>('90')
-  const [hover, setHover] = useState<number | null>(null)
+  const { lang, points, collection, byId, invest } = props
+  const [picked, setPicked] = useState<ValueRange>(props.start)
+
+  // A range longer than the history would only show the same as "All".
+  const days = points.length ? (Date.parse(points[points.length - 1].at) - Date.parse(points[0].at)) / DAY : 0
+  const ranges = RANGES.filter((r) => r === 'all' || Number(r) < days)
+  const range = ranges.includes(picked) ? picked : 'all'
 
   const shown = useMemo(() => {
     if (range === 'all' || points.length === 0) return points
-    const last = Date.parse(points[points.length - 1].at)
-    const cut = last - Number(range) * 86400000
-    const inRange = points.filter((p) => Date.parse(p.at) >= cut)
-    // Keep the last point before the window so the line starts at the left edge of the range.
-    const before = points.filter((p) => Date.parse(p.at) < cut).pop()
+    const cut = Date.parse(points[points.length - 1].at) - Number(range) * DAY
+    const inRange = points.filter((p) => Date.parse(p.at) > cut)
+    // The newest snapshot at least that old is where the range starts, as on the home page.
+    const before = points.filter((p) => Date.parse(p.at) <= cut).pop()
     return before ? [before, ...inRange] : inRange
   }, [points, range])
 
   const series = useMemo(() => shown.map((p) => ({ at: p.at, eur: valueAt(p, props.weighted) })), [shown, props.weighted])
-
-  const movers = useMemo(() => {
-    if (shown.length < 2) return { up: [] as Mover[], down: [] as Mover[] }
-    return priceMovers(shown[0], shown[shown.length - 1], collection, byId, 8)
-  }, [shown, collection, byId])
+  const movers = useMemo(() => (shown.length < 2
+    ? { up: [] as Mover[], down: [] as Mover[] }
+    : priceMovers(shown[0], shown[shown.length - 1], collection, byId, 8)
+  ), [shown, collection, byId])
+  const gains = useMemo(() => {
+    const rows = invest.rows.map((r) => ({ ...r, gain: r.worth - r.paid })).sort((a, b) => b.gain - a.gain)
+    return { up: rows.filter((r) => r.gain >= 0).slice(0, 10), down: rows.filter((r) => r.gain < 0).reverse().slice(0, 10) }
+  }, [invest])
 
   const now = series[series.length - 1]?.eur ?? 0
-  const start = series[0]?.eur ?? 0
-  const change = now - start
+  const first = series[0]?.eur ?? 0
+  const longDay = (at: string) => new Date(at).toLocaleDateString(lang === 'de' ? 'de-DE' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric' })
 
-  const chart = useMemo(() => {
-    if (series.length < 2) return null
-    const t0 = Date.parse(series[0].at)
-    const t1 = Date.parse(series[series.length - 1].at)
-    let lo = Math.min(...series.map((s) => s.eur))
-    let hi = Math.max(...series.map((s) => s.eur))
-    if (hi - lo < 1) { lo -= 1; hi += 1 }
-    const padY = (hi - lo) * 0.1
-    lo = Math.max(0, lo - padY)
-    hi += padY
-    const x = (at: string) => PAD.left + ((Date.parse(at) - t0) / Math.max(1, t1 - t0)) * (W - PAD.left - PAD.right)
-    const y = (eur: number) => PAD.top + (1 - (eur - lo) / (hi - lo)) * (H - PAD.top - PAD.bottom)
-    const pts = series.map((s) => ({ x: x(s.at), y: y(s.eur), ...s }))
-    const line = pts.map((p, i) => `${i ? 'L' : 'M'}${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ')
-    const area = `${line} L${pts[pts.length - 1].x.toFixed(1)},${H - PAD.bottom} L${pts[0].x.toFixed(1)},${H - PAD.bottom} Z`
-    const ticks = [0, 0.5, 1].map((f) => lo + (hi - lo) * f)
-    return { pts, line, area, ticks, y }
-  }, [series])
-
-  function onMove(e: MouseEvent<SVGSVGElement>) {
-    if (!chart) return
-    const box = e.currentTarget.getBoundingClientRect()
-    const mx = ((e.clientX - box.left) / box.width) * W
-    let best = 0
-    chart.pts.forEach((p, i) => { if (Math.abs(p.x - mx) < Math.abs(chart.pts[best].x - mx)) best = i })
-    setHover(best)
-  }
-
-  const investLists = useMemo(() => {
-    const rows = [...props.invest.rows].sort((a, b) => (b.worth - b.paid) - (a.worth - a.paid))
-    return {
-      up: rows.filter((r) => r.worth - r.paid >= 0).slice(0, 10),
-      down: rows.filter((r) => r.worth - r.paid < 0).reverse().slice(0, 10),
-    }
-  }, [props.invest])
-
-  function investList(title: string, list: InvestRow[], cls: string) {
+  /** Two lists side by side on one scale: the longer the tint behind a row, the more it moved. */
+  function lists(up: [string, ReactNode[]], down: [string, ReactNode[]], none: string) {
     return (
-      <section className="panel value-movers">
-        <h3>{title}</h3>
-        {list.length === 0 && <div className="empty">{t(lang, 'invest.none')}</div>}
-        {list.map((r) => (
-          <button key={r.card.id} type="button" className="mover-row" data-card-id={r.card.id} onClick={() => props.onOpenCard(r.card)}>
-            {r.card.image ? <img src={cardThumb(r.card)} alt="" loading="lazy" decoding="async" /> : <span className="mover-img" />}
-            <span className="mover-name">
-              <b>{r.card.name}</b>
-              <span className="sub">{r.card.code} · {r.copies}x</span>
-            </span>
-            <span className="mover-price">
-              <span className="sub">{fmtEur(lang, r.paid)} → {fmtEur(lang, r.worth)}</span>
-              <b className={cls}>{fmtSigned(lang, r.worth - r.paid)} <span className="sub">{fmtPct(lang, pct(r.paid, r.worth))}</span></b>
-            </span>
-          </button>
+      <div className="value-movers-row">
+        {[up, down].map(([title, rows]) => (
+          <section key={title} className="panel value-movers">
+            <h3>{title}</h3>
+            {rows.length ? rows : <p className="sub">{none}</p>}
+          </section>
         ))}
-      </section>
+      </div>
     )
   }
+  const row = (key: string, card: Card, sub: string, from: number, to: number, delta: number, most: number) => (
+    <button key={key} type="button" className={`mover-row vh-row${delta < 0 ? ' down' : ''}`} style={{ '--share': Math.abs(delta) / (most || 1) } as CSSProperties} data-card-id={card.id} onClick={() => props.onOpenCard(card)}>
+      <Thumb c={card} />
+      <span className="mover-name"><b>{displayCardName(card)}</b><span className="sub">{card.code} · {sub}</span></span>
+      <span className="mover-price">
+        <b className={tone(delta)}>{fmtSignedEur(lang, delta)}</b>
+        <span className="sub">{fmtEur(lang, from)} → {fmtEur(lang, to)}{from > 0 && ` · ${fmtPct(lang, from, to)}`}</span>
+      </span>
+    </button>
+  )
+  const mostMoved = Math.max(0, ...[...movers.up, ...movers.down].map((m) => Math.abs(m.delta)))
+  const moverRow = (m: Mover) => row(`${m.card.id}-${m.foil}`, m.card, `${m.foil ? 'Foil · ' : ''}${m.copies}×`, m.from, m.to, m.delta, mostMoved)
+  const mostGained = Math.max(0, ...[...gains.up, ...gains.down].map((r) => Math.abs(r.gain)))
+  const gainRow = (r: InvestRow & { gain: number }) => row(r.card.id, r.card, `${r.copies}×`, r.paid, r.worth, r.gain, mostGained)
+  const gain = invest.worth - invest.paid
 
-  const hp = chart && hover != null ? chart.pts[hover] : null
-
-  function moverList(title: string, list: Mover[], cls: string) {
-    return (
-      <section className="panel value-movers">
-        <h3>{title}</h3>
-        {list.length === 0 && <div className="empty">{t(lang, 'value.noMovers')}</div>}
-        {list.map((m) => (
-          <button key={`${m.card.id}-${m.foil}`} type="button" className="mover-row" data-card-id={m.card.id} onClick={() => props.onOpenCard(m.card)}>
-            {m.card.image ? <img src={cardThumb(m.card)} alt="" loading="lazy" decoding="async" /> : <span className="mover-img" />}
-            <span className="mover-name">
-              <b>{m.card.name}</b>
-              <span className="sub">{m.card.code}{m.foil ? ' · Foil' : ''} · {m.copies}x</span>
-            </span>
-            <span className="mover-price">
-              <span className="sub">{fmtEur(lang, m.from)} → {fmtEur(lang, m.to)}</span>
-              <b className={cls}>{fmtSigned(lang, m.delta)} <span className="sub">{fmtPct(lang, pct(m.from, m.to))}</span></b>
-            </span>
-          </button>
-        ))}
-      </section>
-    )
-  }
+  const head = (
+    <header className="binder-head">
+      <button type="button" className="btn icon" title={t(lang, 'collection.back')} aria-label={t(lang, 'collection.back')} onClick={props.onBack}><Icon name="arrow-left" /></button>
+      <h2 className="section-title">{t(lang, 'value.title')}</h2>
+    </header>
+  )
+  if (!Object.values(collection).some((o) => o.qty || o.foil)) return <div className="value-view">{head}<div className="panel empty">{t(lang, 'value.empty')}</div></div>
 
   return (
     <div className="value-view">
-      <div className="toolbar">
-        <button className="btn" onClick={props.onBack}><Icon name="arrow-left" />{t(lang, 'collection.back')}</button>
-        <h2 style={{ margin: 0 }}>{t(lang, 'value.title')}</h2>
-        <span style={{ flex: 1 }} />
-        <div className="hand-seg">
-          {(['30', '90', '365', 'all'] as const).map((r) => (
-            <button key={r} type="button" className={range === r ? 'active' : ''} aria-pressed={range === r} onClick={() => setRange(r)}>
-              {t(lang, `value.range.${r}`)}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      <section className="panel value-chart-panel">
-        <div className="value-stats">
-          <div>
-            <div className="sub">{t(lang, 'value.now')}</div>
-            <div className="value-big">~{fmtEur(lang, now)}</div>
+      {head}
+      <section className="panel">
+        <header className="vh-head">
+          <div className="vh-sum">
+            <small>{t(lang, 'value.now')}</small>
+            <b>{fmtEur(lang, now)}</b>
+            {series.length > 1 && (
+              <p>
+                <b className={tone(now - first)}><RollingSum value={now - first} format={(n) => fmtSignedEur(lang, n)} />{first > 0 && ` (${fmtPct(lang, first, now)})`}</b>
+                {t(lang, 'home.since', { date: longDay(series[0].at) })}
+              </p>
+            )}
           </div>
-          {series.length >= 2 && (
-            <div>
-              <div className="sub">{t(lang, 'value.since', { date: fmtDate(lang, series[0].at, true) })}</div>
-              <div className={`value-big ${change >= 0 ? 'value-up' : 'value-down'}`}>
-                {fmtSigned(lang, change)} <span className="value-pct">{fmtPct(lang, pct(start, now))}</span>
-              </div>
+          {ranges.length > 1 && (
+            <div className="hand-seg">
+              {ranges.map((r) => (
+                <button key={r} type="button" className={range === r ? 'active' : ''} aria-pressed={range === r} onClick={() => setPicked(r)}>
+                  {t(lang, `value.range.${r}`)}
+                </button>
+              ))}
             </div>
           )}
-        </div>
-        {chart ? (
-          <svg className="value-chart" viewBox={`0 0 ${W} ${H}`} onMouseMove={onMove} onMouseLeave={() => setHover(null)} role="img" aria-label={t(lang, 'value.title')}>
-            {chart.ticks.map((v) => (
-              <g key={v}>
-                <line x1={PAD.left} x2={W - PAD.right} y1={chart.y(v)} y2={chart.y(v)} className="value-grid" />
-                <text x={PAD.left - 8} y={chart.y(v) + 4} textAnchor="end" className="value-axis">{fmtEur(lang, v)}</text>
-              </g>
-            ))}
-            <text x={PAD.left} y={H - 6} className="value-axis">{fmtDate(lang, series[0].at)}</text>
-            <text x={W - PAD.right} y={H - 6} textAnchor="end" className="value-axis">{fmtDate(lang, series[series.length - 1].at)}</text>
-            <path d={chart.area} className="value-area" />
-            <path d={chart.line} className="value-line" />
-            {chart.pts.length <= 40 && chart.pts.map((p) => <circle key={p.at} cx={p.x} cy={p.y} r={3} className="value-dot" />)}
-            {hp && (
-              <g>
-                <line x1={hp.x} x2={hp.x} y1={PAD.top} y2={H - PAD.bottom} className="value-cursor" />
-                <circle cx={hp.x} cy={hp.y} r={5} className="value-dot active" />
-                <text x={Math.min(Math.max(hp.x, PAD.left + 70), W - PAD.right - 70)} y={PAD.top + 2} textAnchor="middle" className="value-tip">
-                  {fmtDate(lang, hp.at, true)}: {fmtEur(lang, hp.eur)}
-                </text>
-              </g>
-            )}
-          </svg>
-        ) : (
-          <p className="help">{t(lang, 'value.tooFew')}</p>
-        )}
-        <p className="help" style={{ margin: 0 }}>{t(lang, 'value.help')}</p>
+        </header>
+        {series.length > 1 ? <ValueChart lang={lang} series={series} /> : <p className="help">{t(lang, 'value.tooFew')}</p>}
+        <p className="help vh-note">{t(lang, 'value.help')}</p>
       </section>
 
-      <div className="value-movers-row">
-        {moverList(t(lang, 'value.up'), movers.up, 'value-up')}
-        {moverList(t(lang, 'value.down'), movers.down, 'value-down')}
-      </div>
+      {lists([t(lang, 'value.up'), movers.up.map(moverRow)], [t(lang, 'value.down'), movers.down.map(moverRow)], t(lang, 'value.noMovers'))}
 
-      <section className="panel value-chart-panel">
-        <h3 style={{ margin: 0 }}>{t(lang, 'invest.title')}</h3>
-        {props.invest.copies > 0 ? (
-          <div className="value-stats">
-            <div>
-              <div className="sub">{t(lang, 'invest.paid', { n: props.invest.copies })}</div>
-              <div className="value-big">{fmtEur(lang, props.invest.paid)}</div>
-            </div>
-            <div>
-              <div className="sub">{t(lang, 'invest.worth')}</div>
-              <div className="value-big">~{fmtEur(lang, props.invest.worth)}</div>
-            </div>
-            <div>
-              <div className="sub">{t(lang, 'invest.delta')}</div>
-              <div className={`value-big ${props.invest.worth >= props.invest.paid ? 'value-up' : 'value-down'}`}>
-                {fmtSigned(lang, props.invest.worth - props.invest.paid)} <span className="value-pct">{fmtPct(lang, pct(props.invest.paid, props.invest.worth))}</span>
-              </div>
-            </div>
+      <section className="panel">
+        <div className="vh-invest">
+          <div className="vh-sum">
+            <small>{t(lang, 'invest.title')}</small>
+            {invest.copies > 0 && <b className={tone(gain)}>{fmtSignedEur(lang, gain)}{invest.paid > 0 && <em>{fmtPct(lang, invest.paid, invest.worth)}</em>}</b>}
           </div>
-        ) : null}
-        <p className="help" style={{ margin: 0 }}>{t(lang, 'invest.help')}</p>
-      </section>
-      {props.invest.copies > 0 && (
-        <div className="value-movers-row">
-          {investList(t(lang, 'invest.up'), investLists.up, 'value-up')}
-          {investList(t(lang, 'invest.down'), investLists.down, 'value-down')}
+          {invest.copies > 0 && (
+            <dl className="vh-bars">
+              {([['paid', invest.paid], ['worth', invest.worth]] as const).map(([k, eur]) => (
+                <div key={k} className={k} style={{ '--share': eur / (Math.max(invest.paid, invest.worth) || 1) } as CSSProperties}>
+                  <dt>{t(lang, `invest.${k}`, { n: invest.copies })}</dt>
+                  <dd>{fmtEur(lang, eur)}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
         </div>
-      )}
+        <p className="help vh-note">{t(lang, 'invest.help')}</p>
+      </section>
+      {invest.copies > 0 && lists([t(lang, 'invest.up'), gains.up.map(gainRow)], [t(lang, 'invest.down'), gains.down.map(gainRow)], t(lang, 'invest.none'))}
     </div>
   )
 }

@@ -16,14 +16,18 @@ type Props = {
   highlightId?: string | null
   /** Lines under the store name in the hover tooltip (its next events). */
   tooltipLines?: (h: StoreHit) => string[]
+  /** The store under the pointer, null when it leaves the pin. */
+  onPoint: (id: string | null) => void
+  /** A click on a pin. */
+  onPick: (id: string) => void
 }
 
 const DE_CENTER: [number, number] = [51.1657, 10.4515]
 const DE_ZOOM = 6
 
-function storeDivIcon(selected = false) {
+function storeDivIcon() {
   return L.divIcon({
-    className: 'stores-marker' + (selected ? ' stores-marker-sel' : ''),
+    className: 'stores-marker',
     html: '<span class="stores-marker-dot"></span>',
     iconSize: [18, 18],
     iconAnchor: [9, 9],
@@ -39,7 +43,10 @@ function centerDivIcon() {
   })
 }
 
-export function StoresMap({ center, radiusKm, hits, emptyHint, fitHits = false, highlightId = null, tooltipLines }: Props) {
+export function StoresMap({ center, radiusKm, hits, emptyHint, fitHits = false, highlightId = null, tooltipLines, onPoint, onPick }: Props) {
+  // The markers are only built for new results, so they always call the newest functions.
+  const calls = useRef({ onPoint, onPick })
+  calls.current = { onPoint, onPick }
   const containerRef = useRef<HTMLDivElement | null>(null)
   const mapRef = useRef<L.Map | null>(null)
   const circleRef = useRef<L.Circle | null>(null)
@@ -132,21 +139,14 @@ export function StoresMap({ center, radiusKm, hits, emptyHint, fitHits = false, 
       if (h.lat == null || h.lng == null) continue
       placed.push([h.lat, h.lng])
       const m = L.marker([h.lat, h.lng], { icon: storeDivIcon() })
-      const dist =
-        h.distanceKm != null ? `${h.distanceKm.toFixed(1)} km` : ''
-      m.bindPopup(
-        `<strong>${escapeHtml(h.name)}</strong><br/>${escapeHtml(h.address || '')}` +
-          (dist ? `<br/><span style="opacity:.8">${escapeHtml(dist)}</span>` : ''),
-      )
+      m.on('mouseover', () => calls.current.onPoint(h.id))
+      m.on('mouseout', () => calls.current.onPoint(null))
+      m.on('click', () => calls.current.onPick(h.id))
       const lines = tooltipLines?.(h) || []
       m.bindTooltip(
         `<strong>${escapeHtml(h.name)}</strong>` + lines.map((l) => `<br/>${escapeHtml(l)}`).join(''),
         { direction: 'top', offset: [0, -10], className: 'stores-tooltip' },
       )
-      if (h.id === highlightId) {
-        m.setIcon(storeDivIcon(true))
-        m.setZIndexOffset(1000)
-      }
       markerById.current.set(h.id, m)
       layer.addLayer(m)
     }
@@ -195,20 +195,21 @@ export function StoresMap({ center, radiusKm, hits, emptyHint, fitHits = false, 
     }
 
     map.invalidateSize({ animate: false })
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- the highlight has its own effect below
   }, [center, radiusKm, hits, fitHits, tooltipLines])
 
-  // Only swap the icon of the store under the pointer; rebuilding every marker would close tooltips.
+  // Only a class on the pin that stands out: rebuilding the markers would close an open tooltip. It runs after every
+  // rebuild, so the new pin gets it too.
   useEffect(() => {
     const m = highlightId ? markerById.current.get(highlightId) : undefined
-    if (!m) return
-    m.setIcon(storeDivIcon(true))
+    const pin = m?.getElement()
+    if (!m || !pin) return
+    pin.classList.add('stores-marker-sel')
     m.setZIndexOffset(1000)
     return () => {
-      m.setIcon(storeDivIcon())
+      pin.classList.remove('stores-marker-sel')
       m.setZIndexOffset(0)
     }
-  }, [highlightId, hits])
+  }, [highlightId, center, radiusKm, hits, fitHits, tooltipLines])
 
   return (
     <div className="stores-map-wrap">

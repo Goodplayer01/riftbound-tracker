@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { EventSheet } from './eventSheet'
-import { gameResult, type GameRecord } from './games'
-import { recordText } from './GamesView'
+import { gameResult, recordText, type GameRecord } from './games'
 import { Icon } from './Icon'
 import { t, type Lang } from './i18n'
 import { FEW_GAMES, pct, Thumb, wrClass } from './MatchupView'
@@ -22,7 +21,7 @@ type SortBy = 'name' | 'record' | 'legend' | 'own'
 const winRate = (r: PlayerRecord | null) => (r && r.wins + r.losses ? r.wins / (r.wins + r.losses) : null)
 const matches = (r: PlayerRecord | null) => (r ? r.wins + r.losses + r.draws : 0)
 
-/** One event in a big window, from the Overview and from Local Events: the facts, what to do with it, and who
+/** One event in a big window, from the home page and from Local Events: the facts, what to do with it, and who
  *  plays, with record and last Legend. The list comes live from Riot on every opening. */
 export function EventView({ lang, event, me, against, total, legends, records, progress, onSetup, onCount, onSheet, onExport, onFile, onFresh, openLink, onClose }: {
   lang: Lang
@@ -66,7 +65,7 @@ export function EventView({ lang, event, me, against, total, legends, records, p
       (r) => {
         if (!alive) return
         setLive(r)
-        // Not on the list any more: the row in the Overview says so until the next search drops it.
+        // Not on the list any more: the row on the home page says so until the next search drops it.
         if (me) onFresh(r?.mine ?? { ...event, waitlist: null, checkedIn: false })
       },
       () => { if (alive) setLive((l) => (l === 'loading' ? 'error' : l)) },

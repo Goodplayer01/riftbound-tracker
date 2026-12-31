@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Icon } from './Icon'
 import {
   addSourced,
@@ -28,20 +28,32 @@ export function fmtSignedEur(lang: Lang, n: number) {
   return `${n > 0 ? '+' : n < 0 ? '−' : ''}${fmtEur(lang, Math.abs(n))}`
 }
 
-/** Euro amount field that accepts "3,50" and commits on blur or Enter. */
-export function MoneyInput({ lang, value, onChange, placeholder, label, autoFocus }: {
+/** Euro amount field that accepts "3,50" and commits on blur or Enter; `live` hands every valid amount over while it is
+ *  being typed, so sums beside it keep up. */
+export function MoneyInput({ lang, value, onChange, placeholder = lang === 'de' ? '0,00' : '0.00', label, autoFocus, live }: {
   lang: Lang
   value: number | null
   onChange: (v: number | null) => void
   placeholder?: string
   label: string
   autoFocus?: boolean
+  live?: boolean
 }) {
   const shown = value == null ? '' : value.toLocaleString(lang === 'de' ? 'de-DE' : 'en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
   const [draft, setDraft] = useState(shown)
   const [bad, setBad] = useState(false)
-  useEffect(() => { setDraft(shown); setBad(false) }, [shown])
+  /** The text is left alone while somebody types in it ("7" would turn into "7,00" under their hands). */
+  const typing = useRef(false)
+  useEffect(() => { if (!typing.current) { setDraft(shown); setBad(false) } }, [shown])
+  function type(text: string) {
+    setDraft(text)
+    if (!live) return
+    typing.current = true
+    const v = parseEur(text)
+    if (v !== undefined && v !== value) onChange(v)
+  }
   function commit() {
+    typing.current = false
     const v = parseEur(draft)
     if (v === undefined) { setBad(true); return }
     setBad(false)
@@ -58,7 +70,7 @@ export function MoneyInput({ lang, value, onChange, placeholder, label, autoFocu
         title={label}
         placeholder={placeholder}
         value={draft}
-        onChange={(e) => setDraft(e.target.value)}
+        onChange={(e) => type(e.target.value)}
         onBlur={commit}
         onKeyDown={(e) => { if (e.key === 'Enter') (e.currentTarget as HTMLInputElement).blur() }}
       />

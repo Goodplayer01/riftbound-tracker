@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { BACKUP_GROUPS, isEmptyBackup, makeBackup, parseBackup, restoreBackup, sameGroup, summarizeBackup, type BackupFile, type BackupGroup, type BackupSummary } from './backup'
 import { t, type Lang } from './i18n'
 import { Icon } from './Icon'
+import { onlyWindow } from './windows'
 import type { BackupFileInfo, BackupKind } from './vite-env'
 
 type Listed = BackupFileInfo & { summary: BackupSummary | null }
@@ -17,6 +18,26 @@ export function importJustDone() {
   } catch {
     return false
   }
+}
+
+/** Puts parts of a backup (all by default) in place of the app's own, all of them or none, and starts the window anew.
+ *  `said` are the parts the Backup tab names afterwards; without it the app opens as usual. */
+export async function loadParts(file: BackupFile, parts?: ReadonlySet<BackupGroup>, said?: BackupGroup[]) {
+  const before = makeBackup(localStorage, '')
+  try {
+    restoreBackup(localStorage, file, parts)
+  } catch (e) {
+    restoreBackup(localStorage, before)
+    throw e
+  }
+  try {
+    if (said) sessionStorage.setItem(IMPORT_DONE_KEY, JSON.stringify(said))
+  } catch {
+    // Only the message after the reload is lost.
+  }
+  // In the app the main process reloads: the window's navigation lock blocks location.reload().
+  if (window.riftbound?.reload) await window.riftbound.reload()
+  else location.reload()
 }
 
 async function currentJson() {
@@ -44,12 +65,11 @@ const SUMMARY_ROWS: [keyof BackupSummary, string][] = [
   ['wish', 'backup.wish'],
   ['sales', 'backup.sales'],
   ['borrowed', 'backup.borrowed'],
-  ['games', 'backup.games'],
 ]
 
-/** The main count per part for the now / file comparison; "other" has none. */
+/** The main count per part for the now / file comparison; the Riot ID and "other" have none. */
 const GROUP_COUNT: Record<BackupGroup, keyof BackupSummary | null> = {
-  collection: 'cards', decks: 'decks', wish: 'wish', sales: 'sales', borrowed: 'borrowed', games: 'games', other: null,
+  collection: 'cards', decks: 'decks', wish: 'wish', sales: 'sales', borrowed: 'borrowed', games: null, other: null,
 }
 
 export function BackupView({ lang, skip }: { lang: Lang; skip: (id: string) => boolean }) {
@@ -61,6 +81,12 @@ export function BackupView({ lang, skip }: { lang: Lang; skip: (id: string) => b
   const [confirm, setConfirm] = useState<Confirm | null>(null)
   /** Parts to replace. Starts empty: nothing is overwritten unless it was ticked on purpose. */
   const [picked, setPicked] = useState<ReadonlySet<BackupGroup>>(new Set())
+  useEffect(() => {
+    if (!confirm || busy) return
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && onlyWindow()) setConfirm(null) }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [confirm, busy])
   const now = useMemo(() => summarizeBackup(makeBackup(localStorage, ''), skip), [skip])
   const fmtDate = (ms: number | string) =>
     new Date(ms).toLocaleString(lang === 'de' ? 'de-DE' : 'en-GB', { dateStyle: 'medium', timeStyle: 'short' })
@@ -169,20 +195,7 @@ export function BackupView({ lang, skip }: { lang: Lang; skip: (id: string) => b
       const saved = await api!.backupWrite('before-import', JSON.stringify(pre))
       if (!saved.ok) throw new Error(saved.error)
     }
-    try {
-      restoreBackup(localStorage, confirm.file, picked)
-    } catch (e) {
-      restoreBackup(localStorage, pre)
-      throw e
-    }
-    try {
-      sessionStorage.setItem(IMPORT_DONE_KEY, JSON.stringify([...picked]))
-    } catch {
-      // Only the message after the reload is lost.
-    }
-    // In the app the main process reloads: the window's navigation lock blocks location.reload().
-    if (api?.reload) await api.reload()
-    else location.reload()
+    await loadParts(confirm.file, picked, [...picked])
   })
 
   const kindLabel = (k: BackupKind) => t(lang, `backup.kind.${k}`)

@@ -97,11 +97,11 @@ export function DeckSheetDialog({ lang, deck, decks, byId, rules, defaults, onDe
                 <input className="field" value={info.riotId} maxLength={40} placeholder="Name#TAG" spellCheck={false} onChange={(e) => set({ riotId: e.target.value })} />
               </label>
               <label>
-                {t(lang, 'games.event')}
-                <input className="field" value={info.event} maxLength={80} placeholder={t(lang, 'games.eventPh')} autoFocus={!!defaults.name && !defaults.event} onChange={(e) => set({ event: e.target.value })} />
+                {t(lang, 'sheet.event')}
+                <input className="field" value={info.event} maxLength={80} placeholder={t(lang, 'sheet.eventPh')} autoFocus={!!defaults.name && !defaults.event} onChange={(e) => set({ event: e.target.value })} />
               </label>
               <label>
-                {t(lang, 'games.date')}
+                {t(lang, 'sheet.date')}
                 <input type="date" className="field" value={info.date} onChange={(e) => set({ date: e.target.value })} />
               </label>
               {chooser && (

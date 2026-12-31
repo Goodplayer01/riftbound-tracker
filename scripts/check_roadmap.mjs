@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs'
-import { daysUntil, isRoadmapFile, upcoming } from '../src/roadmap.ts'
+import { daysUntil, headlines, isRoadmapFile, setOf, upcoming } from '../src/roadmap.ts'
 
 function assert(cond, msg) {
   if (!cond) throw new Error(msg)
@@ -24,5 +24,17 @@ const items = [
 ]
 assert(upcoming(items, '2026-10-30').map((i) => i.name).join() === 'Running,Soon,Later', 'upcoming order and filter')
 assert(daysUntil(items[3], '2026-10-30') === 7 && daysUntil(items[1], '2026-10-30') === 0, 'days until start, 0 while running')
+
+// On top: the next date, the next set and the next one in Germany, never one of them twice.
+const top = (list, day) => headlines(list, day).map((h) => `${h.why}:${h.item.name}`).join()
+const german = { kind: 'regional', name: 'Home', from: '2027-05-21', country: 'DE' }
+assert(top([...items, german], '2026-10-30') === 'next:Running,set:Later,germany:Home', 'three different headlines')
+assert(top([...items, german], '2026-12-01') === 'next:Later,germany:Home', 'the next date is the next set: once')
+assert(top([german], '2026-12-01') === 'next:Home' && top([german], '2027-06-01') === '', 'one date, no date')
+
+// A date's set comes from its name.
+const sets = { OGS: 'Proving Grounds', LGC: 'Legacy', 'LGC-NN': 'Legacy', OGN: 'Origins' }
+assert(setOf({ name: 'Regional Championship (Legacy)' }, sets) === 'LGC', 'set in brackets, not its Nexus Night set')
+assert(setOf({ name: 'Proving Grounds, 2nd Edition' }, sets) === 'OGS' && setOf({ name: 'The Reckoning' }, sets) === undefined, 'reprint and a set that is not out')
 
 console.log('ok')

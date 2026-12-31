@@ -3,22 +3,23 @@ import { Icon } from './Icon'
 import { t, type Lang } from './i18n'
 import { DAYS_AHEAD, countdown, isOver, riotKey, type MyEvent, type MyEventsFile, type MyEventsState } from './myEvents'
 import type { OfficialPlayer } from './official'
+import { DayLeaf } from './RecordMarks'
 import { EVENT_SEARCH_MAX_KM } from './stores'
 
 /** More events than this wait behind a button. */
 const SHOWN = 3
 
-/** Top of the Overview's last column: the next events the user is signed up for, each opens in its own window. One
- *  quiet line while there is nothing to show, nothing at all without a Riot ID and a place. */
+/** On the home page: the next events the user is signed up for, each opens in its own window. One quiet line while there
+ *  is nothing to show. */
 export function NextEvents({ lang, player, home, file, state, onSetup, onRefresh, onOpen, onSheet }: {
   lang: Lang
-  player: OfficialPlayer | null
+  player: OfficialPlayer
   /** home place of the event search, empty while there is none */
   home: string
   file: MyEventsFile | null
   state: MyEventsState
-  /** to where the Riot ID or the home place is entered */
-  onSetup: (what: 'player' | 'home') => void
+  /** to where the home place is entered */
+  onSetup: () => void
   onRefresh: () => void
   /** opens the event's window */
   onOpen: (e: MyEvent) => void
@@ -33,16 +34,15 @@ export function NextEvents({ lang, player, home, file, state, onSetup, onRefresh
     return () => window.clearInterval(timer)
   }, [])
 
-  const line = (text: string, action?: string, onAction?: () => void, hint?: string) => (
-    <p className="sub nx-line" role="status">{text}{action && <button type="button" className="link-btn" title={hint} onClick={onAction}>{action}</button>}</p>
+  const line = (text: string, action?: string, onAction?: () => void) => (
+    <p className="sub nx-line" role="status">{text}{action && <button type="button" className="link-btn" onClick={onAction}>{action}</button>}</p>
   )
-  if (!player) return home ? line(t(lang, 'myev.needPlayer'), t(lang, 'myev.setPlayer'), () => onSetup('player')) : null
-  if (!home) return line(t(lang, 'myev.needHome'), t(lang, 'myev.setHome'), () => onSetup('home'), t(lang, 'myev.homeHint'))
+  if (!home) return line(t(lang, 'myev.needHome'), t(lang, 'myev.setHome'), onSetup)
 
   // Found for another Riot ID: somebody else's events.
   const mine = file?.who === riotKey(player) ? file : null
   const events = (mine?.items ?? []).filter((e) => !isOver(e, now))
-  const noPlace = state === 'noplace' && line(t(lang, 'myev.noPlace', { place: home }), t(lang, 'myev.changePlace'), () => onSetup('home'), t(lang, 'myev.homeHint'))
+  const noPlace = state === 'noplace' && line(t(lang, 'myev.noPlace', { place: home }), t(lang, 'myev.changePlace'), onSetup)
   if (!mine || !events.length) {
     if (noPlace) return noPlace
     if (state === 'error') return line(t(lang, 'myev.failed'), t(lang, 'official.refresh'), onRefresh)
@@ -65,19 +65,16 @@ export function NextEvents({ lang, player, home, file, state, onSetup, onRefresh
         return (
           <div key={e.id} className="nx-event">
             <button type="button" className="mover-row home-row nx-row" title={t(lang, 'ev.openHint')} onClick={() => onOpen(e)}>
-              <span className="nx-date">
-                <b>{at.toLocaleDateString(locale, { day: '2-digit', month: '2-digit' })}</b>
-                <span className="sub">{at.toLocaleDateString(locale, { weekday: 'short' })} {at.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' })}</span>
-              </span>
+              <DayLeaf lang={lang} at={at} month />
               <span className="mover-name">
                 <b>{e.name}</b>
-                <span className="sub">{e.store.includes(e.city) ? e.store : [e.store, e.city].filter(Boolean).join(', ')}</span>
-                {e.waitlist != null && <span className="mu-tag">{t(lang, 'myev.wait', { n: e.waitlist })}</span>}
-                {e.checkedIn && <span className="mu-tag"><Icon name="check" size={11} />{t(lang, 'stores.checkedInHint')}</span>}
-              </span>
-              <span className="mover-price">
-                <b>{countdown(lang, e.startsAt, now)}</b>
-                <span className="sub" title={e.capacity ? t(lang, 'myev.places', { n: e.registered, of: e.capacity }) : t(lang, 'stores.playersCount', { n: e.registered })}><Icon name="users" size={12} />{e.registered}{e.capacity ? ` / ${e.capacity}` : ''}</span>
+                <span className="sub">{at.toLocaleDateString(locale, { weekday: 'short' })} {at.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' })} · {e.store.includes(e.city) ? e.store : [e.store, e.city].filter(Boolean).join(', ')}</span>
+                <span className="nx-tags">
+                  <span className="mu-tag trick">{countdown(lang, e.startsAt, now)}</span>
+                  <span className="mu-tag" title={e.capacity ? t(lang, 'myev.places', { n: e.registered, of: e.capacity }) : t(lang, 'stores.playersCount', { n: e.registered })}><Icon name="users" size={12} />{e.registered}{e.capacity ? ` / ${e.capacity}` : ''}</span>
+                  {e.waitlist != null && <span className="mu-tag">{t(lang, 'myev.wait', { n: e.waitlist })}</span>}
+                  {e.checkedIn && <span className="mu-tag"><Icon name="check" size={11} />{t(lang, 'stores.checkedInHint')}</span>}
+                </span>
               </span>
               <Icon name="chevron-right" size={14} />
             </button>

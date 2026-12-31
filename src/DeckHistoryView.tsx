@@ -1,25 +1,21 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { displayCardName, groupPrints, SECTION_LABEL, SECTION_ORDER } from './deckHelpers'
-import { diffLists, MAX_LABEL, MAX_VERSIONS, sameList, unpackList, versionRecords, type DeckVersion, type DiffLine } from './deckHistory'
-import type { GameEntry, GameRecord } from './games'
-import { recordText } from './GamesView'
+import { diffLists, MAX_LABEL, MAX_VERSIONS, sameList, unpackList, type DeckVersion, type DiffLine } from './deckHistory'
 import { Icon } from './Icon'
 import { t, type Lang } from './i18n'
-import { FEW_GAMES, pct, Thumb, wrClass } from './MatchupView'
+import { Thumb } from './MatchupView'
 import type { Card, Deck } from './types'
 
 const PARTS = ['changed', 'since', 'all'] as const
 const copies = (lines: { n: number }[]) => lines.reduce((sum, l) => sum + l.n, 0)
 
-/** A deck's earlier lists: what changed when, how each did in the match log, and back to one of them. */
-export function DeckHistoryView({ lang, deck, versions, byId, games, onRestore, onCopy, onLabel, onOpenCard, onClose }: {
+/** A deck's earlier lists: what changed when, and back to one of them. */
+export function DeckHistoryView({ lang, deck, versions, byId, onRestore, onCopy, onLabel, onOpenCard, onClose }: {
   lang: Lang
   deck: Deck
   /** oldest first */
   versions: DeckVersion[]
   byId: Map<string, Card>
-  /** the deck's matches in the own log */
-  games: GameEntry[]
   /** makes this list the deck's current one */
   onRestore: (v: DeckVersion) => void
   /** a new deck with this list */
@@ -39,8 +35,6 @@ export function DeckHistoryView({ lang, deck, versions, byId, games, onRestore, 
   const at = found < 0 ? newest : found
   /** What each version changed against the one before. */
   const changes = useMemo(() => versions.map((v, i) => (i ? diffLists(versions[i - 1].cards, v.cards, byId) : null)), [versions, byId])
-  const records = versionRecords(versions, games)
-  const older = games.length - [...records.values()].reduce((sum, r) => sum + r.n, 0)
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -62,8 +56,6 @@ export function DeckHistoryView({ lang, deck, versions, byId, games, onRestore, 
   const time = (iso: string) => date(iso, { hour: '2-digit', minute: '2-digit' })
   const when = (iso: string) => `${day(iso)}, ${time(iso)}`
 
-  const ownRecord = (r: GameRecord) => t(lang, 'mu.own', { w: r.wins, l: r.losses, d: r.draws, wr: pct(r.wr) })
-
   const pick = (from: string) => { setPicked(from); setRestored(null) }
   const restore = () => {
     onRestore(v)
@@ -74,7 +66,6 @@ export function DeckHistoryView({ lang, deck, versions, byId, games, onRestore, 
 
   const renderVersion = (x: DeckVersion, i: number) => {
     const d = changes[i]
-    const r = records.get(x.from)
     const plus = d ? copies(d.added) : 0
     const minus = d ? copies(d.removed) : 0
     return (
@@ -89,9 +80,6 @@ export function DeckHistoryView({ lang, deck, versions, byId, games, onRestore, 
             {plus > 0 && <span className="hist-plus">+{plus}</span>}
             {minus > 0 && <span className="hist-minus">−{minus}</span>}
             {d && d.moved.length > 0 && <span title={t(lang, 'hist.moved')}><Icon name="swap" size={12} />{copies(d.moved)}</span>}
-          </span>
-          <span className="hist-record" title={r && `${ownRecord(r)}\n${t(lang, 'hist.recordHint')}`}>
-            {r && <><span className={`mu-wr${r.n < FEW_GAMES ? ' few' : wrClass(r.wr)}`}>{pct(r.wr)}</span><small>{recordText(r)}</small></>}
           </span>
         </button>
       </li>
@@ -151,7 +139,6 @@ export function DeckHistoryView({ lang, deck, versions, byId, games, onRestore, 
   const possible = { changed: at > 0, since: at < newest, all: true }
   const shown = possible[part] ? part : PARTS.find((p) => possible[p])!
   const lines = unpackList(v.cards)
-  const record = records.get(v.from)
 
   return (
     <div className="card-lightbox" role="dialog" aria-modal="true" aria-labelledby="hist-title" onClick={onClose}>
@@ -167,7 +154,6 @@ export function DeckHistoryView({ lang, deck, versions, byId, games, onRestore, 
         <div className="mu-body">
           <div className="mu-lists">
             <ul className="mu-list">{versions.map(renderVersion).reverse()}</ul>
-            {older > 0 && <p className="sub" title={t(lang, 'hist.recordHint')}>{t(lang, 'hist.older', { n: older })}</p>}
           </div>
 
           <div className="mu-detail">
@@ -175,10 +161,7 @@ export function DeckHistoryView({ lang, deck, versions, byId, games, onRestore, 
             <div className="mu-detail-head">
               <div className="grow">
                 <h3>{at === newest ? t(lang, 'hist.current') : when(v.at)}</h3>
-                <p className="sub" title={t(lang, 'hist.recordHint')}>
-                  {at === newest && `${when(v.at)} · `}
-                  {record ? ownRecord(record) : t(lang, 'hist.noGames')}
-                </p>
+                {at === newest && <p className="sub">{when(v.at)}</p>}
               </div>
               {at < newest && (
                 <>

@@ -64,7 +64,7 @@ export function parseBackup(text: string): BackupFile | BackupError {
   return { app: BACKUP_APP, format: f.format, at: String(f.at ?? ''), version: String(f.version ?? ''), data: Object.fromEntries(entries) as Record<string, string> }
 }
 
-export type BackupSummary = { cards: number; copies: number; decks: number; wish: number; sales: number; borrowed: number; games: number }
+export type BackupSummary = { cards: number; copies: number; decks: number; wish: number; sales: number; borrowed: number }
 
 function json(data: Record<string, string>, key: string): unknown {
   try {
@@ -97,18 +97,17 @@ export function summarizeBackup(b: BackupFile, skip: (id: string) => boolean = (
     wish: size(json(b.data, 'rb.wishlist.v1')),
     sales: size(json(b.data, 'rb.sales.v1')),
     borrowed: size(json(b.data, 'rb.borrowed.v1')),
-    games: size(json(b.data, 'rb.games.v1')),
   }
 }
 
-/** Nothing the user entered: no cards, decks, wishlist, sales, borrowed lists or games. */
+/** Nothing the user entered: no cards, decks, wishlist, sales or borrowed lists, and nothing left of the old match log. */
 export function isEmptyBackup(b: BackupFile) {
-  return Object.values(summarizeBackup(b)).every((n) => n === 0)
+  return Object.values(summarizeBackup(b)).every((n) => n === 0) && !size(json(b.data, 'rb.games.v1'))
 }
 
 /** Parts of a backup that can be restored on their own (two people sharing a collection keep their own wishlist).
  *  Copy details describe the collection's cards and price alerts the wishlist, so they travel with them.
- *  "other" is everything else: store home, language, what removed features left behind and keys added later. */
+ *  "games" is the Riot ID and the match log of versions up to 2.5.1, "other" everything else: store home, language, what removed features left behind and keys added later. */
 export const BACKUP_GROUPS = ['collection', 'decks', 'wish', 'sales', 'borrowed', 'games', 'other'] as const
 export type BackupGroup = (typeof BACKUP_GROUPS)[number]
 const GROUP_KEYS: [BackupGroup, string[]][] = [
@@ -117,7 +116,7 @@ const GROUP_KEYS: [BackupGroup, string[]][] = [
   ['wish', ['rb.wishlist.v1', 'rb.wishTargets.v1', 'rb.wishAlertsSeen.v1']],
   ['sales', ['rb.sales.v1', 'rb.saleAsks.v1', 'rb.soldLog.v1']],
   ['borrowed', ['rb.borrowed.v1']],
-  ['games', ['rb.games.v1', 'rb.player.v1', 'rb.player.v2', 'rb.official.v2']],
+  ['games', ['rb.games.v1', 'rb.player.v1', 'rb.player.v2']],
 ]
 
 export function backupGroup(key: string): BackupGroup {

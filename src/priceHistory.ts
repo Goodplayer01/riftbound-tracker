@@ -1,4 +1,4 @@
-import { unitEur } from './copies'
+import { unitEur } from './copies.ts'
 import type { Card, PriceBook, PriceEntry } from './types'
 
 /** public/price-history.json, written by scripts/bake_price_history.py.
@@ -11,6 +11,10 @@ export type PriceHistoryFile = {
 
 /** One snapshot as unit prices in EUR per card id (missing = no price). */
 export type PricePoint = { at: string; n: Record<string, number>; f: Record<string, number> }
+
+/** Snapshots before this day come from another price source. The change moved nearly half of all prices at once, which
+ *  no market did, so they are left out: across that day everything would look like a winner or a loser. */
+export const PRICES_FROM = '2026-10-23'
 
 const REMOTE_HISTORY_URL = 'https://raw.githubusercontent.com/Goodplayer01/riftbound-tracker/main/public/price-history.json'
 const REMOTE_TIMEOUT_MS = 15000
@@ -55,6 +59,7 @@ export function unitPrices(p: PriceEntry) {
 export function historyPoints(file: PriceHistoryFile | null, book: PriceBook | null): PricePoint[] {
   const out: PricePoint[] = []
   for (const p of file?.points ?? []) {
+    if (p.at < PRICES_FROM) continue
     const n: Record<string, number> = {}
     const f: Record<string, number> = {}
     file!.ids.forEach((id, i) => {
