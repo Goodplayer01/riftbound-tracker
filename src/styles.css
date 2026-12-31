@@ -1091,9 +1091,10 @@ body.row-drag, body.row-drag * { cursor: grabbing !important; }
 .deck-group-head:not(.none):is(:hover, :focus-visible, :has(:focus-visible))::after { margin-right: 36px; }
 .deck-group-head > .deck-drag::before { opacity: 0; }
 .deck-group-head > .deck-drag:hover::before { opacity: .62; }
-.deck-group-head.none { cursor: default; padding-left: calc(var(--grip) + 29px); }
+.deck-group-head.none { cursor: default; padding-left: calc(var(--grip) + 33px); }
 .deck-group-head.drop-into { background: var(--fill); box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / .28); }
-.deck-group-head .deck-acc-chevron .ico { display: block; transition: transform .22s var(--spring); }
+.deck-group-head > .deck-acc-chevron { width: 26px; height: 26px; margin: -6px -2px -6px -6px; }
+.deck-group-head .deck-acc-chevron .ico { transition: transform .22s var(--spring); }
 .deck-group-head[aria-expanded="true"] .deck-acc-chevron .ico { transform: rotate(90deg); }
 .deck-group-name { font-size: 14.5px; font-weight: 650; letter-spacing: -.01em; }
 .deck-group-head > :is(.deck-group-count, .sub) { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
@@ -1133,23 +1134,39 @@ input.deck-group-name:focus { background: var(--fill); box-shadow: 0 0 0 3px rgb
 .deck-acc-item:not(.expanded) > .deck-acc-head { cursor: pointer; }
 .deck-acc-item:not(.expanded) > .deck-acc-head:hover { background: rgb(255 255 255 / .05); }
 .deck-acc-head:has(> .deck-line) { min-height: 84px; }
-.deck-line { display: grid; gap: 5px; min-width: 0; padding-right: 96px; }
+.deck-line { display: grid; gap: 5px; min-width: 0; padding-right: 52px; }
 .deck-line > .name { overflow: hidden; font-size: 17px; font-weight: 650; letter-spacing: -.018em; text-overflow: ellipsis; white-space: nowrap; }
 .deck-line-sub { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
 .deck-line-sub img { width: 17px; height: 17px; }
 .deck-line-sub img + img { margin-left: -4px; }
 .deck-line-sub b { color: var(--text); font-weight: 600; }
-/* The tools of a closed row come with the pointer (or the keyboard) and go with it: a clicked row keeps the focus. */
-.deck-line-tools { position: relative; display: flex; gap: 2px; padding: 3px; border-radius: 999px; background: rgb(18 18 20 / .74); opacity: 0; transition: opacity .15s var(--ease); }
-.deck-line-tools > .btn { min-width: 34px; min-height: 32px; padding: 0; color: var(--text); }
-.deck-acc-head:is(:hover, :focus-visible) > .deck-line-tools, .deck-line-tools:has(:focus-visible, [aria-expanded="true"]) { opacity: 1; }
-body.row-drag .deck-acc-head > .deck-line-tools { opacity: 0; }
-@media (hover: none) { .deck-line-tools { opacity: 1; } }
+/* The tools of a closed row come with the pointer (or the keyboard) and go with it: a clicked row keeps the focus. The arrow
+   stands in the free end of their pill, so none of them is ever where it is. */
+.deck-line-tools {
+  position: relative; align-self: start; display: flex; gap: 2px; margin-top: 14px; padding: 3px 46px 3px 3px; border-radius: 999px;
+  background: rgb(18 18 20 / .74); opacity: 0; transition: opacity .15s var(--ease);
+}
+.deck-line-tools::after { content: ''; position: absolute; inset: 11px 41px 11px auto; width: 1px; background: rgb(255 255 255 / .2); }
+.deck-line-tools > .btn.icon { min-width: 34px; min-height: 34px; padding: 0; color: var(--text); }
+/* Opens and closes its row, as a click on the head does. It stays where it is, so a second click takes back the first. */
+.deck-acc-chevron {
+  flex: none; display: grid; place-items: center; border-radius: 50%; color: var(--muted); cursor: pointer;
+  transition: background-color .15s var(--ease), color .15s var(--ease), opacity .15s var(--ease), scale .1s var(--ease);
+}
+.deck-acc-head > .deck-acc-chevron { position: absolute; top: 25px; right: 13px; width: 34px; height: 34px; }
+.deck-acc-head[aria-expanded="true"] > .deck-acc-chevron { rotate: 180deg; }
+/* Lit wherever a click does the same. */
+:is(.deck-acc-head, .deck-group-head):hover:not(:has(:is(button, input, .deck-drag, .deck-hero-tools, .deck-hero-actions):hover)) > .deck-acc-chevron { color: var(--text); }
+.deck-acc-chevron:hover { background: var(--fill-hover); }
+.deck-acc-chevron:active { scale: .92; }
+/* On the art of a Legend it comes with the tools. */
+.legend-art ~ .deck-acc-chevron { opacity: 0; }
+.deck-acc-head:is(:hover, :focus-visible) > :is(.deck-line-tools, .deck-acc-chevron), .deck-line-tools:has(:focus-visible, [aria-expanded="true"]), .deck-line-tools:has(:focus-visible, [aria-expanded="true"]) + .deck-acc-chevron { opacity: 1; }
+body.row-drag .deck-acc-head > .deck-line-tools, body.row-drag .legend-art ~ .deck-acc-chevron { opacity: 0; }
+@media (hover: none) { .deck-line-tools, .legend-art ~ .deck-acc-chevron { opacity: 1; } }
 .deck-acc-head > .legend-art { width: min(46%, 270px); transform-origin: 100% 40%; transition: transform .5s var(--spring); }
 .deck-acc-head:hover > .legend-art { transform: scale(1.045); }
 .deck-acc-item:not(.expanded) > .deck-acc-head > .ambient::before { opacity: .2; }
-.deck-acc-chevron { flex-shrink: 0; color: var(--muted); }
-.deck-hero-title > .deck-acc-chevron { align-self: start; padding: 6px 0; }
 .deck-acc-body {
   padding: 6px 12px 12px;
   display: grid; gap: 8px;
@@ -1161,7 +1178,7 @@ body.row-drag .deck-acc-head > .deck-line-tools { opacity: 0; }
   display: flex; flex-direction: column; justify-content: space-between; gap: 12px;
   align-self: stretch; min-width: 0; padding: 2px 0; container-type: inline-size;
 }
-.deck-hero-title { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+.deck-hero-title { display: flex; align-items: baseline; gap: 10px; min-width: 0; padding-right: 40px; }
 /* The name, under it how many cards and the category, so the buttons keep their place beside it. */
 .deck-hero-names { display: grid; grid-template-columns: auto minmax(0, 1fr); justify-items: start; align-items: center; gap: 1px 8px; flex: 1 1 0; min-width: 0; }
 .deck-hero-names > .deck-hero-name { grid-column: 1 / -1; max-width: calc(100% + 8px); text-overflow: ellipsis; }
@@ -1171,7 +1188,6 @@ body.row-drag .deck-acc-head > .deck-line-tools { opacity: 0; }
 }
 .deck-group-btn.named > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .deck-group-btn.named:hover, .deck-group-btn.named[aria-expanded="true"] { background: var(--fill); color: var(--text); }
-@container (max-width: 430px) { .deck-hero-tools .btn.ghost > span { display: none; } }
 .deck-hero-name {
   field-sizing: content; min-width: 4ch; max-width: 100%;
   font-size: 24px; font-weight: 700; letter-spacing: -.02em; line-height: 1.2;
@@ -1182,10 +1198,10 @@ body.row-drag .deck-acc-head > .deck-line-tools { opacity: 0; }
 .deck-hero-name:focus { background: var(--fill); box-shadow: 0 0 0 3px rgb(var(--primary-rgb) / .45); }
 .deck-hero-stats { display: flex; gap: 10px; flex-wrap: wrap; }
 .deck-stat {
-  display: grid; gap: 1px; min-width: 150px; padding: 8px 14px;
+  display: grid; gap: 1px; align-content: start; min-width: 150px; padding: 8px 14px;
   border-radius: 12px; background: var(--fill);
 }
-.deck-stat span { font-size: 11px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); }
+.deck-stat > span { font-size: 11px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); }
 .deck-stat b { font-size: 19px; font-weight: 700; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
 .deck-stat small { font-size: 12px; color: var(--muted); }
 .deck-stat-warn b { color: var(--warn); }
@@ -1198,8 +1214,14 @@ button.deck-stat:hover { background: var(--fill-hover); }
 .deck-stat[aria-expanded="true"] small > .ico { rotate: 180deg; }
 @media (prefers-reduced-motion: no-preference) { .deck-stat small > .ico { transition: rotate .3s var(--spring); } }
 .deck-hero-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-/* Export / Import / delete beside the deck name, right aligned. */
-.deck-hero-tools { margin-left: auto; align-self: start; display: flex; align-items: center; gap: 4px; }
+/* Export / Import / delete beside the deck name, on the line of the arrow, which is that of the closed row. */
+.deck-hero-tools { margin-left: auto; align-self: start; display: flex; align-items: center; gap: 4px; height: 52px; }
+.deck-hero-tools .btn { min-height: 34px; }
+.deck-hero-tools > .btn.icon { min-width: 34px; padding: 0; }
+@container (max-width: 430px) {
+  .deck-hero-tools .btn.ghost { min-width: 34px; padding: 0; }
+  .deck-hero-tools .btn.ghost > span { display: none; }
+}
 .deck-acc-count {
   color: var(--muted);
   font-size: 13px;
@@ -2499,8 +2521,8 @@ input[type="checkbox"]:indeterminate::before { inset: 44% 22%; mask: none; borde
   .art-row > .art-row-do { grid-column: -2; grid-row: 2; justify-items: end; align-content: start; margin: 0 -14px -12px; padding: 0 14px 12px; }
   .art-row-more { top: 0; right: calc(100% + 4px); }
 }
-/* A closed entry of the Borrowed tab ends in a fan of its cards, which opens a little under the pointer. */
-.deck-line:has(+ .card-fan) { padding-right: 0; }
+/* A closed entry of the Borrowed tab ends in a fan of its cards. Under the pointer it opens a little, away from the tools. */
+.deck-line:has(+ .card-fan) { padding-right: 36px; }
 .deck-line-sub > .lent-from { color: #c4a3ff; }
 .card-fan { --step: 24px; position: relative; flex: none; width: calc(44px + (var(--n) - 1) * var(--step)); height: 62px; }
 .card-fan > img {
@@ -2508,7 +2530,7 @@ input[type="checkbox"]:indeterminate::before { inset: 44% 22%; mask: none; borde
   position: absolute; left: calc(var(--i) * var(--step)); width: 44px; height: 62px; border-radius: 5px; object-fit: cover; box-shadow: 0 3px 10px rgb(0 0 0 / .5);
   transform-origin: 50% 160%; rotate: calc(var(--off) * 5deg); transition: rotate .4s var(--spring), translate .4s var(--spring);
 }
-.deck-acc-head:hover > .card-fan > img { rotate: calc(var(--off) * 8deg); translate: calc(var(--off) * 4px) -2px; }
+.deck-acc-head:hover > .card-fan > img { rotate: calc(var(--off) * 8deg); translate: calc(var(--off) * 4px - (var(--n) - 1) * 7.5px) -2px; }
 @media (prefers-reduced-motion: reduce) { .card-fan > img { transition: none; } }
 
 /* Price alert: one bar, label left and the price field filling the rest, so it never wraps. */
