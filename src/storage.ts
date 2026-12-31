@@ -202,13 +202,13 @@ export function saveRulingsFile(f: RulingsFile | null) {
 }
 
 /** Small things this PC remembers, not in a backup (it is shared with friends, and `name` is the player's real one):
- *  `name` for the deck registration sheet. */
+ *  `name` for the deck registration sheet, `setup` once the welcome screen was answered or skipped. */
 const NOTED_KEY = 'rb.noted.v1'
-export type Noted = { name?: string }
+export type Noted = { name?: string; setup?: true }
 
 export function loadNoted(): Noted {
   const n = readJson<Record<string, unknown>>(NOTED_KEY, {})
-  return typeof n.name === 'string' ? { name: n.name } : {}
+  return { ...(typeof n.name === 'string' && { name: n.name }), ...(n.setup === true && { setup: true }) }
 }
 
 export function saveNoted(n: Noted) {

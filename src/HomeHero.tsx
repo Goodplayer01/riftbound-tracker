@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import { Ambient } from './Ambient'
 import { bannerArtY } from './bannerArt'
 import { cardThumb, layeredArtBackground } from './cardImages'
@@ -9,7 +9,6 @@ import { t, type Lang } from './i18n'
 import { pct } from './MatchupView'
 import { allMatches, finishes, parseRiotId, type OfficialEvent, type OfficialFile, type OfficialPlayer } from './official'
 import { Figure, RecordKey, Ring, RunFigure, WinRing } from './RecordMarks'
-import { SearchInput } from './SearchInput'
 import type { Card } from './types'
 
 export type OfficialState = 'idle' | 'busy' | 'error'
@@ -23,8 +22,6 @@ export type Profile = {
   state: OfficialState
   /** events checked so far while loading */
   progress: { done: number; total: number } | null
-  /** what the empty form starts with */
-  defaultName: string
   onLink: (id: OfficialPlayer) => void
   onRefresh: () => void
   openLink: (url: string) => void
@@ -41,9 +38,19 @@ function placeText(lang: Lang, n: number) {
   return t(lang, 'official.place', { n: lang === 'de' ? n : `${n}${ending[new Intl.PluralRules('en', { type: 'ordinal' }).select(n)] ?? 'th'}` })
 }
 
-/** The head of the home page: who plays, their Legend running out into it from the right, and the record in the picked
- *  range. Without a Riot ID the form for it takes this place. */
-export function HomeHero({ lang, profile, legend, events, range, onRange, onBanner }: {
+/** The Legend of a banner: it runs out from the right and lights the rest. */
+export function BannerArt({ legend }: { legend: BannerLegend | null }) {
+  return legend && (
+    <>
+      <Ambient src={cardThumb(legend.card)} />
+      <span className="off-art" aria-hidden style={{ backgroundImage: layeredArtBackground(legend.card), backgroundPositionY: `${bannerArtY(legend.card.id)}%` }} />
+    </>
+  )
+}
+
+/** The head of the home page: who plays, their Legend, and the record in the picked range. Without a Riot ID it invites
+ *  to the setup (HomeSetup.tsx). */
+export function HomeHero({ lang, profile, legend, events, range, onRange, onBanner, onSetup }: {
   lang: Lang
   profile: Profile
   legend: BannerLegend | null
@@ -53,38 +60,26 @@ export function HomeHero({ lang, profile, legend, events, range, onRange, onBann
   onRange: (r: Range) => void
   /** opens the choice of the banner's Legend */
   onBanner: () => void
+  /** opens the setup, to enter or change the Riot ID */
+  onSetup: () => void
 }) {
   const { player, file, state, progress, onLink } = profile
-  const [edit, setEdit] = useState(false)
-  const [riotId, setRiotId] = useState(player ? `${player.name}#${player.tag}` : profile.defaultName)
 
   const banner = (className: string, children: ReactNode) => (
     <section className={`panel off-hero ${className}`}>
-      {legend
-        ? <><Ambient src={cardThumb(legend.card)} /><span className="off-art" aria-hidden style={{ backgroundImage: layeredArtBackground(legend.card), backgroundPositionY: `${bannerArtY(legend.card.id)}%` }} /></>
-        : <span className="off-mark" aria-hidden><Icon name="trophy" size={210} /></span>}
+      <BannerArt legend={legend} />
       {children}
       <button type="button" className="off-tag off-pick" onClick={onBanner}><Icon name="image" size={14} />{t(lang, 'banner.change')}</button>
       {legend?.from === 'played' && <span className="off-tag off-last">{t(lang, 'official.last', { name: displayCardName(legend.card) })}</span>}
     </section>
   )
 
-  if (!player || edit) {
-    const parsed = parseRiotId(riotId)
+  if (!player) {
     return banner('off-link', (
       <>
-        <h2>{t(lang, 'official.linkTitle')}</h2>
-        <p className="help">{t(lang, 'official.linkHelp')}</p>
-        <form className="off-form" onSubmit={(e) => { e.preventDefault(); if (parsed) { setEdit(false); onLink(parsed) } }}>
-          <label>
-            {t(lang, 'official.riotId')}
-            <SearchInput lang={lang} value={riotId} maxLength={52} placeholder="Name#EUW" aria-label={t(lang, 'official.riotId')} onChange={setRiotId} />
-          </label>
-          <button type="submit" className="btn primary" disabled={!parsed}><Icon name="search" />{t(lang, 'official.load')}</button>
-          {edit && <button type="button" className="btn ghost" onClick={() => setEdit(false)}>{t(lang, 'decks.clearCancel')}</button>}
-        </form>
-        {riotId.trim() && !parsed && <p className="sub" role="status">{t(lang, 'official.needTag')}</p>}
-        <p className="sub off-source">{t(lang, 'official.source')}</p>
+        <h2>{t(lang, 'setup.title')}</h2>
+        <p className="help">{t(lang, 'setup.lead')}</p>
+        <button type="button" className="btn primary" onClick={onSetup}><Icon name="user" />{t(lang, 'setup.open')}</button>
       </>
     ))
   }
@@ -116,7 +111,7 @@ export function HomeHero({ lang, profile, legend, events, range, onRange, onBann
               </Ring>
             )}
             <div className="off-who">
-              <h2>{player.name}<small>#{player.tag}</small><button type="button" className="btn small ghost" onClick={() => setEdit(true)}>{t(lang, 'official.change')}</button></h2>
+              <h2>{player.name}<small>#{player.tag}</small><button type="button" className="btn small ghost" onClick={onSetup}>{t(lang, 'official.change')}</button></h2>
               <p className="sub off-status" role="status">
                 <span>{status}</span>
                 {state !== 'busy' && <button type="button" className="link-btn" onClick={profile.onRefresh}><Icon name="refresh" size={12} />{t(lang, 'official.refresh')}</button>}
@@ -149,7 +144,7 @@ export function HomeHero({ lang, profile, legend, events, range, onRange, onBann
       {similar && (
         <div className="panel off-ask" role="status">
           <span className="grow">{t(lang, 'official.similar', { id: file!.similar! })}</span>
-          <button type="button" className="btn primary" onClick={() => { setRiotId(file!.similar!); onLink(similar) }}>{t(lang, 'official.useSimilar')}</button>
+          <button type="button" className="btn primary" onClick={() => onLink(similar)}>{t(lang, 'official.useSimilar')}</button>
         </div>
       )}
     </>

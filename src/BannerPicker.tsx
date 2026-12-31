@@ -6,7 +6,6 @@ import { t, type Lang } from './i18n'
 import { cardMatchesQuery } from './search'
 import { SearchInput } from './SearchInput'
 import type { Card } from './types'
-import { onlyWindow } from './windows'
 
 const KINDS = ['all', 'owned', 'over', 'signed'] as const
 
@@ -29,7 +28,8 @@ export function BannerPicker({ lang, cards, owned, picked, onPick, onClose }: {
   const shown = legends.filter((c) => (kind === 'all' || (kind === 'owned' ? owned(c.id) : kind === 'signed' ? !!c.signed : !!c.overnumbered && !c.signed)) && cardMatchesQuery(c, q))
 
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && onlyWindow()) onClose() }
+    // Nothing opens on top of this window, but it opens on top of the setup, which leaves the key to it.
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [onClose])

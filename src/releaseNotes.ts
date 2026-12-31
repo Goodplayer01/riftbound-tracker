@@ -10,6 +10,7 @@ export const RELEASE_NOTES: ReleaseNote[] = [
     date: '2026-12-31',
     de: [
       'Neue Startseite „Home“: Übersicht und Matches sind jetzt eine Seite. Oben dein Banner mit Winrate und bestem Ergebnis, darunter jedes Event, dein Verlauf und deine häufigsten Gegner, daneben Sammlungswert, nächste Events, Decks und Termine',
+      'Beim ersten Start begrüßt dich die App und fragt nach deiner Riot-ID und deinem Ort, damit sich die Startseite von selbst füllt. Geht auch ohne, und später änderst du beides über „Ändern“ im Banner',
       'Dein Banner suchst du dir selbst aus: jede Legend in jedem Druck, auch Overnumbered und signiert. Ohne Auswahl zeigt es weiter die zuletzt gespielte Legend',
       'Eigenes Protokoll und Jahresrückblick sind raus. Was du eingetragen hast, bleibt gespeichert und in deinen Sicherungen, die App zeigt es nur nicht mehr an',
       'Fehlt bei Karten die Herkunft, sagt dir das jetzt ein Hinweis im Verkauf statt einer Kachel auf der Startseite. Preisalarme stehen nur noch in der Wunschliste',
@@ -25,6 +26,7 @@ export const RELEASE_NOTES: ReleaseNote[] = [
     ],
     en: [
       'New start page "Home": Overview and Matches are one page now. Your banner on top with win rate and best finish, below it every event, your history and the opponents you met most, beside them collection value, next events, decks and dates',
+      'On the first start the app welcomes you and asks for your Riot ID and your place, so the start page fills by itself. You can skip it, and change both later with "Change" in the banner',
       'You pick your own banner: every Legend in every print, overnumbered and signed ones too. Without a pick it still shows the Legend you played last',
       'Own log and year in review are gone. What you logged stays stored and in your backups, the app just no longer shows it',
       'When cards lack a source, a hint in the Sales tab tells you, instead of a tile on the start page. Price alerts are only in the wishlist now',

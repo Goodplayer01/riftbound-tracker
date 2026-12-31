@@ -34,15 +34,15 @@ export function NextEvents({ lang, player, home, file, state, onSetup, onRefresh
     return () => window.clearInterval(timer)
   }, [])
 
-  const line = (text: string, action?: string, onAction?: () => void, hint?: string) => (
-    <p className="sub nx-line" role="status">{text}{action && <button type="button" className="link-btn" title={hint} onClick={onAction}>{action}</button>}</p>
+  const line = (text: string, action?: string, onAction?: () => void) => (
+    <p className="sub nx-line" role="status">{text}{action && <button type="button" className="link-btn" onClick={onAction}>{action}</button>}</p>
   )
-  if (!home) return line(t(lang, 'myev.needHome'), t(lang, 'myev.setHome'), onSetup, t(lang, 'myev.homeHint'))
+  if (!home) return line(t(lang, 'myev.needHome'), t(lang, 'myev.setHome'), onSetup)
 
   // Found for another Riot ID: somebody else's events.
   const mine = file?.who === riotKey(player) ? file : null
   const events = (mine?.items ?? []).filter((e) => !isOver(e, now))
-  const noPlace = state === 'noplace' && line(t(lang, 'myev.noPlace', { place: home }), t(lang, 'myev.changePlace'), onSetup, t(lang, 'myev.homeHint'))
+  const noPlace = state === 'noplace' && line(t(lang, 'myev.noPlace', { place: home }), t(lang, 'myev.changePlace'), onSetup)
   if (!mine || !events.length) {
     if (noPlace) return noPlace
     if (state === 'error') return line(t(lang, 'myev.failed'), t(lang, 'official.refresh'), onRefresh)

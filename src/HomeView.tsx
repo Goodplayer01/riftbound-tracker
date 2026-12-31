@@ -29,11 +29,12 @@ export type HomeTarget = 'value' | 'week' | 'decks' | 'roadmap' | 'buy'
 
 /** Start page: the player's banner with their record, below it the events played and to come, and what the collection
  *  did since last week. Each block is a way into its tab. */
-export function HomeView({ lang, profile, legend, onBanner, value, points, weighted, collection, byId, decks, next, nextCount, onOpenCard, onOpenDeck, onGo }: {
+export function HomeView({ lang, profile, legend, onBanner, onSetup, value, points, weighted, collection, byId, decks, next, nextCount, onOpenCard, onOpenDeck, onGo }: {
   lang: Lang
   profile: Profile
   legend: BannerLegend | null
   onBanner: () => void
+  onSetup: () => void
   /** collection value today */
   value: number | null
   points: PricePoint[]
@@ -129,7 +130,7 @@ export function HomeView({ lang, profile, legend, onBanner, value, points, weigh
 
   return (
     <div className="home-page">
-      <HomeHero lang={lang} profile={profile} legend={legend} events={events} range={range} onRange={setRange} onBanner={onBanner} />
+      <HomeHero lang={lang} profile={profile} legend={legend} events={events} range={range} onRange={setRange} onBanner={onBanner} onSetup={onSetup} />
       <div className="home-cols">
         <div>
           {found && <EventHistory lang={lang} events={events} />}

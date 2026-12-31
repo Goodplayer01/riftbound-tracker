@@ -24,9 +24,10 @@ const asText = (v: unknown) => JSON.stringify(v, (_key, x) => x || undefined)
  * A window people type into (a sale, a purchase). Escape and a click beside it close it only while everything is as it
  * was when it opened. After that a question takes the place of the buttons; a second Escape goes back to the field.
  */
-export function EntryWindow({ lang, titleId, entered, onClose, actions, children }: {
+export function EntryWindow({ lang, titleId, className = '', entered, onClose, actions, children }: {
   lang: Lang
   titleId: string
+  className?: string
   /** what stands in the fields right now */
   entered: unknown
   onClose: () => void
@@ -59,7 +60,7 @@ export function EntryWindow({ lang, titleId, entered, onClose, actions, children
   }, [])
   return (
     <div className="card-lightbox" role="dialog" aria-modal="true" aria-labelledby={titleId} onClick={leave}>
-      <div className="panel confirm-box sold-box" onClick={(e) => e.stopPropagation()}>
+      <div className={`panel confirm-box sold-box ${className}`} onClick={(e) => e.stopPropagation()}>
         {children}
         {tries > 0 ? (
           <div key={tries} className="confirm-actions ask-leave" role="alert">

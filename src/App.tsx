@@ -12,6 +12,7 @@ import { isEmptyPlan, swapLines } from './sideboard'
 import { HomeView, type HomeTarget } from './HomeView'
 import type { BannerLegend, OfficialState } from './HomeHero'
 import { BannerPicker } from './BannerPicker'
+import { HomeSetup, type SetupAim } from './HomeSetup'
 import { Ambient } from './Ambient'
 import { RIOT_START, allMatches, loadOfficial, type OfficialFile, type OfficialPlayer } from './official'
 import { ReleaseNotes } from './ReleaseNotesDialog'
@@ -62,6 +63,7 @@ import {
   copiesToMove,
   givenCopies,
   type DeckGift,
+  printScore,
 } from './deckHelpers'
 import { banStatus, type BanStatus } from './banlist'
 import { cardMatchesDomains, deckDropIndex, moveDeckTo } from './domainMatch.ts'
@@ -1044,6 +1046,8 @@ export default function App() {
   /** The print the home page's banner wears, null for the Legend played last; and the window to pick it. */
   const [banner, setBanner] = useState(loadBanner)
   const [bannerOpen, setBannerOpen] = useState(false)
+  /** The setup of the home page: opens by itself once while no Riot ID is known. */
+  const [setup, setSetup] = useState<SetupAim | null>(() => (player || noted.setup || importJustDone() ? null : 'welcome'))
   const officialMatches = useMemo(() => (player && official ? allMatches(official.events) : null), [player, official])
   /** Review card being edited: stays on screen until "Next", even once its copies are done. */
   const [reviewId, setReviewId] = useState<string | null>(null)
@@ -2053,6 +2057,7 @@ export default function App() {
     setHistoryDeckId(null)
     setSheetFor(null)
     setBannerOpen(false)
+    closeSetup()
     setNotesOpen(false)
     setSharePreview(null)
     setCmExport(null)
@@ -2077,6 +2082,7 @@ export default function App() {
       { id: 'value', label: t(lang, 'value.open'), icon: 'trending-up', words: 'wert verlauf value history preise prices', run: () => openValue() },
       { id: 'review', label: t(lang, 'sales.viewReview'), icon: 'tag', words: 'herkunft quelle source', run: openReview },
       { id: 'banner', label: t(lang, 'banner.change'), icon: 'image', words: 'legend hintergrund titelbild background', run: () => { switchTab('home'); setBannerOpen(true) } },
+      { id: 'setup', label: t(lang, 'setup.title'), icon: 'user', words: 'riot id einrichten konto account profil ort willkommen welcome setup', run: () => { switchTab('home'); setSetup('id') } },
       { id: 'dates', label: t(lang, 'home.dates'), icon: 'calendar', words: 'termine release dates roadmap', run: () => goFromHome('roadmap') },
       { id: 'notes', label: t(lang, 'notes.title'), icon: 'file-down', words: 'neu neuigkeiten changelog version update', run: () => setNotesOpen(true) },
       { id: 'lang', label: `${t(lang, 'lang.label')}: ${t(lang, lang === 'de' ? 'lang.en' : 'lang.de')}`, icon: 'globe', words: 'sprache language deutsch englisch english german', run: () => setAppLang(lang === 'de' ? 'en' : 'de') },
@@ -2117,11 +2123,22 @@ export default function App() {
     setSalesView('review')
   }
 
-  /** The Riot ID is entered in the banner of the home page. */
-  function askRiotId() {
-    leaveDialogs()
-    switchTab('home')
-    window.setTimeout(() => document.querySelector<HTMLInputElement>('.off-form input')?.focus(), 60)
+  /** Closed is answered: the welcome screen does not come again. */
+  function closeSetup() {
+    setSetup(null)
+    if (setup === 'welcome') setNoted((n) => ({ ...n, setup: true }))
+  }
+
+  function finishHomeSetup(id: { name: string; tag: string }, place: string) {
+    closeSetup()
+    if (place !== storeHome) {
+      saveStoreHome(place)
+      setStoreQuery(place)
+      // Local Events searches the new place when it opens next.
+      setStoreLabel(null)
+      setStoreError(null)
+    }
+    if (id.name !== player?.name || id.tag !== player.tag) linkPlayer({ ...id })
   }
 
   /** Opens the other prints popover upward when the deck list has no room for it below (it would be clipped). */
@@ -3999,9 +4016,9 @@ export default function App() {
     setStoreKm(clampStoreRadiusKm(raw))
   }
 
-  /** Saves the typed place as home location (or clears it when the field is empty). */
-  function saveStoreHome() {
-    const q = storeQuery.trim()
+  /** Saves a place as home location (or clears it when it is empty). */
+  function saveStoreHome(place = storeQuery) {
+    const q = place.trim()
     try {
       if (q) localStorage.setItem(STORE_HOME_KEY, q)
       else localStorage.removeItem(STORE_HOME_KEY)
@@ -4100,13 +4117,15 @@ export default function App() {
 
   const statsDeck = statsDeckId ? decks.find((d) => d.id === statsDeckId) : undefined
   const deckLegend = (d: Deck) => byId.get(d.cards.find((c) => sectionOf(c) === 'legend')?.id ?? '')
-  /** The Legend in the home page's banner: the picked print, else the one Riot named last, else the first deck's. */
+  /** The Legend in the home page's banner: the picked print, else the one Riot named last, else the first deck's, else
+   *  another one every day. */
   function bannerLegend(): BannerLegend | null {
     const own = banner ? byId.get(banner) : undefined
     if (own) return { card: own, from: 'picked' }
     const named = legendNames.get(recordOf(records.players, official?.player ?? null)?.legend ?? '')
     if (named) return { card: named, from: 'played' }
-    const card = decks.map(deckLegend).find(Boolean)
+    const plain = cards.filter((c) => c.types.includes('Legend') && printScore(c) === 0)
+    const card = decks.map(deckLegend).find(Boolean) ?? plain[Math.floor(Date.now() / 86400000) % plain.length]
     return card ? { card, from: 'guess' } : null
   }
   const historyDeck = historyDeckId ? decks.find((d) => d.id === historyDeckId) : undefined
@@ -4507,9 +4526,10 @@ export default function App() {
         {tab === 'home' && catalog && (
           <HomeView
             lang={lang}
-            profile={{ player, file: official, state: officialState, progress: officialProgress, defaultName: oldPlayerName(), onLink: linkPlayer, onRefresh: () => { if (player) void refreshOfficial(player, official) }, openLink }}
+            profile={{ player, file: official, state: officialState, progress: officialProgress, onLink: linkPlayer, onRefresh: () => { if (player) void refreshOfficial(player, official) }, openLink }}
             legend={bannerLegend()}
             onBanner={() => setBannerOpen(true)}
+            onSetup={() => setSetup('id')}
             value={collectionValue?.sum ?? null}
             points={pricePoints}
             weighted={weightedCollection}
@@ -4534,7 +4554,7 @@ export default function App() {
                 home={storeHome}
                 file={myEvents}
                 state={myEventsState}
-                onSetup={() => { switchTab('stores'); setStoreView('stores'); window.setTimeout(() => document.querySelector<HTMLInputElement>('.stores-query')?.focus(), 60) }}
+                onSetup={() => setSetup('place')}
                 onRefresh={() => void refreshMyEvents(true)}
                 onOpen={setEventOpen}
                 onSheet={sheetForEvent}
@@ -5888,7 +5908,7 @@ export default function App() {
                 className={`btn icon${storeHome && storeHome === storeQuery.trim() ? ' on' : ''}`}
                 title={storeHome ? t(lang, 'stores.homeIs', { place: storeHome }) : t(lang, 'stores.homeHint')}
                 aria-label={storeHome ? t(lang, 'stores.homeIs', { place: storeHome }) : t(lang, 'stores.homeHint')}
-                onClick={saveStoreHome}
+                onClick={() => saveStoreHome()}
               >
                 <Icon name="map-pin" size={16} />
               </button>
@@ -6103,7 +6123,7 @@ export default function App() {
           legends={legendNames}
           records={!player ? 'noplayer' : counted && Object.keys(records.players).length ? 'ready' : officialState === 'busy' ? 'busy' : 'error'}
           progress={officialProgress}
-          onSetup={askRiotId}
+          onSetup={() => { leaveDialogs(); setSetup('id') }}
           onCount={() => { if (player) void refreshOfficial(player, official) }}
           onSheet={sheetForEvent}
           onExport={shareEvent}
@@ -6183,6 +6203,21 @@ export default function App() {
           defaults={{ name: noted.name ?? '', riotId: player ? `${player.name}#${player.tag}` : '', event: sheetFor?.event ?? '', date: sheetFor?.date ?? localDay() }}
           onName={(name) => setNoted((n) => ({ ...n, name }))}
           onClose={() => setSheetFor(null)}
+        />
+      )}
+      {setup && (
+        <HomeSetup
+          lang={lang}
+          aim={setup}
+          fresh={decks.length === 0 && Object.keys(rawCollection).length === 0}
+          riotId={player ? `${player.name}#${player.tag}` : oldPlayerName()}
+          place={storeHome}
+          legend={bannerLegend()}
+          onLang={setAppLang}
+          onBanner={() => setBannerOpen(true)}
+          onBackup={() => { closeSetup(); switchTab('backup') }}
+          onDone={finishHomeSetup}
+          onClose={closeSetup}
         />
       )}
       {bannerOpen && <BannerPicker lang={lang} cards={cards} owned={(id) => ownedQty(collection[id]) > 0} picked={banner} onPick={setBanner} onClose={() => setBannerOpen(false)} />}
