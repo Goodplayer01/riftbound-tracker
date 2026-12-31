@@ -72,11 +72,14 @@ export function glideRows(list: Element, change: () => void, { held, then }: { h
   }
 }
 
-/** A row leaves a list of such rows: first it goes, then the others close the gap. */
-export async function leaveList(row: HTMLElement | null | undefined, change: () => void) {
-  const list = row?.closest('[data-glide]')
-  if (!row || !list) return change()
-  if (!calm()) await row.animate([{ opacity: 1, scale: 1 }, { opacity: 0, scale: 0.97 }], { duration: 140, easing: 'ease-out', fill: 'forwards' }).finished
+/** Rows leave a list of such rows: first they go, then the others close the gap. */
+export async function leaveList(rows: HTMLElement[], change: () => void) {
+  const list = rows[0]?.closest('[data-glide]')
+  if (!list) return change()
+  // Going already: a second click on its button does nothing.
+  if (rows[0].inert) return
+  for (const row of rows) row.inert = true
+  if (!calm()) await Promise.all(rows.map((row) => row.animate([{ opacity: 1, scale: 1 }, { opacity: 0, scale: 0.97 }], { duration: 140, easing: 'ease-out', fill: 'forwards' }).finished))
   glideRows(list, change)
 }
 

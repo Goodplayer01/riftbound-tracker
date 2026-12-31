@@ -20,7 +20,8 @@ export function parseRules(lines) {
     // Indented lines are continuations, even when they happen to start with a number.
     const m = x <= margin + 6 ? RULE.exec(s) : null
     if (m) {
-      cur = { n: m[1], t: m[2].trim() }
+      // A few rules begin with the star of a list ("053.2. * Gear and spells say ...").
+      cur = { n: m[1], t: m[2].trim().replace(/^\*\s+/, '') }
       rules.push(cur)
     } else if (cur) {
       // Examples get their own paragraph; a line ending in "-" is a split compound ("non-" + "Board").

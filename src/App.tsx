@@ -4,7 +4,7 @@ import type { BorrowedCard, BorrowedGroup, Card, Catalog, Deck, DeckSection, Own
 import { flushSync } from 'react-dom'
 import { backupOnce, loadAlertsSeen, loadBorrowed, loadCollection, loadCopies, loadDeckGifts, loadBanner, loadDecks, loadDeckGroups, loadDeckVersions, loadMyEventsFile, loadNoted, loadOfficialFile, loadOldEvents, loadRecordsFile, saveRecordsFile, loadPlayer, loadRulingsFile, oldPlayerName, loadSaleAsks, loadSales, loadSoldLog, loadWish, loadWishTargets, saveAlertsSeen, saveBanner, saveBorrowed, saveCollection, saveCopies, saveDeckGifts, saveDeckGroups, saveDecks, saveDeckVersions, saveMyEventsFile, saveNoted, saveOfficialFile, savePlayer, saveRulingsFile, saveSaleAsks, saveSales, saveSoldLog, saveWish, saveWishTargets, type Collection } from './storage'
 import { ownedQty, saleSplit } from './collection'
-import { dayText, fmtEur, loadLang, saveLang, t, type Lang } from './i18n'
+import { cardWord, copyWord, dayText, fmtEur, loadLang, saveLang, t, type Lang } from './i18n'
 import { autoBackup, BackupView, importJustDone } from './BackupView'
 import { RulesView } from './RulesView'
 import { publicAsset, powerText, RulesText, RUNE_ICON } from './RulesText'
@@ -141,7 +141,7 @@ import { purchaseCosts, purchaseLots, type BuyLine } from './purchase'
 import { CM_FEE_PCT, defaultPicks, feeFor, groupKey, localDay, postageKey, saleEntries, takeCopies, takenLines, type Postage, type SaleItem, type SoldEntry } from './soldLog'
 import { CopyEditor, MoneyInput, fmtSignedEur } from './CopyEditor'
 import { CopyName } from './CopyName'
-import { WishRow } from './WishRow'
+import { LentLine, LentRow, PickBar, SaleRow, WishRow } from './ListRows'
 import { CardFinder } from './CardFinder'
 import { endTrades } from './trade'
 import { TradeDialog, type TradeAsk } from './TradeDialog'
@@ -307,6 +307,12 @@ function BorrowedBadge({ from, lang }: { from?: { name: string; n: number }[]; l
   ))}</>
 }
 
+/** "Also in <deck> ×3" on a pill: a long deck name is cut, the count behind it never. */
+function PillText({ text }: { text: string }) {
+  const at = text.lastIndexOf(' ×')
+  return at < 0 ? <span className="pill-name">{text}</span> : <><span className="pill-name">{text.slice(0, at)}</span><span>&nbsp;{text.slice(at + 1)}</span></>
+}
+
 /** Same pill as the ban badge, for cards with official errata. */
 function ErrataBadge({ show, lang }: { show: boolean; lang: Lang }) {
   if (!show) return null
@@ -333,17 +339,41 @@ function isControlClick(e: ReactMouseEvent) {
   return !!(e.target as HTMLElement).closest('button, input, select, textarea, a, [role="button"]')
 }
 
-function cardWord(lang: Lang, n: number) {
-  return lang === 'de' ? (n === 1 ? 'Karte' : 'Karten') : (n === 1 ? 'card' : 'cards')
+/** Puts an entry of a map back to its place in the order. */
+function putBack<T>(map: Record<string, T>, i: number, id: string, value: T): Record<string, T> {
+  const all = Object.entries(map).filter(([x]) => x !== id)
+  all.splice(i, 0, [id, value])
+  return Object.fromEntries(all)
 }
 
-function copyWord(lang: Lang, n: number) {
-  return lang === 'de' ? (n === 1 ? 'Kopie' : 'Kopien') : (n === 1 ? 'copy' : 'copies')
+/** Takes entries of a map back to what they were `before`, each to its old place. */
+function takeBack<T>(map: Record<string, T>, before: Record<string, T>, ids: string[]): Record<string, T> {
+  const place = new Map(Object.keys(before).map((id, i) => [id, i]))
+  const now = Object.fromEntries(Object.entries(map).filter(([id]) => !ids.includes(id)))
+  // From the front to the back, so every one before it is there again.
+  return ids.filter((id) => place.has(id)).sort((a, b) => place.get(a)! - place.get(b)!).reduce((all, id) => putBack(all, place.get(id)!, id, before[id]), now)
+}
+
+/** Changes a list on the left: its rows glide to their new places. */
+function changeList(change: () => void) {
+  const list = document.querySelector('[data-glide]')
+  if (list) glideRows(list, change)
+  else change()
+}
+
+/** The name of a deck or entry just made is marked, so it can be typed at once. */
+function nameIt() {
+  requestAnimationFrame(() => {
+    const field = document.querySelector<HTMLInputElement>('.deck-acc-item.expanded .deck-hero-name')
+    field?.focus({ preventScroll: true })
+    field?.select()
+  })
 }
 
 function priceLabel(lang: Lang, p?: PriceEntry) {
   if (!p) return null
-  const low = fmtEur(lang, p.low)
+  // Zero is only a plain rune's price in here (zeroPlainRunes), and that is none.
+  const low = fmtEur(lang, p.low || null)
   const high = fmtEur(lang, p.high ?? null)
   const avg30 = fmtEur(lang, p.avg30 ?? null)
   const foil = fmtEur(lang, p.foilLow) || fmtEur(lang, p.foilTrend)
@@ -905,6 +935,8 @@ function prettyEventType(type: string | null) {
 
 const HIDE_NN_KEY = 'riftbound-hide-nexus-night'
 const STORE_HOME_KEY = 'rb.storeHome.v1'
+/** Where a card flies that goes into the collection. */
+const SETS_SIGN = '.side-item[data-tab="collection"] > .ico'
 /** Source review skips copies cheaper than this: nobody sorts bulk. */
 const REVIEW_MIN_EUR = 1
 
@@ -1016,17 +1048,14 @@ export default function App() {
   const buySearch = useRef<HTMLInputElement>(null)
   /** "Traded" in My copies: the window that asks which cards were given. */
   const [tradeAsk, setTradeAsk] = useState<TradeAsk | null>(null)
-  /** The last deleted log entry and its place, for "Undo" while the list is open. */
-  const [soldUndo, setSoldUndo] = useState<{ entry: SoldEntry; i: number } | null>(null)
   const [saleQ, setSaleQ] = useState('')
   const [salePaste, setSalePaste] = useState('')
   const [saleReport, setSaleReport] = useState<string | null>(null)
   /** Sales tab: cards for sale, the sold list, or the source review stack (bought or pulled, one card at a time). */
   const [salesView, setSalesView] = useState<'cart' | 'sold' | 'review'>('cart')
-  useEffect(() => () => setSoldUndo(null), [tab, salesView])
-  /** The wish that left the list last (`got`: into the collection) and its place, for "Undo" while the list is open. */
-  const [wishUndo, setWishUndo] = useState<{ id: string; i: number; want: Owned; target: number | null; got: boolean } | null>(null)
-  useEffect(() => () => setWishUndo(null), [tab, wishOpen])
+  /** What left a list last, for "Undo" while that list is open: `back` puts it where it was. */
+  const [undo, setUndo] = useState<{ key: string; icon: IconName; title: string; text: string; back: () => void } | null>(null)
+  useEffect(() => () => setUndo(null), [tab, salesView, wishOpen])
   /** The hint about copies without a source over the Sales tab: until it is closed, once per start. */
   const [sourceHint, setSourceHint] = useState(true)
   /** The user's Riot ID and the official matches found so far. */
@@ -1222,10 +1251,24 @@ export default function App() {
       return
     }
     if (pending.kind === 'settle') {
-      const r = settleBorrowed(borrowed, pending.id, pending.ids, rawCollection)
-      setBorrowed(r.groups)
-      setCollection(r.collection)
-      setBorrowNotice(t(lang, pending.from ? 'borrowed.keptDone' : 'borrowed.gaveDone', { n: r.copies }))
+      const { ids, from } = pending
+      const g = borrowed.find((x) => x.id === pending.id)
+      if (!g) return
+      const n = g.cards.reduce((s, c) => s + (ids.includes(c.id) ? c.qty : 0), 0)
+      const one = ids.length === 1 ? byId.get(ids[0]) : undefined
+      takeOut(ids, () => {
+        setBorrowed((prev) => settleBorrowed(prev, g.id, ids, {}).groups)
+        setCollection((prev) => settleBorrowed([g], g.id, ids, prev).collection)
+      }, {
+        icon: from ? 'card-plus' : 'lend',
+        title: t(lang, from ? 'borrowed.keptDone' : 'borrowed.gaveDone', { what: one ? t(lang, 'borrowed.quoted', { name: displayCardName(one) }) : `${n} ${cardWord(lang, n)}` }),
+        text: from ? t(lang, 'borrowed.backFromDoneHint', { who: g.name }) : t(lang, 'borrowed.gaveDoneHint'),
+        back: () => {
+          putCards(g, ids)
+          setCollection((prev) => takeBack(prev, rawCollection, ids))
+          setCopies((prev) => takeBack(prev, copies, ids))
+        },
+      }, from ? SETS_SIGN : null)
       return
     }
     if (pending.kind === 'borrow') {
@@ -1908,7 +1951,7 @@ export default function App() {
         className={`ban-badge other-deck-badge${enough ? '' : ' short'}`}
         title={enough ? t(lang, 'decks.alsoInHint', { deck: u.name }) : t(lang, 'decks.alsoInShort', { deck: u.name })}
         onClick={() => openDeck(u.id)}
-      >{t(lang, 'decks.alsoIn', { deck: u.name, n: u.qty })}</button>
+      ><PillText text={t(lang, 'decks.alsoIn', { deck: u.name, n: u.qty })} /></button>
     ))
   }
 
@@ -2389,33 +2432,31 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [wishOpen, newWishHits])
 
+  /** Cards leave one of the lists: their rows go, the others close the gap, and as long as the list is open they can come
+   *  back. `to`: the sign of the tab they go to. */
+  function takeOut(ids: string[], out: () => void, note: Omit<NonNullable<typeof undo>, 'key'>, to?: string | null) {
+    const rows = ids.flatMap((id) => document.querySelector<HTMLElement>(`.art-row[data-row="${CSS.escape(id)}"]`) ?? [])
+    if (to) sendOff(rows[0]?.querySelector('img'), document.querySelector(to))
+    void leaveList(rows, () => { out(); setUndo({ key: crypto.randomUUID(), ...note }) })
+  }
+
   /** A wish leaves the list. `got`: its copies go into the collection. */
   function dropWish(id: string, got: boolean) {
     const want = wish[id]
     if (!want) return
-    const row = document.querySelector<HTMLElement>(`.wish-row[data-row="${CSS.escape(id)}"]`)
-    setWishUndo({ id, i: Object.keys(wish).indexOf(id), want, target: wishTargets[id] ?? null, got })
-    // The wishlist is part of the Sets tab, where the collection is.
-    if (got) sendOff(row?.querySelector('img'), document.querySelector('.side-item.active > .ico'))
-    void leaveList(row, () => {
-      if (got) { bump(id, 'qty', want.qty || 0); bump(id, 'foil', want.foil || 0) }
+    const i = Object.keys(wish).indexOf(id)
+    const target = wishTargets[id] ?? null
+    const own = (n: 1 | -1) => { if (got) { bump(id, 'qty', n * (want.qty || 0)); bump(id, 'foil', n * (want.foil || 0)) } }
+    takeOut([id], () => {
+      own(1)
       setWish((prev) => { const n = { ...prev }; delete n[id]; return n })
       dropWishTarget(id)
-    })
-  }
-
-  function undoWish() {
-    if (!wishUndo) return
-    const { id, i, want, target, got } = wishUndo
-    const list = document.querySelector('.wish-rows')
-    const back = () => {
-      setWishUndo(null)
-      if (got) { bump(id, 'qty', -(want.qty || 0)); bump(id, 'foil', -(want.foil || 0)) }
-      setWish((prev) => { const all = Object.entries(prev).filter(([x]) => x !== id); all.splice(i, 0, [id, want]); return Object.fromEntries(all) })
-      setWishTarget(id, target)
-    }
-    if (list) glideRows(list, back)
-    else back()
+    }, {
+      icon: got ? 'check' : 'trash',
+      title: t(lang, got ? 'wish.gotDone' : 'wish.removed', { name: displayCardName(byId.get(id)!) }),
+      text: t(lang, got ? 'wish.gotDoneHint' : 'wish.removedHint'),
+      back: () => { own(-1); setWish((prev) => putBack(prev, i, id, want)); setWishTarget(id, target) },
+    }, got ? SETS_SIGN : null)
   }
 
   function bump(id: string, field: 'qty' | 'foil', delta: number, set = setCollection) {
@@ -2520,6 +2561,19 @@ export default function App() {
       if (nextQty <= 0) delete copy[id]
       else copy[id] = nextQty
       return copy
+    })
+  }
+
+  function dropSale(id: string) {
+    const n = saleList[id]
+    if (!n) return
+    const i = Object.keys(saleList).indexOf(id)
+    const ask = saleAsks[id]
+    takeOut([id], () => bumpSale(id, -n), {
+      icon: 'trash',
+      title: t(lang, 'sales.removed', { name: displayCardName(byId.get(id)!) }),
+      text: t(lang, 'sales.removedHint'),
+      back: () => { setSaleList((prev) => putBack(prev, i, id, n)); if (ask != null) setSaleAsks((prev) => ({ ...prev, [id]: ask })) },
     })
   }
 
@@ -2707,18 +2761,20 @@ export default function App() {
       if (lots?.length) nextCopies[id] = lots
       else delete nextCopies[id]
     }
-    setCopies(nextCopies)
-    setCollection(next)
-    setSoldLog((prev) => [...logged, ...prev])
-    // Sold copies leave the cart too, whichever way they were booked.
-    setSaleList((prev) => {
-      const copy = { ...prev }
-      for (const [id, n] of used) {
-        const left = (copy[id] || 0) - n
-        if (ask.source === 'cart' || left <= 0) delete copy[id]
-        else copy[id] = left
-      }
-      return copy
+    changeList(() => {
+      setCopies(nextCopies)
+      setCollection(next)
+      setSoldLog((prev) => [...logged, ...prev])
+      // Sold copies leave the cart too, whichever way they were booked.
+      setSaleList((prev) => {
+        const copy = { ...prev }
+        for (const [id, n] of used) {
+          const left = (copy[id] || 0) - n
+          if (ask.source === 'cart' || left <= 0) delete copy[id]
+          else copy[id] = left
+        }
+        return copy
+      })
     })
     const cards = used.size
     setSaleReport(t(lang, 'sales.sold', { cards, copies: soldCopies, cardWord: cardWord(lang, cards), copyWord: copyWord(lang, soldCopies) }))
@@ -2844,6 +2900,7 @@ export default function App() {
     setDeckNotice(null)
     // Without a category it comes after those that have one.
     scrollDeckToTop(d.id)
+    nameIt()
   }
 
   const activeDeck = decks.find((d) => d.id === activeDeckId) || null
@@ -2903,6 +2960,7 @@ export default function App() {
     setBorrowNotice(null)
     setBorrowImportOpen(false)
     setBorrowImportText('')
+    nameIt()
   }
 
   function updateBorrowed(mut: (g: BorrowedGroup) => BorrowedGroup) {
@@ -2944,8 +3002,32 @@ export default function App() {
     })
   }
 
-  function removeBorrowedCard(cardId: string) {
-    updateBorrowed((g) => ({ ...g, cards: g.cards.filter((c) => c.id !== cardId) }))
+  /** What a copy in an entry is worth: somebody else's copies count as normal ones. */
+  function lentEur(id: string) {
+    const c = byId.get(id)
+    return c ? unitEur(priceBook?.cards[id], isFoilOnly(c)) : null
+  }
+
+  /** Cards that left an entry (`g` as it was before) go back to their places in it. */
+  function putCards(g: BorrowedGroup, ids: string[]) {
+    const place = new Map(g.cards.map((c, i) => [c.id, i]))
+    const at = (c: BorrowedCard) => place.get(c.id) ?? g.cards.length
+    setBorrowed((prev) => prev.map((x) => (x.id !== g.id ? x : {
+      ...x,
+      cards: [...g.cards.filter((c) => ids.includes(c.id)), ...x.cards.filter((c) => !ids.includes(c.id))].sort((a, b) => at(a) - at(b)),
+    })))
+  }
+
+  /** A lent card is back, or a borrowed one was given back. */
+  function returnCard(g: BorrowedGroup, id: string) {
+    const c = byId.get(id)
+    const key = g.direction === 'from' ? 'borrowed.backFromDone' : 'borrowed.backDone'
+    takeOut([id], () => setBorrowed((prev) => prev.map((x) => (x.id === g.id ? { ...x, cards: x.cards.filter((y) => y.id !== id), updatedAt: new Date().toISOString() } : x))), {
+      icon: 'check',
+      title: t(lang, key, { name: c ? displayCardName(c) : id }),
+      text: t(lang, `${key}Hint`, { who: g.name }),
+      back: () => putCards(g, [id]),
+    })
   }
 
   function runBorrowImport(text: string) {
@@ -3200,6 +3282,15 @@ export default function App() {
     )
   }
 
+  /** What every row of the lists on the left has: its picture and where its clicks lead. */
+  const listRow = (c: Card) => ({
+    lang,
+    card: c,
+    picture: <DeckThumb cardId={c.id} src={c.image} onOpen={() => openCardLightbox(c)} openTitle={t(lang, 'card.enlarge')} />,
+    onCm: priceBook?.cards[c.id]?.cmUrl ? () => openCm(priceBook?.cards[c.id], lang) : undefined,
+    onClick: (e: ReactMouseEvent) => { if (!isControlClick(e)) openCardLightbox(c) },
+  })
+
   /** The decks that use exactly this print, each a pill that leads there. */
   const deckPills = (id: string) => (decksByCard.get(id) || []).map((u) => (
     <button
@@ -3208,7 +3299,7 @@ export default function App() {
       className="ban-badge other-deck-badge"
       title={t(lang, 'collection.openDeck', { deck: u.name })}
       onClick={() => openDeck(u.id)}
-    >{t(lang, 'decks.inPill', { deck: u.name, n: u.qty })}</button>
+    ><PillText text={t(lang, 'decks.inPill', { deck: u.name, n: u.qty })} /></button>
   ))
 
   function onSectionDragOver(e: ReactDragEvent, sec: DeckSection) {
@@ -3413,7 +3504,7 @@ export default function App() {
                       const mine = g.to === deck.id
                       const other = decks.find((x) => x.id === (mine ? g.from : g.to))?.name ?? ''
                       return mine ? (
-                        <span key={g.from} className="ban-badge other-deck-badge" title={t(lang, 'decks.wasInHint', { deck: other })}>{t(lang, 'decks.wasIn', { deck: other, n: g.qty })}</span>
+                        <span key={g.from} className="ban-badge other-deck-badge" title={t(lang, 'decks.wasInHint', { deck: other })}><PillText text={t(lang, 'decks.wasIn', { deck: other, n: g.qty })} /></span>
                       ) : (
                         <button
                           key={g.to}
@@ -3421,7 +3512,7 @@ export default function App() {
                           className="ban-badge other-deck-badge short"
                           title={t(lang, 'decks.givenToHint', { deck: other })}
                           onClick={() => setDeckGifts((prev) => prev.filter((x) => !(x.from === g.from && x.to === g.to && x.id === g.id)))}
-                        >{t(lang, 'decks.givenTo', { deck: other, n: g.qty })}</button>
+                        ><PillText text={t(lang, 'decks.givenTo', { deck: other, n: g.qty })} /></button>
                       )
                     })}
                   </div>
@@ -3511,7 +3602,7 @@ export default function App() {
                             <span className="card-tags">
                               {elsewhere.map((u) => (
                                 <button key={u.id} type="button" className="ban-badge other-deck-badge" title={t(lang, 'collection.openDeck', { deck: u.name })} onClick={(e) => { e.stopPropagation(); openDeck(u.id) }}>
-                                  {t(lang, 'decks.inPill', { deck: u.name, n: u.qty })}
+                                  <PillText text={t(lang, 'decks.inPill', { deck: u.name, n: u.qty })} />
                                 </button>
                               ))}
                             </span>
@@ -3732,6 +3823,8 @@ export default function App() {
           </div>
           <div className="sub">
             {c.code}{o.note ? ` · ${o.note}` : ''}
+            {/* Instead of the column "In deck" while the list is narrow. */}
+            {o.inDeck ? <span className="sub-in-deck"> · {t(lang, 'decks.inDeckNote', { n: o.inDeck })}</span> : null}
           </div>
           <PriceBits entry={priceBook?.cards[c.id]} lang={lang} foilOnly={isFoilOnly(c)} />
         </div>
@@ -3758,11 +3851,11 @@ export default function App() {
           type="button"
           className="btn small add"
           disabled={o.add.disabled}
-          title={o.add.title}
+          title={o.add.title || o.add.label || t(lang, 'decks.add')}
           aria-label={o.add.title || o.add.label || t(lang, 'decks.add')}
           onClick={(e) => { const pic = e.currentTarget.closest('.picker-card')?.querySelector('img'); addToList(c.id, pic ? spotOf(pic) : null, o.add.onClick) }}
         >
-          <Icon name={o.add.icon || 'plus'} />{o.add.label ?? t(lang, 'decks.add')}
+          <Icon name={o.add.icon || 'plus'} /><span>{o.add.label ?? t(lang, 'decks.add')}</span>
         </button>
         </div>
         </div>
@@ -4206,8 +4299,7 @@ export default function App() {
     const art = tilt?.querySelector('img')
     const to = art && spotOf(art)
     const src = from?.src ?? (cardLightbox && cardThumb(cardLightbox))
-    // A Battlefield stands upright here until its picture is in: no flight then, the one at the pointer fades out.
-    const flight = from && to?.at.width && from.at.width > from.at.height === to.at.width > to.at.height
+    const flight = from && to?.at.width
     if (cardLightbox) hidePeek(!!flight)
     if (!flight || !src) return
     tilt!.style.visibility = 'hidden'
@@ -4452,7 +4544,7 @@ export default function App() {
         </button>
         <nav className="side-nav no-drag" aria-label="Navigation">
           {SIDEBAR.map(([id, key, icon]) => key === undefined ? <div key={id} className="side-heading">{t(lang, id)}</div> : (
-            <button key={id} type="button" className={`side-item ${tab === id ? 'active' : ''}`} aria-current={tab === id ? 'page' : undefined} onClick={() => clickTab(id)}>
+            <button key={id} type="button" data-tab={id} className={`side-item ${tab === id ? 'active' : ''}`} aria-current={tab === id ? 'page' : undefined} onClick={() => clickTab(id)}>
               <Icon name={icon} />
               <span className="side-label">{t(lang, key)}</span>
               {id === 'collection' && newWishHits.length > 0 && (
@@ -4669,6 +4761,7 @@ export default function App() {
           // Down to its target first, else the newest wish on top.
           const newest = Object.keys(wish).filter((id) => byId.has(id)).reverse()
           const ids = [...newest.filter((id) => wishHits.has(id)), ...newest.filter((id) => !wishHits.has(id))]
+          const copies = ids.reduce((s, id) => s + ownedQty(wish[id]), 0)
           const total = ids.reduce((s, id) => s + ownedLineEur(wish[id], priceBook?.cards[id]), 0)
           const query = q.trim().toLowerCase()
           const pick = cards.filter((c) => !isPlainRune(c) && (!setFilter || c.set === setFilter) && matchesSharedFilters(c, query)).slice(0, 120)
@@ -4679,37 +4772,33 @@ export default function App() {
                   <button type="button" className="btn icon" title={t(lang, 'collection.back')} aria-label={t(lang, 'collection.back')} onClick={() => setWishOpen(false)}><Icon name="arrow-left" /></button>
                   <div className="list-title">
                     <h2>{t(lang, 'wish.title')}</h2>
-                    <p>
-                      {ids.length} {cardWord(lang, ids.length)}{total > 0 && ` · ~${fmtEur(lang, total)}`}
+                    {ids.length > 0 && <p>
+                      {copies} {cardWord(lang, copies)}{total > 0 && ` · ~${fmtEur(lang, total)}`}
                       {wishHits.size > 0 && <span className="alert-count"><Icon name="bell" size={13} />{t(lang, 'alert.count', { n: wishHits.size })}</span>}
-                    </p>
+                    </p>}
                   </div>
-                  <button type="button" className="btn" disabled={ids.length === 0} onClick={openWantsExport}><Icon name="external-link" />{t(lang, 'cm.wantsBtn')}</button>
+                  {ids.length > 0 && <button type="button" className="btn" aria-label={t(lang, 'cm.wantsBtn')} onClick={openWantsExport}><Icon name="external-link" /><span>{t(lang, 'cm.wantsBtn')}</span></button>}
                   {poolToggle()}
                 </div>
                 <div className="list">
                   {ids.length === 0 && <div className="empty">{t(lang, 'wish.empty')}</div>}
-                  <div className="wish-rows" data-glide="">
+                  <div className="art-rows" data-glide="">
                     {ids.map((id) => {
                       const c = byId.get(id)!
                       const last = ownedQty(wish[id]) <= 1
                       return (
                         <WishRow
                           key={id}
-                          lang={lang}
-                          card={c}
+                          {...listRow(c)}
                           want={wish[id]}
                           foilOnly={isFoilOnly(c)}
                           eur={wishUnit(id)}
                           target={wishTargets[id] ?? null}
-                          picture={<span {...peek(c)}><DeckThumb cardId={id} src={c.image} onOpen={() => openCardLightbox(c)} openTitle={t(lang, 'card.enlarge')} /></span>}
                           tags={<><SetBadge c={c} /><span className="sub">{c.code}</span><BanBadge status={banStatus(c)} lang={lang} /><ErrataBadge show={!!errataFor(c)} lang={lang} />{deckPills(id)}</>}
-                          onCm={priceBook?.cards[id]?.cmUrl ? () => openCm(priceBook?.cards[id], lang) : undefined}
                           onBump={(field, delta) => (delta < 0 && last ? dropWish(id, false) : bumpWish(id, field, delta))}
                           onTarget={(eur) => setWishTarget(id, eur)}
                           onGot={() => dropWish(id, true)}
                           onRemove={() => dropWish(id, false)}
-                          onClick={(e) => { if (!isControlClick(e)) openCardLightbox(c) }}
                           {...removeDragProps('wish', () => (last ? dropWish(id, false) : bumpWish(id, wish[id].qty ? 'qty' : 'foil', -1)))}
                         />
                       )
@@ -5016,7 +5105,7 @@ export default function App() {
                     <SetBadge c={reviewCard} />
                     {(decksByCard.get(reviewCard.id) || []).map((u) => (
                       <button key={u.id} type="button" className="ban-badge other-deck-badge" title={t(lang, 'collection.openDeck', { deck: u.name })} onClick={() => openDeck(u.id)}>
-                        {t(lang, 'decks.inPill', { deck: u.name, n: u.qty })}
+                        <PillText text={t(lang, 'decks.inPill', { deck: u.name, n: u.qty })} />
                       </button>
                     ))}
                   </div>
@@ -5049,122 +5138,77 @@ export default function App() {
           </div>
         )}
 
-        {tab === 'sales' && salesView === 'cart' && (
+        {tab === 'sales' && salesView === 'cart' && (() => {
+          // The newest on top, like the wishlist.
+          const ids = Object.keys(saleList).filter((id) => byId.has(id)).reverse()
+          const copyCount = ids.reduce((s, id) => s + saleList[id], 0)
+          const total = ids.reduce((s, id) => s + saleLineEur(id, saleList[id]), 0)
+          return (
           <div className={`split deck-split sale-split${poolHidden ? ' pool-hidden' : ''}`}>
             <section className={`panel col-fill${saleDrop.className}`} data-remove-src="sale" {...saleDrop.on}>
-              <div className="toolbar">
-                <h2 style={{ margin: 0 }}>{t(lang, 'sales.viewCart')}</h2>
-                {Object.keys(saleList).length > 0 && (
-                  <span className="deck-list-count">{t(lang, 'wish.total', { eur: fmtEur(lang, Object.entries(saleList).reduce((sum, [id, n]) => sum + (byId.has(id) ? saleLineEur(id, n) : 0), 0)) ?? '' })}</span>
-                )}
-                <span style={{ flex: 1 }} />
-                {saleSelected.length > 0 && (
-                  <button
-                    className="btn primary"
-                    onClick={() => openSoldAsk(saleSelected.map((id) => ({ id, n: saleList[id], price: saleAsks[id] ?? null })), 'cart')}
-                  >
-                    <Icon name="sold" />{t(lang, 'sales.markSelectedSold', { n: saleSelected.length })}
-                  </button>
-                )}
-                {Object.keys(saleList).length > 0 && (
-                  <button type="button" className="btn" title={t(lang, 'sales.exportHint')} onClick={openSellExport}><Icon name="file-down" />{t(lang, 'cm.sellBtn')}</button>
+              <div className="toolbar list-head">
+                <div className="list-title">
+                  <h2>{t(lang, 'sales.viewCart')}</h2>
+                  {ids.length > 0 && <p>{copyCount} {cardWord(lang, copyCount)}{total > 0 && ` · ~${fmtEur(lang, total)}`}</p>}
+                </div>
+                {ids.length > 0 && (
+                  <button type="button" className="btn" title={t(lang, 'sales.exportHint')} aria-label={t(lang, 'cm.sellBtn')} onClick={openSellExport}><Icon name="file-down" /><span>{t(lang, 'cm.sellBtn')}</span></button>
                 )}
                 {poolToggle()}
               </div>
-              <p className="help">{t(lang, 'sales.intro')}</p>
               {saleReport && <p className="help" role="status">{saleReport}</p>}
               <div className="list">
-                {Object.keys(saleList).length === 0 && (
-                  <div className="empty">{t(lang, 'sales.emptyCart')}</div>
-                )}
-                <div className="sale-rows">
-                  {Object.entries(saleList).map(([id, qty]) => {
-                    const c = byId.get(id)
-                    if (!c) return null
-                    const have = ownedQty(collection[id])
-                    const selected = saleSel.includes(id)
+                {ids.length === 0 && <div className="empty">{t(lang, 'sales.emptyCart')}</div>}
+                <div className="art-rows" data-glide="">
+                  {ids.map((id) => {
+                    const c = byId.get(id)!
+                    const qty = saleList[id]
                     const foils = isFoilOnly(c) ? 0 : saleSplit(collection[id], qty).foil
                     const market = ownedLineEur(saleSplit(collection[id], qty), priceBook?.cards[id]) / qty
                     // Copies without a lot, or bought without a price: the sale would book them without cost.
                     const noDetails = copyGroups(copies[id], collection[id], isFoilOnly(c)).some((g) => !g.lot || (lotSource(g.lot) === 'bought' && g.buy == null))
                     return (
-                      <div
+                      <SaleRow
                         key={id}
-                        className={`list-item sale-row${selected ? ' sale-selected' : ''}`}
-                        onClick={(e) => { if (!isControlClick(e)) openCardLightbox(c) }}
-                        {...removeDragProps('sale', () => bumpSale(id, -1))}
-                      >
-                        <input
-                          type="checkbox"
-                          checked={selected}
-                          aria-label={`${t(lang, 'sales.select')}: ${displayName(c)}`}
-                          title={t(lang, 'sales.selectHint')}
-                          onChange={() => setSaleSel((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]))}
-                        />
-                        <span {...peek(c)}>
-                          <DeckThumb cardId={id} src={c.image} onOpen={() => openCardLightbox(c)} openTitle={t(lang, 'card.enlarge')} />
-                        </span>
-                        <div className="grow">
-                          <button
-                            type="button"
-                            className="name name-link"
-                            title={t(lang, 'price.openCm')}
-                            disabled={!priceBook?.cards[id]?.cmUrl}
-                            onClick={() => openCm(priceBook?.cards[id], lang)}
-                          >{displayName(c)}</button>
-                          <div className="card-tags">
-                            <SetBadge c={c} />
-                            {noDetails && (
-                              <button type="button" className="ban-badge no-details-badge" title={t(lang, 'sales.noDetailsHint')} onClick={() => openCardLightbox(c)}>
-                                <Icon name="tag" size={11} />{t(lang, 'sales.noDetails')}
-                              </button>
-                            )}
-                          </div>
-                          <div className="sub">{c.code}{foils > 0 ? ` · ${foils}× ${t(lang, 'qty.foil')}` : ''}{market > 0 ? ` · Cardmarket\u00a0${fmtEur(lang, market)}` : ''}</div>
-                        </div>
-                        <div className="sale-controls">
-                          <div className="sale-field">
-                            <span className="qty-label">{t(lang, 'copies.count')}</span>
-                            <span className="sale-qty">
-                              <span className="qty">
-                                <button type="button" aria-label={t(lang, 'sold.less')} disabled={qty <= 1} onClick={() => bumpSale(id, -1)}>−</button>
-                                <Count n={qty} />
-                                <button type="button" aria-label={t(lang, 'sold.more')} disabled={qty >= have} onClick={() => bumpSale(id, 1)}>+</button>
-                              </span>
-                              <small className="muted">{t(lang, 'sales.of', { n: have })}</small>
-                            </span>
-                          </div>
-                          <div className="sale-field">
-                            <span className="qty-label">{t(lang, 'sales.listedFor')}</span>
-                            <MoneyInput
-                              lang={lang}
-                              value={saleAsks[id] ?? null}
-                              label={t(lang, 'sales.listedForHint')}
-                              placeholder={market > 0 ? fmtEur(lang, market)?.replace(/[^\d.,]/g, '') : undefined}
-                              onChange={(v) => setSaleAsks((p) => {
-                                const n = { ...p }
-                                if (v == null) delete n[id]
-                                else n[id] = v
-                                return n
-                              })}
-                            />
-                          </div>
-                          <div className="sale-field sale-sum">
-                            <span className="qty-label">{t(lang, 'sales.sum')}</span>
-                            <b>{fmtEur(lang, saleLineEur(id, qty))}</b>
-                          </div>
-                          <button type="button" className="btn small positive sale-sold" title={t(lang, 'sales.markSold')} onClick={() => openSoldAsk([{ id, n: qty, price: saleAsks[id] ?? null }], 'cart')}>
-                            <Icon name="sold" />{t(lang, 'sold.history')}
-                          </button>
-                        </div>
-                        <button type="button" className="sold-del" title={t(lang, 'sales.remove')} aria-label={t(lang, 'sales.remove')} onClick={() => bumpSale(id, -qty)}>
-                          <Icon name="x" size={14} />
-                        </button>
-                      </div>
+                        {...listRow(c)}
+                        tags={<>
+                          <SetBadge c={c} />
+                          <span className="sub">{c.code}{foils > 0 && ` · ${foils}× ${t(lang, 'qty.foil')}`}</span>
+                          {noDetails && (
+                            <button type="button" className="ban-badge no-details-badge" title={t(lang, 'sales.noDetailsHint')} onClick={() => openCardLightbox(c)}>
+                              <Icon name="tag" size={11} />{t(lang, 'sales.noDetails')}
+                            </button>
+                          )}
+                        </>}
+                        qty={qty}
+                        have={ownedQty(collection[id])}
+                        market={market}
+                        ask={saleAsks[id] ?? null}
+                        sum={saleLineEur(id, qty)}
+                        picked={saleSel.includes(id)}
+                        onPick={() => setSaleSel((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]))}
+                        onBump={(delta) => (qty + delta < 1 ? dropSale(id) : bumpSale(id, delta))}
+                        onAsk={(eur) => setSaleAsks((p) => {
+                          const n = { ...p }
+                          if (eur == null) delete n[id]
+                          else n[id] = eur
+                          return n
+                        })}
+                        onSold={() => openSoldAsk([{ id, n: qty, price: saleAsks[id] ?? null }], 'cart')}
+                        onRemove={() => dropSale(id)}
+                        {...removeDragProps('sale', () => (qty > 1 ? bumpSale(id, -1) : dropSale(id)))}
+                      />
                     )
                   })}
                 </div>
               </div>
+              <PickBar
+                lang={lang}
+                n={saleSelected.reduce((s, id) => s + saleList[id], 0)}
+                eur={saleSelected.reduce((s, id) => s + saleLineEur(id, saleList[id]), 0)}
+                onSold={() => openSoldAsk(saleSelected.map((id) => ({ id, n: saleList[id], price: saleAsks[id] ?? null })), 'cart')}
+                onClear={() => setSaleSel([])}
+              />
             </section>
             <section className="panel col-fill">
               <h2>{t(lang, 'sales.addTitle')}</h2>
@@ -5207,7 +5251,7 @@ export default function App() {
                         className="btn small"
                         title={t(lang, 'sold.logOne')}
                         onClick={() => openSoldAsk([{ id: c.id, n: 1, price: saleAsks[c.id] ?? null }], 'manual')}
-                      ><Icon name="sold" />{t(lang, 'sold.history')}</button>
+                      ><Icon name="sold" /><span>{t(lang, 'sold.history')}</span></button>
                     ),
                   })
                 })}
@@ -5236,7 +5280,8 @@ export default function App() {
               </details>
             </section>
           </div>
-        )}
+          )
+        })()}
 
         {tab === 'sales' && salesView === 'sold' && (
           <SoldView
@@ -5244,7 +5289,11 @@ export default function App() {
             log={soldLog}
             byId={byId}
             onOpenCard={openCardLightbox}
-            onDelete={(entry) => { setSoldLog((log) => log.filter((x) => x.id !== entry.id)); setSoldUndo({ entry, i: soldLog.indexOf(entry) }) }}
+            onDelete={(entry) => {
+              const i = soldLog.indexOf(entry)
+              setSoldLog((log) => log.filter((x) => x.id !== entry.id))
+              setUndo({ key: entry.id, icon: 'trash', title: t(lang, 'sold.deleted', { name: entry.name }), text: t(lang, 'sold.deletedHint'), back: () => setSoldLog((log) => [...log.slice(0, i), entry, ...log.slice(i)]) })
+            }}
             onSell={() => setSalesView('cart')}
           />
         )}
@@ -5486,9 +5535,9 @@ export default function App() {
               <h2>{t(lang, 'decks.cardsTitle', { section: SECTION_LABEL[activeSection] })}</h2>
               <div className="toolbar">
                 <SearchInput wrapClassName="grow" lang={lang} placeholder={t(lang, 'decks.search')} value={q} onChange={setQ} />
-                <label className="pill">
-                  <input type="checkbox" checked={deckOwnedOnly} onChange={(e) => setDeckOwnedOnly(e.target.checked)} /> {t(lang, 'catalog.ownedOnly')}
-                </label>
+                <button type="button" className={`chip ${deckOwnedOnly ? 'active' : ''}`} aria-pressed={deckOwnedOnly} onClick={() => setDeckOwnedOnly((v) => !v)}>
+                  {t(lang, 'catalog.ownedOnly')}
+                </button>
               </div>
               <div className="list" ref={deckPool} onScroll={(e) => { poolPlaces.current.top[activeSection] = e.currentTarget.scrollTop }}>
                 {!activeDeck && <div className="empty">{t(lang, 'decks.pickFirst')}</div>}
@@ -5538,32 +5587,37 @@ export default function App() {
         {tab === 'borrowed' && (
           <div className={`split deck-split${poolHidden ? ' pool-hidden' : ''}`}>
             <section className="panel deck-list-panel" data-remove-src="borrow" {...borrowDrop.on}>
-              <div className="toolbar">
-                <h2 style={{ margin: 0 }}>{t(lang, 'borrowed.title')}</h2>
-                <span className="deck-list-count">{t(lang, borrowed.length === 1 ? 'borrowed.countOne' : 'borrowed.count', { n: borrowed.length })}</span>
-                <span style={{ flex: 1 }} />
+              <div className="toolbar list-head">
+                <div className="list-title">
+                  <h2>{t(lang, 'borrowed.title')}</h2>
+                  <p>
+                    {(['borrowed.sumLent', 'borrowed.sumFrom'] as const)
+                      .map((key) => [key, borrowed.reduce((s, g) => s + ((g.direction === 'from') === (key === 'borrowed.sumFrom') ? groupCardCount(g) : 0), 0)] as const)
+                      .filter(([, n]) => n > 0)
+                      .map(([key, n]) => t(lang, key, { n, cardWord: cardWord(lang, n) }))
+                      .join(' · ')}
+                  </p>
+                </div>
                 {borrowUndoOn && (
                   <button type="button" className="btn" onClick={restoreBorrowed}><Icon name="undo" />{t(lang, 'decks.restore')}</button>
                 )}
-                <button type="button" className="btn icon ghost wipe" disabled={borrowed.length === 0} title={t(lang, 'borrowed.deleteAll')} aria-label={t(lang, 'borrowed.deleteAll')} onClick={() => setDeckConfirm({ kind: 'borrowAll' })}>
-                  <Icon name="trash" />
-                </button>
-                <button
-                  className="btn"
-                  disabled={!activeBorrowed}
-                  onClick={() => {
-                    setBorrowImportOpen((v) => !v)
-                    setBorrowImportText('')
-                  }}
-                ><Icon name="download" />{t(lang, 'borrowed.import')}</button>
+                {borrowed.length > 0 && (
+                  <button type="button" className="btn icon ghost wipe" title={t(lang, 'borrowed.deleteAll')} aria-label={t(lang, 'borrowed.deleteAll')} onClick={() => setDeckConfirm({ kind: 'borrowAll' })}>
+                    <Icon name="trash" />
+                  </button>
+                )}
                 <button className="btn primary" onClick={newBorrowedGroup}><Icon name="plus" />{t(lang, 'borrowed.new')}</button>
                 {poolToggle()}
               </div>
-              <p className="help">{t(lang, 'borrowed.help')}</p>
               <div className="deck-accordion">
                 {borrowed.length === 0 && <div className="empty">{t(lang, 'borrowed.empty')}</div>}
                 {borrowed.map((g) => {
                   const expanded = g.id === activeBorrowedId
+                  const from = g.direction === 'from'
+                  const count = groupCardCount(g)
+                  const eur = g.cards.reduce((s, c) => s + (lentEur(c.id) ?? 0) * c.qty, 0)
+                  // The most valuable one lies on top of the fan.
+                  const faces = g.cards.flatMap((c) => byId.get(c.id) ?? []).sort((a, b) => (lentEur(b.id) ?? 0) - (lentEur(a.id) ?? 0)).slice(0, 5).reverse()
                   return (
                     <div key={g.id} data-row={g.id} className={`deck-acc-item${expanded ? ` expanded active${borrowDrop.className}` : ''}`}>
                       <div
@@ -5582,22 +5636,78 @@ export default function App() {
                           else setActiveBorrowedId(g.id)
                         }}
                       >
+                        {faces.length > 0 && <Ambient src={cardThumb(faces.at(-1)!)} />}
                         <Grip title={t(lang, 'borrowed.reorder')} onGrab={(e) => sortByHand(e, g.id, 'borrow')} />
-                        <div className="grow deck-acc-title">
-                          {expanded ? (
-                            <input
-                              className="field deck-acc-name-input"
-                              value={g.name}
-                              onChange={(e) => updateBorrowed((group) => ({ ...group, name: e.target.value }))}
-                              onClick={(e) => e.stopPropagation()}
-                              aria-label={t(lang, 'borrowed.rename')}
-                            />
-                          ) : (
-                            <span className="name">{g.name}</span>
-                          )}
-                          <span className="deck-acc-count">{t(lang, 'borrowed.cardCount', { n: groupCardCount(g) })}</span>
-                          {!expanded && g.direction === 'from' && <span className="pill">{t(lang, 'borrowed.dirFrom')}</span>}
-                        </div>
+                        {expanded ? (
+                          <div className="grow deck-hero">
+                            <div className="deck-hero-title">
+                              <div className="deck-hero-names">
+                                <input
+                                  className="deck-hero-name"
+                                  value={g.name}
+                                  onChange={(e) => updateBorrowed((group) => ({ ...group, name: e.target.value }))}
+                                  onClick={(e) => e.stopPropagation()}
+                                  aria-label={t(lang, 'borrowed.rename')}
+                                />
+                                <span className="deck-acc-count">{count} {cardWord(lang, count)}{eur > 0 && ` · ~${fmtEur(lang, eur)}`}</span>
+                              </div>
+                              <div className="deck-hero-tools" onClick={(e) => e.stopPropagation()}>
+                                <button
+                                  type="button"
+                                  className="btn small ghost"
+                                  disabled={!count}
+                                  aria-label={t(lang, 'borrowed.export')}
+                                  onClick={() => {
+                                    setDeckExportCopied(false)
+                                    setExportTitleKey('borrowed.exportTitle')
+                                    setDeckExportText(formatBorrowList(g.cards, byId, g.name, !from))
+                                  }}
+                                ><Icon name="upload" /><span>{t(lang, 'borrowed.export')}</span></button>
+                                <button
+                                  type="button"
+                                  className="btn small ghost"
+                                  aria-label={t(lang, 'borrowed.import')}
+                                  onClick={() => { setBorrowImportOpen((v) => !v); setBorrowImportText('') }}
+                                ><Icon name="download" /><span>{t(lang, 'borrowed.import')}</span></button>
+                                <button
+                                  type="button"
+                                  className="btn small icon danger deck-trash"
+                                  title={t(lang, 'borrowed.delete')}
+                                  aria-label={t(lang, 'borrowed.delete')}
+                                  onClick={() => setDeckConfirm({ kind: 'borrow', id: g.id, name: g.name })}
+                                ><Icon name="trash" size={16} /></button>
+                              </div>
+                              <span className="deck-acc-chevron" aria-hidden><Icon name="chevron-up" size={16} /></span>
+                            </div>
+                            <div className="deck-hero-actions" onClick={(e) => e.stopPropagation()}>
+                              <div className="stores-view-switch borrow-direction" role="tablist">
+                                {([undefined, 'from'] as const).map((d) => (
+                                  <button
+                                    key={d ?? 'lent'}
+                                    type="button"
+                                    role="tab"
+                                    aria-selected={g.direction === d}
+                                    className={`chip${g.direction === d ? ' active' : ''}`}
+                                    onClick={() => updateBorrowed((group) => ({ ...group, direction: d }))}
+                                  >
+                                    <Icon name={d ? 'arrow-down-left' : 'arrow-up-right'} />
+                                    {t(lang, d ? 'borrowed.dirFrom' : 'borrowed.dirLent')}
+                                  </button>
+                                ))}
+                              </div>
+                              {count > 0 && (
+                                <button
+                                  type="button"
+                                  className="btn small"
+                                  title={t(lang, from ? 'borrowed.keepTitle' : 'borrowed.gaveTitle')}
+                                  onClick={() => setDeckConfirm({ kind: 'settle', id: g.id, what: t(lang, 'borrowed.allOf', { n: count, name: g.name }), ids: g.cards.map((c) => c.id), from })}
+                                ><Icon name={from ? 'card-plus' : 'lend'} />{t(lang, from ? 'borrowed.keepAll' : 'borrowed.gaveAll')}</button>
+                              )}
+                            </div>
+                          </div>
+                        ) : (
+                          <LentLine lang={lang} name={g.name} from={from} cards={count} eur={eur} faces={faces} />
+                        )}
                         {!expanded && (
                           <span className="deck-line-tools">
                             <button
@@ -5614,57 +5724,10 @@ export default function App() {
                             </button>
                           </span>
                         )}
-                        <span className="deck-acc-chevron" aria-hidden><Icon name={expanded ? 'chevron-up' : 'chevron-down'} size={16} /></span>
+                        {!expanded && <span className="deck-acc-chevron" aria-hidden><Icon name="chevron-down" size={16} /></span>}
                       </div>
                       {expanded && (
                         <div className="deck-acc-body">
-                          <div className="deck-acc-summary-row">
-                            <div className="grow"><div className="stores-view-switch borrow-direction" role="tablist">
-                              {([undefined, 'from'] as const).map((d) => (
-                                <button
-                                  key={d ?? 'lent'}
-                                  type="button"
-                                  role="tab"
-                                  aria-selected={g.direction === d}
-                                  className={`chip${g.direction === d ? ' active' : ''}`}
-                                  onClick={() => updateBorrowed((group) => ({ ...group, direction: d }))}
-                                >
-                                  <Icon name={d ? 'arrow-down-left' : 'arrow-up-right'} />
-                                  {t(lang, d ? 'borrowed.dirFrom' : 'borrowed.dirLent')}
-                                </button>
-                              ))}
-                            </div></div>
-                            <button
-                              type="button"
-                              className="btn"
-                              disabled={g.cards.length === 0}
-                              onClick={() => {
-                                setDeckExportCopied(false)
-                                setExportTitleKey('borrowed.exportTitle')
-                                setDeckExportText(formatBorrowList(g.cards, byId, g.name, g.direction !== 'from'))
-                              }}
-                            ><Icon name="upload" />{t(lang, 'borrowed.export')}</button>
-                            <button
-                              type="button"
-                              className="btn"
-                              disabled={g.cards.length === 0}
-                              title={t(lang, g.direction === 'from' ? 'borrowed.keepTitle' : 'borrowed.gaveTitle')}
-                              onClick={() => setDeckConfirm({ kind: 'settle', id: g.id, what: t(lang, 'borrowed.allOf', { n: groupCardCount(g), name: g.name }), ids: g.cards.map((c) => c.id), from: g.direction === 'from' })}
-                            ><Icon name={g.direction === 'from' ? 'check' : 'lend'} />{t(lang, g.direction === 'from' ? 'borrowed.keepAll' : 'borrowed.gaveAll')}</button>
-                            <button
-                              type="button"
-                              className="btn icon danger deck-trash"
-                              title={t(lang, 'borrowed.delete')}
-                              aria-label={t(lang, 'borrowed.delete')}
-                              onClick={(e) => {
-                                e.stopPropagation()
-                                setDeckConfirm({ kind: 'borrow', id: g.id, name: g.name })
-                              }}
-                            >
-                              <Icon name="trash" size={16} />
-                            </button>
-                          </div>
-
                           {borrowImportOpen && (
                             <div className="deck-import-box">
                               <p className="help" style={{ margin: 0 }}>{t(lang, 'borrowed.importHint')}</p>
@@ -5692,72 +5755,25 @@ export default function App() {
                             </div>
                           )}
 
-                          <div className="list">
-                            {g.cards.length === 0 && (
-                              <div className="empty">{t(lang, 'borrowed.emptyCards')}</div>
-                            )}
-                            {g.cards.map((bc) => {
+                          {!g.cards.length && <div className="empty">{t(lang, 'borrowed.emptyCards')}</div>}
+                          <div className="art-rows" data-glide="">
+                            {[...g.cards].reverse().map((bc) => {
                               const c = byId.get(bc.id)
-                              const have = ownedQty(collection[bc.id])
-                              const avail = availableForDecks(bc.id)
-                              const room = remainingToLend(bc.id)
-                              const img = c?.image
-                              return (
-                                <div
+                              return c && (
+                                <LentRow
                                   key={bc.id}
-                                  className="list-item deck-card-row"
-                                  {...removeDragProps('borrow', () => bumpBorrowedCard(bc.id, -1))}
-                                  {...peek(c)}
-                                  onClick={(e) => { if (c && !isControlClick(e)) openCardLightbox(c) }}
-                                >
-                                  <DeckThumb cardId={c?.id} src={img} onOpen={c ? () => openCardLightbox(c) : undefined} openTitle={t(lang, 'card.enlarge')} zoomIcon />
-                                  <div className="grow">
-                                    <button
-                                      type="button"
-                                      className="name name-link"
-                                      title={t(lang, 'price.openCm')}
-                                      disabled={!priceBook?.cards[bc.id]?.cmUrl}
-                                      onClick={() => openCm(priceBook?.cards[bc.id], lang)}
-                                    >{c ? displayCardName(c) : bc.id}</button>
-                                    <div className="sub">
-                                      {c ? `${c.code} · ` : ''}{g.direction === 'from' ? t(lang, 'decks.owns', { have }) : t(lang, 'borrowed.ownedAvail', { have, avail })}
-                                    </div>
-                                  </div>
-                                  <div className="qty" onClick={(e) => e.stopPropagation()}>
-                                    <button type="button" onClick={() => bumpBorrowedCard(bc.id, -1)}>−</button>
-                                    <Count n={bc.qty} />
-                                    <button
-                                      type="button"
-                                      disabled={room <= 0}
-                                      title={room <= 0 ? t(lang, 'borrowed.noAvail') : undefined}
-                                      onClick={() => bumpBorrowedCard(bc.id, 1)}
-                                    >+</button>
-                                  </div>
-                                  <button
-                                    type="button"
-                                    className="btn icon"
-                                    title={t(lang, g.direction === 'from' ? 'borrowed.keepTitle' : 'borrowed.gaveTitle')}
-                                    aria-label={t(lang, g.direction === 'from' ? 'borrowed.keepTitle' : 'borrowed.gaveTitle')}
-                                    onClick={(e) => {
-                                      e.stopPropagation()
-                                      setDeckConfirm({ kind: 'settle', id: g.id, what: `${bc.qty}× ${c ? displayCardName(c) : bc.id}`, ids: [bc.id], from: g.direction === 'from' })
-                                    }}
-                                  >
-                                    <Icon name={g.direction === 'from' ? 'check' : 'lend'} size={16} />
-                                  </button>
-                                  <button
-                                    type="button"
-                                    className="btn icon danger deck-trash deck-card-trash"
-                                    title={t(lang, 'borrowed.removeCard')}
-                                    aria-label={t(lang, 'borrowed.removeCard')}
-                                    onClick={(e) => {
-                                      e.stopPropagation()
-                                      removeBorrowedCard(bc.id)
-                                    }}
-                                  >
-                                    <Icon name="trash" size={16} />
-                                  </button>
-                                </div>
+                                  {...listRow(c)}
+                                  tags={<><SetBadge c={c} /><span className="sub">{c.code}</span><BanBadge status={banStatus(c)} lang={lang} /></>}
+                                  qty={bc.qty}
+                                  max={bc.qty + remainingToLend(bc.id)}
+                                  have={ownedQty(collection[bc.id])}
+                                  from={from}
+                                  eur={lentEur(bc.id)}
+                                  onBump={(delta) => (bc.qty + delta < 1 ? returnCard(g, bc.id) : bumpBorrowedCard(bc.id, delta))}
+                                  onBack={() => returnCard(g, bc.id)}
+                                  onSettle={() => setDeckConfirm({ kind: 'settle', id: g.id, what: `${bc.qty}× ${displayCardName(c)}`, ids: [bc.id], from })}
+                                  {...removeDragProps('borrow', () => (bc.qty > 1 ? bumpBorrowedCard(bc.id, -1) : returnCard(g, bc.id)))}
+                                />
                               )
                             })}
                           </div>
@@ -5770,7 +5786,7 @@ export default function App() {
             </section>
 
             <section className="panel col-fill">
-              <h2>{t(lang, activeBorrowed?.direction === 'from' ? 'borrowed.cardsTitleFrom' : 'borrowed.cardsTitle')}</h2>
+              <h2>{t(lang, 'sales.addTitle')}</h2>
               <div className="toolbar">
                 <SearchInput
                   wrapClassName="grow"
@@ -6608,7 +6624,7 @@ export default function App() {
             <div className="confirm-actions">
               <button type="button" className="btn small" onClick={() => setDeckConfirm(null)}><Icon name="x" />{t(lang, 'decks.clearCancel')}</button>
               {deckConfirm.kind === 'settle' ? (
-                <button type="button" className="btn small primary" onClick={applyDeckConfirm}><Icon name={deckConfirm.from ? 'check' : 'lend'} />{t(lang, deckConfirm.from ? 'borrowed.keep' : 'borrowed.gave')}</button>
+                <button type="button" className="btn small primary" onClick={applyDeckConfirm}><Icon name={deckConfirm.from ? 'card-plus' : 'lend'} />{t(lang, deckConfirm.from ? 'borrowed.keep' : 'borrowed.gave')}</button>
               ) : (
                 <button type="button" className="btn small deck-trash" onClick={applyDeckConfirm}><Icon name="trash" />{t(lang, 'decks.clearConfirm')}</button>
               )}
@@ -6849,13 +6865,9 @@ export default function App() {
           <button type="button" className="btn small primary" onClick={() => openHandTester(handPrompt)}><Icon name="hand" />{t(lang, 'hand.open')}</button>
           <button type="button" className="btn small" onClick={() => setHandPromptDeckId(null)}>{t(lang, 'hand.later')}</button>
         </Toast>
-      ) : soldUndo ? (
-        <Toast key={soldUndo.entry.id} lang={lang} icon="trash" title={t(lang, 'sold.deleted', { name: soldUndo.entry.name })} text={t(lang, 'sold.deletedHint')} onClose={() => setSoldUndo(null)}>
-          <button type="button" className="btn small primary" onClick={() => { setSoldLog((log) => [...log.slice(0, soldUndo.i), soldUndo.entry, ...log.slice(soldUndo.i)]); setSoldUndo(null) }}><Icon name="undo" />{t(lang, 'sold.undo')}</button>
-        </Toast>
-      ) : wishUndo ? (
-        <Toast key={`${wishUndo.id} ${wishUndo.got}`} lang={lang} icon={wishUndo.got ? 'check' : 'trash'} title={t(lang, wishUndo.got ? 'wish.gotDone' : 'wish.removed', { name: displayCardName(byId.get(wishUndo.id)!) })} text={t(lang, wishUndo.got ? 'wish.gotDoneHint' : 'wish.removedHint')} onClose={() => setWishUndo(null)}>
-          <button type="button" className="btn small primary" onClick={undoWish}><Icon name="undo" />{t(lang, 'sold.undo')}</button>
+      ) : undo ? (
+        <Toast key={undo.key} lang={lang} icon={undo.icon} title={undo.title} text={undo.text} onClose={() => setUndo(null)}>
+          <button type="button" className="btn small primary" onClick={() => changeList(() => { undo.back(); setUndo(null) })}><Icon name="undo" />{t(lang, 'sold.undo')}</button>
         </Toast>
       ) : tab === 'sales' && salesView !== 'review' && sourceHint && reviewStack.length > 0 && (
         <Toast lang={lang} icon="tag" title={t(lang, reviewStack.length === 1 ? 'review.hintTitle.1' : 'review.hintTitle', { n: reviewStack.length })} text={t(lang, 'review.hint')} onClose={() => setSourceHint(false)}>
@@ -6887,7 +6899,7 @@ export default function App() {
               }}
             ><Icon name={dir === 'prev' ? 'chevron-left' : 'chevron-right'} size={22} /></button>
           ))}
-          <div className="card-lightbox-inner" onClick={(e) => e.stopPropagation()}>
+          <div className={`card-lightbox-inner${cardLightbox.types?.includes('Battlefield') ? ' wide' : ''}`} onClick={(e) => e.stopPropagation()}>
             <Ambient src={lbThumb ?? cardArt(cardLightbox.image)} />
             <button
               type="button"
@@ -6907,7 +6919,7 @@ export default function App() {
                   key={cardLightbox.id}
                   src={cardArt(cardLightbox.image)}
                   alt={displayName(cardLightbox)}
-                  className={bfTurn ? 'bf-on' : undefined}
+                  className={bfTurn ? 'bf-turned' : undefined}
                   onError={(e) => {
                     // Offline and not cached yet: the bundled thumbnail is better than nothing.
                     if (lbThumb && e.currentTarget.src !== lbThumb) e.currentTarget.src = lbThumb
@@ -6949,25 +6961,25 @@ export default function App() {
             <CardRules lang={lang} card={cardLightbox} cards={cards} rulings={rulings} rules={rulesFile} onRule={openRule} openLink={openLink} />
             </div>
             <div className="card-lightbox-meta">
-              <div className="name-with-ban">
-                <div className="card-name">
-                  {priceBook?.cards[cardLightbox.id]?.cmUrl ? (
-                    <button
-                      type="button"
-                      className="card-lightbox-title card-lightbox-title-link"
-                      onClick={() => openCm(priceBook?.cards[cardLightbox.id], lang)}
-                      title={t(lang, 'card.ocrOpenCm')}
-                    >{displayName(cardLightbox)}</button>
-                  ) : (
-                    <h2 className="card-lightbox-title">{displayName(cardLightbox)}</h2>
-                  )}
-                  <CopyName key={cardLightbox.id} lang={lang} name={displayName(cardLightbox)} />
-                </div>
+              <div className="card-name">
+                {priceBook?.cards[cardLightbox.id]?.cmUrl ? (
+                  <button
+                    type="button"
+                    className="card-lightbox-title card-lightbox-title-link"
+                    onClick={() => openCm(priceBook?.cards[cardLightbox.id], lang)}
+                    title={t(lang, 'card.ocrOpenCm')}
+                  >{displayName(cardLightbox)}</button>
+                ) : (
+                  <h2 className="card-lightbox-title">{displayName(cardLightbox)}</h2>
+                )}
+                <CopyName key={cardLightbox.id} lang={lang} name={displayName(cardLightbox)} />
+              </div>
+              <div className="card-line sub">
                 <SetBadge c={cardLightbox} />
+                <span>{cardLightbox.code} · {cardLightbox.setName || cardLightbox.set}</span>
                 <BanBadge status={banStatus(cardLightbox)} lang={lang} />
                 <ErrataBadge show={!!errataFor(cardLightbox)} lang={lang} />
               </div>
-              <p className="sub">{cardLightbox.code} · {cardLightbox.setName || cardLightbox.set}</p>
               <DeckUses uses={decksByCard.get(cardLightbox.id)} lang={lang} onOpenDeck={openDeck} />
               <div className="card-facts">
                 {cardLightbox.energy != null && (
@@ -6996,7 +7008,7 @@ export default function App() {
                   !foilOnly && pl?.avg30 && { k: 'card.priceAvg', v: pl.avg30 },
                   pl?.foil && { k: 'card.priceFoil', v: pl.foil },
                 ].filter(Boolean) as { k: string; v: string }[]
-                if (!tiles.length) return <p className="card-ocr-status muted">{t(lang, 'card.noPrice')}</p>
+                if (!tiles.length) return isPlainRune(cardLightbox) ? null : <p className="card-ocr-status muted">{t(lang, 'card.noPrice')}</p>
                 return (
                   <div className="card-price-tiles">
                     {tiles.map((x) => (
@@ -7015,27 +7027,31 @@ export default function App() {
                   {wishHits.has(cardLightbox.id) && <span className="wish-alert-hit">{t(lang, 'alert.hit')}</span>}
                 </div>
               )}
-              <CopyEditor
-                lang={lang}
-                owned={collection[cardLightbox.id]}
-                lots={copies[cardLightbox.id] || []}
-                foilOnly={isFoilOnly(cardLightbox)}
-                price={priceBook?.cards[cardLightbox.id]}
-                cardOf={(id) => byId.get(id)}
-                onChange={(lots) => setCardLots(cardLightbox.id, lots)}
-                onAdd={isPlainRune(cardLightbox) ? undefined : (foil, lots) => addSourcedCopy(cardLightbox.id, foil, lots)}
-                onTrade={(lot, add) => setTradeAsk({ card: cardLightbox, lot, add })}
-              />
-              <button type="button" className="btn small buy-open" title={t(lang, 'buy.hint')} onClick={() => { const id = cardLightbox.id; setCardLightbox(null); openBuyAsk([id]) }}>
-                <Icon name="card-plus" />{t(lang, 'buy.openCard')}
-              </button>
+              {!isPlainRune(cardLightbox) && (
+                <>
+                  <CopyEditor
+                    lang={lang}
+                    owned={collection[cardLightbox.id]}
+                    lots={copies[cardLightbox.id] || []}
+                    foilOnly={isFoilOnly(cardLightbox)}
+                    price={priceBook?.cards[cardLightbox.id]}
+                    cardOf={(id) => byId.get(id)}
+                    onChange={(lots) => setCardLots(cardLightbox.id, lots)}
+                    onAdd={(foil, lots) => addSourcedCopy(cardLightbox.id, foil, lots)}
+                    onTrade={(lot, add) => setTradeAsk({ card: cardLightbox, lot, add })}
+                  />
+                  <button type="button" data-row="buy" className="btn small buy-open" title={t(lang, 'buy.hint')} onClick={() => { const id = cardLightbox.id; setCardLightbox(null); openBuyAsk([id]) }}>
+                    <Icon name="card-plus" />{t(lang, 'buy.openCard')}
+                  </button>
+                </>
+              )}
               {(() => {
                 // Errata text first: it is the wording the keywords are judged by.
                 const text = errataFor(cardLightbox)?.newText || cardLightbox.rulesText || ''
                 const kws = [...new Set([...detectKeywordsInText(text), ...keywordsForCard(cardLightbox)])]
                 if (!kws.length) return null
                 return (
-                  <div className="card-keywords">
+                  <div data-row="keywords" className="card-keywords">
                     <div className="card-keywords-head">
                       <strong>{t(lang, 'card.keywords')}</strong>
                     </div>
@@ -7054,6 +7070,7 @@ export default function App() {
               {priceBook?.cards[cardLightbox.id]?.cmUrl && (
                 <button
                   type="button"
+                  data-row="cm"
                   className="btn"
                   style={{ marginTop: 10 }}
                   onClick={() => openCm(priceBook?.cards[cardLightbox.id], lang)}

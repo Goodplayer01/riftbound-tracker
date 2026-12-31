@@ -161,7 +161,7 @@ function drawCard(
 /**
  * Piltover Archive landscape battlefield banner.
  * Landscape art (w ≥ h): draw as-is. Portrait files store the banner on its
- * side — rotate 90° clockwise (same as card detail bf-on) so text reads flat.
+ * side — rotate 90° clockwise (same as card detail bf-turned) so text reads flat.
  */
 function drawBattlefieldBanner(
   ctx: CanvasRenderingContext2D,
