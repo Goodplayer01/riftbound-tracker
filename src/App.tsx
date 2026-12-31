@@ -11,7 +11,8 @@ import { MatchupView } from './MatchupView'
 import { isEmptyPlan, swapLines } from './sideboard'
 import { HomeView, type HomeTarget } from './HomeView'
 import { GamesView } from './GamesView'
-import { OfficialView, type OfficialState } from './OfficialView'
+import { Ambient } from './Ambient'
+import { OfficialView, type OfficialState, type OwnLegend } from './OfficialView'
 import { RIOT_START, allMatches, loadOfficial, type OfficialFile, type OfficialPlayer } from './official'
 import { ReleaseNotes } from './ReleaseNotesDialog'
 import { DeckStatsView } from './DeckStatsView'
@@ -107,7 +108,8 @@ import { loadRules, type RulesFile } from './rules'
 import { keywordRules, loadRulings, type RulesTarget, type RulingsFile } from './rulings'
 import { CardRules, RuleRef } from './CardRules'
 import { CardTilt } from './CardTilt'
-import { artOnPage, canFly, Count, fly, land, RollingSum } from './motion'
+import { artOnPage, canFly, Count, fly, land, RollingSum, spotOf, type Spot } from './motion'
+import { carryPeek, hidePeek, hushPeek, peek, peekSpot } from './peek'
 import { SantaHat } from './SantaHat'
 import { Spotlight } from './Spotlight'
 import type { SpotAction } from './quickSearch'
@@ -369,11 +371,6 @@ function ZoomMark({ title, onOpen, tiny }: { title: string; onOpen: () => void; 
       <Icon name={tiny ? 'search' : 'zoom-in'} size={tiny ? 11 : 15} />
     </button>
   )
-}
-
-/** The card's own art as a soft glow behind its panel (the parent needs its own stacking context). */
-function Ambient({ src }: { src?: string }) {
-  return src ? <span className="ambient" aria-hidden style={{ backgroundImage: `url("${src}")` }} /> : null
 }
 
 function DeckThumb({ cardId, src, onOpen, openTitle, zoomIcon, lg }: { cardId?: string; src?: string | null; onOpen?: () => void; openTitle?: string; zoomIcon?: boolean; lg?: boolean }) {
@@ -1082,24 +1079,6 @@ export default function App() {
   /** Deck whose Matchup view is open. */
   const [matchupDeckId, setMatchupDeckId] = useState<string | null>(null)
   const [missingExpanded, setMissingExpanded] = useState(false)
-  const [cardPreview, setCardPreview] = useState<{ src: string; x: number; y: number } | null>(null)
-  /** Big card preview that follows the pointer while a search card is dragged (centred on it). */
-  const [dragGhost, setDragGhost] = useState<{ src: string; x: number; y: number } | null>(null)
-  const dragging = dragGhost != null
-  useEffect(() => {
-    if (!dragging) return
-    // dragover fires on whatever is under the pointer, so the document sees every move of the drag.
-    const move = (e: DragEvent) => setDragGhost((g) => g && (g.x === e.clientX && g.y === e.clientY ? g : { ...g, x: e.clientX, y: e.clientY }))
-    const end = () => setDragGhost(null)
-    document.addEventListener('dragover', move, true)
-    document.addEventListener('drop', end, true)
-    document.addEventListener('dragend', end, true)
-    return () => {
-      document.removeEventListener('dragover', move, true)
-      document.removeEventListener('drop', end, true)
-      document.removeEventListener('dragend', end, true)
-    }
-  }, [dragging])
   const [cardLightbox, setCardLightbox] = useState<Card | null>(null)
   const [bfTurn, setBfTurn] = useState(false)
   /** Lightbox art is hidden until fully loaded, so a half drawn PNG never shows. */
@@ -1107,7 +1086,7 @@ export default function App() {
   const [lbNav, setLbNav] = useState<{ prev?: Card; next?: Card }>({})
   /** How the open card came: out of its picture on the page, or as the one before / after. */
   const [lbFrom, setLbFrom] = useState<'tile' | 'prev' | 'next' | null>(null)
-  const lbTake = useRef<DOMRect | null>(null)
+  const lbTake = useRef<Spot | null>(null)
   const [clearSec, setClearSec] = useState<DeckSection | null>(null)
   const [deckUndoOn, setDeckUndoOn] = useState(false)
   const [borrowUndoOn, setBorrowUndoOn] = useState(false)
@@ -1503,8 +1482,7 @@ export default function App() {
       if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey || e.key.toLowerCase() !== 'k') return
       e.preventDefault()
       if (e.repeat) return
-      // The preview at the mouse would stay after a jump, because the mouse never leaves its row.
-      setCardPreview(null)
+      hushPeek()
       setSpotOpen((open) => !open && !soldAsk && !buyAsk && !importMove && !deckConfirm && !clearSec && !sheetFor)
     }
     window.addEventListener('keydown', onKey, true)
@@ -3032,16 +3010,14 @@ export default function App() {
 
   function onPickerDragStart(e: ReactDragEvent, cardId: string) {
     setDraggingCardId(cardId)
-    setCardPreview(null)
     e.dataTransfer.setData('text/riftbound-card', cardId)
     e.dataTransfer.setData('text/plain', cardId)
     e.dataTransfer.effectAllowed = 'copy'
     const row = e.currentTarget as HTMLElement
-    // Chromium drops (row) or shrinks (thumbnail) the native drag image, so it stays invisible and the app
-    // draws the big preview itself, centred on the pointer, while the drag lasts (`dragGhost`).
+    // The native drag image stays invisible: the big picture at the pointer comes along instead.
     try { e.dataTransfer.setDragImage(EMPTY_DRAG_IMAGE, 0, 0) } catch {}
-    const c = byId.get(cardId)
-    if (c?.image) setDragGhost({ src: thumbForImage(c.image) ?? c.image, x: e.clientX, y: e.clientY })
+    const src = cardThumb(byId.get(cardId))
+    if (src) carryPeek(src, e)
     row.classList.add('dragging')
   }
 
@@ -3056,14 +3032,12 @@ export default function App() {
         e.dataTransfer.effectAllowed = 'move'
         const el = e.currentTarget as HTMLElement
         const img = el.querySelector('img') as HTMLImageElement | null
-        // Same big preview as a search card (Chromium shrinks the native drag image, see onPickerDragStart).
         if (img?.src) {
           try { e.dataTransfer.setDragImage(EMPTY_DRAG_IMAGE, 0, 0) } catch {}
-          setDragGhost({ src: img.currentSrc || img.src, x: e.clientX, y: e.clientY })
+          carryPeek(img.currentSrc || img.src, e)
         }
         el.classList.add('dragging')
         removeDrag.current = { zone, remove }
-        setCardPreview(null)
         setRemoving(true)
       },
       onDragEnd: (e: ReactDragEvent) => {
@@ -3076,7 +3050,6 @@ export default function App() {
 
   function onPickerDragEnd(e: ReactDragEvent) {
     (e.currentTarget as HTMLElement).classList.remove('dragging')
-    setDragGhost(null)
     setDraggingCardId(null)
     setDragOverSection(null)
     setDragRejectSection(null)
@@ -3373,9 +3346,7 @@ export default function App() {
                 key={`${dc.id}-${sec}`}
                 className={`list-item deck-card-row${short ? ' short' : ''}`}
                 {...removeDragProps('deck', () => bumpDeckCard(dc.id, sec, -1))}
-                onMouseEnter={(e) => showCardPreview(e, c.image)}
-                onMouseMove={(e) => showCardPreview(e, c.image)}
-                onMouseLeave={hideCardPreview}
+                {...peek(c)}
                 onClick={(e) => { if (!isControlClick(e)) openCardLightbox(c) }}
               >
                 <DeckThumb cardId={c.id} src={c.image} onOpen={() => openCardLightbox(c)} openTitle={t(lang, 'card.enlarge')} zoomIcon />
@@ -3424,9 +3395,8 @@ export default function App() {
                     <Count n={have} className={short ? 'short' : 'have'} />
                     {otherCopies > 0 && (
                       // Hover or keyboard focus shows the other prints; each one jumps to the catalogue.
-                      // The row's floating card preview follows the mouse and would stack on this popover: no preview
-                      // anywhere over the label or the popover.
-                      <span className="row-stat-note prints-pop" tabIndex={0} onMouseEnter={(e) => { hideCardPreview(); placePrintsPop(e.currentTarget) }} onFocus={(e) => placePrintsPop(e.currentTarget)} onMouseMove={(e) => e.stopPropagation()}>
+                      // The big picture at the pointer would lie on this popover, so there is none over it.
+                      <span className="row-stat-note prints-pop" tabIndex={0} data-peek="" onMouseEnter={(e) => placePrintsPop(e.currentTarget)} onFocus={(e) => placePrintsPop(e.currentTarget)}>
                         {t(lang, 'decks.ownsAlt', { n: otherCopies })}
                         <span className="prints-pop-list" role="list" aria-label={t(lang, 'decks.ownsOtherPrints')}>
                           {otherPrints.map((pid) => {
@@ -3686,9 +3656,7 @@ export default function App() {
         draggable={o.draggable}
         onDragStart={(e) => onPickerDragStart(e, c.id)}
         onDragEnd={onPickerDragEnd}
-        onMouseEnter={(e) => showCardPreview(e, c.image)}
-        onMouseMove={(e) => showCardPreview(e, c.image)}
-        onMouseLeave={hideCardPreview}
+        {...peek(c)}
         onClick={(e) => { if (!isControlClick(e)) openCardLightbox(c) }}
       >
         <DeckThumb cardId={c.id} src={c.image} onOpen={() => openCardLightbox(c)} openTitle={t(lang, 'card.enlarge')} zoomIcon />
@@ -4120,6 +4088,15 @@ export default function App() {
     for (const c of cards) if (c.types.includes('Legend') && !m.has(displayCardName(c))) m.set(displayCardName(c), c)
     return [...m.values()]
   }, [cards])
+  /** The Legend the official matches wear: the one Riot named last, else the most played one of the own log, else the
+   *  first deck's. */
+  function ownLegend(): OwnLegend | null {
+    const named = legendNames.get(recordOf(records.players, official?.player ?? null)?.legend ?? '')
+    if (named) return { card: named, played: true }
+    const logged = recordsBy(games, (g) => g.legend)[0]?.key
+    const card = legends.find((c) => displayCardName(c) === logged) ?? decks.map(deckLegend).find(Boolean)
+    return card ? { card, played: false } : null
+  }
   const historyDeck = historyDeckId ? decks.find((d) => d.id === historyDeckId) : undefined
   const sheetDeck = sheetFor ? decks.find((d) => d.id === sheetFor.deckId) : undefined
   // The year in review: the open one, else the one the Overview's banner or the quick search would offer. Null when
@@ -4153,17 +4130,18 @@ export default function App() {
     }))
   }
 
-  /** Battlefields lie on their side in the detail, so they never fly; nor does a card opened out of another window,
-   *  because its tile is behind that. `windows`: how many are open when nothing is in the way. */
-  const flies = (c: Card, windows: number) =>
-    canFly() && !!c.image && !c.types?.includes('Battlefield') && document.querySelectorAll('.card-lightbox:not(.leaving)').length === windows
+  /** Where a card's picture is on the page. A tile or row shows a Battlefield upright, so it never flies from or to one;
+   *  nor does a card opened out of another window, because its tile is behind that. `windows`: how many are open when
+   *  nothing is in the way. */
+  const clearView = (windows: number) => canFly() && document.querySelectorAll('.card-lightbox:not(.leaving)').length === windows
+  const tileOf = (c: Card) => (c.types?.includes('Battlefield') ? null : artOnPage(c.id))
 
   function openCardLightbox(c: Card, dir?: 'prev' | 'next') {
     land()
-    // Out of the picture that was clicked; over an open card (a link in its rules) it just changes.
-    lbTake.current = flies(c, 0) ? artOnPage(c.id) : null
+    // Out of the big picture at the pointer or the one that was clicked; over an open card (a link in its rules) it
+    // just changes.
+    lbTake.current = c.image && clearView(0) ? peekSpot(c.image) ?? tileOf(c) : null
     setLbFrom(dir ?? (lbTake.current ? 'tile' : null))
-    setCardPreview(null)
     setBfTurn(false)
     setArtReady(false)
     setCardLightbox(c)
@@ -4174,11 +4152,15 @@ export default function App() {
     const from = lbTake.current
     lbTake.current = null
     const tilt = document.querySelector<HTMLElement>('.card-lightbox:not(.leaving) .card-tilt')
-    const to = tilt?.querySelector('img')?.getBoundingClientRect()
-    const src = cardLightbox && cardThumb(cardLightbox)
-    if (!from || !tilt || !to?.width || !src) return
-    tilt.style.visibility = 'hidden'
-    return fly(src, from, to, 420, () => { tilt.style.visibility = '' })
+    const art = tilt?.querySelector('img')
+    const to = art && spotOf(art)
+    const src = from?.src ?? (cardLightbox && cardThumb(cardLightbox))
+    // A Battlefield stands upright here until its picture is in: no flight then, the one at the pointer fades out.
+    const flight = from && to?.at.width && from.at.width > from.at.height === to.at.width > to.at.height
+    if (cardLightbox) hidePeek(!!flight)
+    if (!flight || !src) return
+    tilt!.style.visibility = 'hidden'
+    return fly(src, from, to, 420, () => { tilt!.style.visibility = '' })
   }, [cardLightbox])
 
   /**
@@ -4229,10 +4211,11 @@ export default function App() {
   function closeCardLightbox() {
     land()
     const box = document.querySelector<HTMLElement>('.card-lightbox:not(.leaving):has(.card-tilt)')
-    const from = box?.querySelector('.card-tilt img')?.getBoundingClientRect()
+    const art = box?.querySelector('.card-tilt img')
+    const from = art && spotOf(art)
     const src = cardLightbox && cardThumb(cardLightbox)
-    const to = cardLightbox && flies(cardLightbox, 1) ? artOnPage(cardLightbox.id) : null
-    if (box && src && to && from?.width && from.bottom > 0) {
+    const to = cardLightbox && clearView(1) ? tileOf(cardLightbox) : null
+    if (box && src && to && from?.at.width && from.at.bottom > 0) {
       box.dataset.flown = ''
       fly(src, from, to, 340)
     }
@@ -4241,28 +4224,6 @@ export default function App() {
 
   if (error) return <div className="main err">{t(lang, 'load.error', { message: error })}</div>
   if (!catalog) return <div className="main">{t(lang, 'load.catalog')}</div>
-
-
-  function showCardPreview(e: ReactMouseEvent, src: string | null | undefined) {
-    if (!src) {
-      setCardPreview(null)
-      return
-    }
-    const pad = 14
-    const pw = 240
-    const ph = 336
-    let x = e.clientX + pad
-    let y = e.clientY + pad
-    if (x + pw > window.innerWidth - 8) x = e.clientX - pw - pad
-    if (y + ph > window.innerHeight - 8) y = Math.max(8, window.innerHeight - ph - 8)
-    if (x < 8) x = 8
-    preloadArt(src)
-    setCardPreview({ src: thumbForImage(src) ?? src, x, y })
-  }
-
-  function hideCardPreview() {
-    setCardPreview(null)
-  }
 
   function renderOpenDeck() {
     if (!activeDeck) return null
@@ -4342,20 +4303,20 @@ export default function App() {
                           </div>
                           <div className="deck-warn-list">
                             {rows.map((u) => {
-                              const img = byId.get(u.id)?.image
+                              const c = byId.get(u.id)
+                              const img = c?.image
                               const pe = priceBook?.cards[u.id]
                               return (
                                 <div
                                   key={u.id}
                                   className="list-item deck-warn-row"
-                                  onMouseEnter={(e) => showCardPreview(e, img)}
-                                  onMouseMove={(e) => showCardPreview(e, img)}
-                                  onMouseLeave={hideCardPreview}
-                                  onClick={(e) => { const c = byId.get(u.id); if (c && !isControlClick(e)) openCardLightbox(c) }}
+                                  {...peek(c)}
+                                  onClick={(e) => { if (c && !isControlClick(e)) openCardLightbox(c) }}
                                 >
                                   {img ? (
                                     <img
                                       className="deck-thumb"
+                                      data-card-id={u.id}
                                       src={thumbForImage(img)}
                                       alt=""
                                       loading="lazy"
@@ -4609,7 +4570,7 @@ export default function App() {
         )}
 
         {tab === 'games' && gamesView === 'official' && (
-          <OfficialView lang={lang} player={player} file={official} state={officialState} progress={officialProgress} defaultName={oldPlayerName()} onLink={linkPlayer} onRefresh={() => { if (player) void refreshOfficial(player, official) }} openLink={openLink} />
+          <OfficialView lang={lang} player={player} file={official} state={officialState} progress={officialProgress} defaultName={oldPlayerName()} legend={ownLegend()} onLink={linkPlayer} onRefresh={() => { if (player) void refreshOfficial(player, official) }} openLink={openLink} />
         )}
 
         {tab === 'games' && gamesView === 'own' && catalog && (
@@ -5202,8 +5163,8 @@ export default function App() {
                           title={t(lang, 'sales.selectHint')}
                           onChange={() => setSaleSel((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]))}
                         />
-                        <span onMouseEnter={(e) => showCardPreview(e, c.image)} onMouseMove={(e) => showCardPreview(e, c.image)} onMouseLeave={hideCardPreview}>
-                          <DeckThumb cardId={id} src={c.image} onOpen={() => { hideCardPreview(); openCardLightbox(c) }} openTitle={t(lang, 'card.enlarge')} />
+                        <span {...peek(c)}>
+                          <DeckThumb cardId={id} src={c.image} onOpen={() => openCardLightbox(c)} openTitle={t(lang, 'card.enlarge')} />
                         </span>
                         <div className="grow">
                           <button
@@ -5866,9 +5827,7 @@ export default function App() {
                                   key={bc.id}
                                   className="list-item deck-card-row"
                                   {...removeDragProps('borrow', () => bumpBorrowedCard(bc.id, -1))}
-                                  onMouseEnter={(e) => showCardPreview(e, img)}
-                                  onMouseMove={(e) => showCardPreview(e, img)}
-                                  onMouseLeave={hideCardPreview}
+                                  {...peek(c)}
                                   onClick={(e) => { if (c && !isControlClick(e)) openCardLightbox(c) }}
                                 >
                                   <DeckThumb cardId={c?.id} src={img} onOpen={c ? () => openCardLightbox(c) : undefined} openTitle={t(lang, 'card.enlarge')} zoomIcon />
@@ -6826,11 +6785,6 @@ export default function App() {
       {removing && (
         <div className="remove-hint" role="status"><Icon name="minus" size={14} />{t(lang, 'drag.removeHint')}</div>
       )}
-      {dragGhost && (dragGhost.x !== 0 || dragGhost.y !== 0) && (
-        <div className="card-float-preview drag-ghost" style={{ left: dragGhost.x, top: dragGhost.y }} aria-hidden>
-          <img src={dragGhost.src} alt="" />
-        </div>
-      )}
       {statsDeck && (
         <DeckStatsView
           lang={lang}
@@ -6879,9 +6833,7 @@ export default function App() {
                           className={`hand-card${selected ? ' selected' : ''}${affordable ? ' affordable' : ''}${idx == null ? ' champion-zone' : ''}`}
                           disabled={idx == null || !mulliganOpen}
                           onClick={() => idx != null && toggleHandSelect(idx)}
-                          onMouseEnter={(e) => c?.image && showCardPreview(e, c.image)}
-                          onMouseMove={(e) => c?.image && showCardPreview(e, c.image)}
-                          onMouseLeave={hideCardPreview}
+                          {...peek(c)}
                           title={affordable ? `${name} · ${t(lang, 'hand.affordable')}` : name}
                           style={mulliganOpen && idx != null ? { animationDelay: `${idx * 70}ms` } : undefined}
                         >
@@ -7018,15 +6970,6 @@ export default function App() {
         </div>
       )}
 
-      {cardPreview && !cardLightbox && (
-        <div
-          className="card-float-preview"
-          style={{ left: cardPreview.x, top: cardPreview.y }}
-          aria-hidden
-        >
-          <img src={cardPreview.src} alt="" />
-        </div>
-      )}
       {cardLightbox && (
         <div
           className="card-lightbox"

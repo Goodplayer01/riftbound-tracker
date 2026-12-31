@@ -32,6 +32,11 @@
   --warn-rgb: 255 214 10;
   --warn: rgb(var(--warn-rgb));
   --info-rgb: 100 170 255;
+  /* Won, drawn, lost as marks. The red is deeper than --danger: like that it stays apart from the green for red-green
+     colour blindness too (checked), and a loss does not shout. */
+  --mark-win: var(--positive);
+  --mark-draw: #8e8e93;
+  --mark-loss: #d03f37;
   --info: rgb(var(--info-rgb));
   --shadow: 0 1px 1px rgba(0,0,0,.2), 0 10px 30px rgba(0,0,0,.24);
   /* Hairline with a lit top edge, like a pane of glass under a lamp. */
@@ -866,23 +871,25 @@ textarea.field { min-height: 160px; resize: vertical; font-family: ui-monospace,
 .deck-sec-legend .deck-card-row .deck-thumb, .deck-sec-legend .deck-card-row .deck-thumb-wrap,
 .deck-sec-champion .deck-card-row .deck-thumb, .deck-sec-champion .deck-card-row .deck-thumb-wrap { width: 72px; height: 100px; }
 .list-item .grow { min-width: 0; }
-.card-float-preview {
-  position: fixed;
-  z-index: 13000; /* above modals: the hand tester window shows previews too */
-  pointer-events: none;
-  width: 240px;
-  border-radius: 12px;
-  overflow: hidden;
-  border: 1px solid rgb(var(--primary-rgb) / .55);
-  box-shadow: 0 12px 40px rgba(0,0,0,.65), 0 0 0 1px rgba(0,0,0,.4);
-  background: var(--bg);
+/* The big picture at the pointer (peek.ts, which knows these sizes). Same frame as the art in the card detail and as
+   round for its size, because it flies there on a click. Above windows: the hand tester shows it too. */
+.card-peek {
+  position: fixed; left: 0; top: 0; z-index: 13000; width: 240px; height: 335px; overflow: hidden; pointer-events: none;
+  border-radius: 8px; border: 1px solid rgb(var(--primary-rgb) / .25); background: var(--bg-deep); box-shadow: 0 14px 44px rgb(0 0 0 / .6);
+  opacity: 0; scale: .9; visibility: hidden;
+  transition: opacity .13s var(--ease), scale .13s var(--ease), visibility 0s .13s;
 }
-.card-float-preview img {
-  display: block;
-  width: 100%;
-  height: auto;
-  vertical-align: top;
-}
+.card-peek.on { opacity: 1; scale: 1; visibility: visible; transition: opacity .12s var(--ease), scale .3s var(--spring); }
+/* Pointer on a stepper: it goes after a moment, so crossing one on the way does not make it flicker. */
+.card-peek.aside { opacity: 0; transition-delay: .14s; }
+.card-peek.carried { opacity: .94; }
+.card-peek.cut { transition: none; }
+.card-peek:is([data-shape="side"], [data-shape="turned"]) { width: 335px; height: 240px; }
+.card-peek[data-shape="icon"] { width: 72px; height: 72px; border: 0; background: none; box-shadow: none; }
+.card-peek img { display: block; width: 100%; height: 100%; object-fit: cover; }
+/* A Battlefield whose file stands upright, turned like in the card detail. */
+.card-peek[data-shape="turned"] img { width: 238px; height: 333px; margin: -47.5px 47.5px; rotate: 90deg; }
+@media (prefers-reduced-motion: reduce) { .card-peek { transition: none !important; } }
 
 
 /* Drag-and-drop: picker → deck sections */
@@ -1771,7 +1778,7 @@ body[data-removing] .deck-split > section:not([data-remove-src]) {
 .card-lightbox-left.from-prev { --art-in: art-prev .34s var(--spring); }
 @keyframes art-next { from { opacity: 0; transform: translateX(36px); } to { opacity: 1; transform: none; } }
 @keyframes art-prev { from { opacity: 0; transform: translateX(-36px); } to { opacity: 1; transform: none; } }
-.art-flight { position: fixed; z-index: 12600; object-fit: cover; border-radius: 12px; transform-origin: 0 0; pointer-events: none; box-shadow: 0 18px 50px rgb(0 0 0 / .5); }
+.art-flight { position: fixed; z-index: 12600; box-sizing: border-box; object-fit: cover; border: 1px solid rgb(var(--primary-rgb) / .25); border-radius: 12px; transform-origin: 0 0; pointer-events: none; box-shadow: 0 18px 50px rgb(0 0 0 / .5); }
 /* A closed window on its way out: no entrance again, and its picture is already flying. */
 .card-lightbox.leaving, .card-lightbox.leaving :not(.card-lightbox-left, .card-lightbox-meta) { animation: none !important; }
 .card-lightbox.leaving .card-lightbox-left { --art-in: none; }
@@ -2518,7 +2525,9 @@ input[type="checkbox"] { accent-color: var(--primary); }
 
 /* "n× in other prints" under a deck row's Owns: hover / focus shows those prints as art tiles. */
 /* shortcut: positioned inside the scrolling deck list, so it can be clipped at the very bottom row; move to a portal if that bites. */
-.prints-pop { position: relative; cursor: default; text-decoration: underline dotted; text-underline-offset: 2px; }
+.prints-pop { position: relative; cursor: default; text-decoration: underline dotted; text-underline-offset: 2px; transition: z-index 0s linear .22s; }
+/* Open, it lies over the numbers of the rows below. */
+.prints-pop:hover, .prints-pop:focus-within { z-index: 30; transition: none; }
 .prints-pop:focus-visible { outline-offset: 2px; }
 /* Hover intent: shows at once, hides only after a short grace, so the pointer can travel into the popover. */
 .prints-pop-list {
@@ -2563,8 +2572,6 @@ input[type="checkbox"] { accent-color: var(--primary); }
 /* Card detail: "Add a purchase with shipping" under My copies. */
 .btn.buy-open { justify-self: start; margin-top: -4px; }
 
-/* Search card being dragged: the big preview centred on the pointer (pointer-events: none from .card-float-preview keeps drops working). */
-.card-float-preview.drag-ghost { transform: translate(-50%, -50%); opacity: .92; }
 
 /* Deck builder Matchup view (src/MatchupView.tsx): matchup lists left, details of one opponent right. */
 .mu-box { width: min(1180px, 100%); max-height: calc(100vh - 36px); display: grid; grid-template-rows: auto 1fr auto; gap: 14px; overflow: hidden; }
@@ -2733,40 +2740,155 @@ textarea.field.mu-note { width: 100%; min-height: 64px; font-family: inherit; re
 .games-result.on.draw, .games-score.draw { color: var(--text); background: var(--fill-hover); }
 .games-score { justify-self: start; min-width: 38px; padding: 3px 7px; border-radius: 7px; font-size: 13px; font-weight: 700; text-align: center; font-variant-numeric: tabular-nums; }
 .games-tables { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: start; }
+.games-submit { display: flex; gap: 8px; margin-left: auto; }
+/* The own log's record: the same marks as on the official page. */
+.games-sum { display: flex; align-items: center; gap: 26px; padding: 22px 26px; }
+.games-sum > div:last-child { display: grid; gap: 14px; flex: 1; min-width: 0; }
+.games-filter { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+.games-sum .rec-figures { --cols: 3; max-width: 640px; }
 .games-row { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 5px 4px; }
 .games-deck { justify-self: start; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; font-weight: 600; }
-/* Official matches (OfficialView.tsx): pick yourself once, then events that unfold into their matches. */
-.off-link { max-width: 620px; }
-.off-link h2, .off-head h2 { margin: 0; }
+/* Official matches (OfficialView.tsx): the player's Legend runs out into the head, then a column per event (FormChart.tsx)
+   and the events by month, which unfold into their matches. */
+.off-hero { position: relative; isolation: isolate; overflow: hidden; padding: 0; }
+.off-hero .ambient::before { opacity: .34; filter: blur(76px) saturate(170%); inset: -80px; }
+/* The part of the card with the face (looked at for every Legend), without its frame on the right. */
+.off-art { position: absolute; z-index: -1; inset: 0 0 0 auto; width: clamp(380px, 42%, 460px); background: 62% 13% / 124% auto no-repeat; mask-image: linear-gradient(270deg, #000 42%, rgb(0 0 0 / .8) 55%, rgb(0 0 0 / .4) 72%, rgb(0 0 0 / .12) 88%, transparent); }
+.off-mark { position: absolute; z-index: -1; right: 40px; top: 50%; translate: 0 -50%; color: rgb(255 255 255 / .05); }
+/* The right side belongs to the art. */
+.off-top { display: flex; align-items: center; gap: 26px; min-height: 178px; padding: 22px clamp(300px, 34%, 380px) 22px 26px; }
+.off-who { display: grid; gap: 9px; justify-items: start; min-width: 0; }
+.off-hero h2 { display: flex; align-items: baseline; flex-wrap: wrap; overflow-wrap: anywhere; margin: 0; font-size: 28px; letter-spacing: -.03em; line-height: 1.15; }
+.off-hero h2 small { color: var(--muted); font-size: 20px; font-weight: 500; letter-spacing: -.01em; }
+.off-hero h2 .btn { align-self: center; margin-left: 8px; }
+.off-status { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 14px; margin: -5px 0 0; font-variant-numeric: tabular-nums; }
+.off-hero .link-btn { display: inline-flex; align-items: center; gap: 4px; }
+.off-legend { position: absolute; right: 14px; bottom: 14px; padding: 4px 12px; border-radius: 99px; font-size: 12px; font-weight: 500; background: rgb(18 18 20 / .56); backdrop-filter: blur(16px) saturate(160%); }
+/* Ends before the face; the line above it fades out towards the art. */
+.off-hero .rec-figures { --cols: 4; width: calc(100% - 300px); max-width: 860px; margin: 0; background: linear-gradient(90deg, rgb(255 255 255 / .13), rgb(255 255 255 / .13) 60%, transparent) 0 0 / 100% 1px no-repeat; }
+.off-hero .rec-figures > div { padding: 12px 8px 15px 26px; }
+.off-progress { width: 100%; height: 5px; margin-top: 8px; accent-color: var(--accent); }
+.off-hero .off-progress { display: block; height: 3px; margin: 0 0 -3px; }
+.off-link { padding: 22px 26px; min-height: 252px; }
+.off-link > :not(.ambient, .off-art, .off-mark) { max-width: 530px; }
+.off-link .help { margin-top: 6px; }
 .off-form { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; margin-top: 12px; }
 .off-form label { display: grid; gap: 5px; font-size: 12.5px; color: var(--muted); }
 .off-form label:has(.search-wrap) { flex: 1 1 190px; }
 .off-source { margin: 14px 0 0; font-size: 12px; }
-.off-head h2 small { color: var(--muted); font-weight: 500; }
-.off-progress { width: 100%; height: 5px; margin-top: 8px; accent-color: var(--accent); }
-.off-head .link-btn { display: inline-flex; align-items: center; gap: 4px; }
-.off-head { display: flex; align-items: center; gap: 8px; }
-.off-head p { margin: 4px 0 0; }
+.off-ask { display: flex; align-items: center; gap: 12px; }
 .off-cols { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 14px; align-items: start; }
-.off-event summary { display: grid; grid-template-columns: 16px minmax(0, 1fr) auto 64px; align-items: center; gap: 12px; padding: 8px 6px; border-radius: 8px; cursor: pointer; list-style: none; font-variant-numeric: tabular-nums; }
+.off-main { display: grid; gap: 14px; }
+.off-cols h2 { margin: 0 8px 6px; }
+.off-cols section > .sub { margin: 0 8px; }
+.off-event { interpolate-size: allow-keywords; }
+.off-event summary { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto 113px 44px 14px; align-items: center; gap: 11px; padding: 6px 8px; border-radius: 12px; cursor: pointer; list-style: none; font-variant-numeric: tabular-nums; }
 .off-event summary::-webkit-details-marker { display: none; }
 .off-event summary:hover { background: var(--fill); }
-.off-event summary .ico { color: var(--muted); transition: transform .2s var(--ease); }
-.off-event[open] summary .ico { transform: rotate(90deg); }
-.off-event summary small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.off-event summary .mu-row-name small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.off-event summary > .ico { color: var(--muted); transition: transform .3s var(--spring); }
+.off-event[open] summary > .ico { transform: rotate(180deg); }
+.off-event::details-content { height: 0; overflow: clip; transition: height .32s var(--spring), content-visibility .32s allow-discrete; }
+.off-event[open]::details-content { height: auto; }
+.off-place { display: inline-flex; align-items: center; justify-content: flex-end; gap: 5px; color: var(--muted); font-size: 12.5px; white-space: nowrap; }
+.off-place.top1 { color: #ffd166; }
+.off-place.top2 { color: #d5d8e0; }
+.off-place.top3 { color: #e0a370; }
 .off-rec { text-align: right; }
-.off-match { display: grid; grid-template-columns: 38px minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 4px 6px 4px 32px; font-size: 13.5px; font-variant-numeric: tabular-nums; }
-.off-rival { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 5px 4px; }
-@media (prefers-reduced-motion: reduce) { .off-event summary .ico { transition: none; } }
+.off-rounds { display: grid; gap: 1px; padding: 2px 34px 12px 60px; }
+.off-match { display: grid; grid-template-columns: 38px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 3px 0; font-size: 13.5px; font-variant-numeric: tabular-nums; }
+/* Stays in sight beside a long history. */
+.off-rivals { position: sticky; top: 8px; }
+.off-rival { display: grid; grid-template-columns: minmax(0, 1fr) auto 46px; align-items: baseline; gap: 6px 12px; padding: 7px 8px; font-variant-numeric: tabular-nums; }
+.off-rival b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.off-rival b + .sub { font-size: 13px; }
+.off-rival .sub + b { text-align: right; }
+.off-rival .rec-bar { grid-column: 1 / -1; }
+.games-row .rec-bar { grid-column: 2 / -1; margin-top: -4px; }
+
+/* Records as marks (RecordMarks.tsx). */
+i.rec-win { background: var(--mark-win); }
+i.rec-loss { background: var(--mark-loss); }
+i.rec-draw { background: var(--mark-draw); }
+.rec-ring { position: relative; flex: none; width: 128px; height: 128px; }
+.rec-ring::before { content: ""; position: absolute; inset: 1px; border: 10px solid rgb(255 255 255 / .09); border-radius: 50%; }
+.rec-ring svg { position: relative; display: block; transform: rotate(-90deg); }
+.rec-ring circle { fill: none; stroke-width: 10; transition: stroke-dasharray .6s var(--spring), stroke-dashoffset .6s var(--spring); }
+circle.rec-win { stroke: var(--mark-win); }
+circle.rec-loss { stroke: var(--mark-loss); }
+circle.rec-draw { stroke: var(--mark-draw); }
+circle.rec-go { stroke: var(--accent); }
+.rec-ring-in { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; font-variant-numeric: tabular-nums; }
+.rec-ring-in b { font-size: 28px; letter-spacing: -.035em; line-height: 1.1; }
+.rec-ring-in small { color: var(--muted); font-size: 11.5px; }
+.rec-bar { display: flex; gap: 2px; height: 6px; border-radius: 99px; overflow: hidden; }
+.rec-bar i { flex: 1 1 0; min-width: 3px; transition: flex-grow .5s var(--spring); }
+.rec-pips { display: inline-flex; align-items: center; gap: 2px; height: 20px; }
+.rec-pips i { width: 6px; height: 9px; border-radius: 2px; }
+.rec-pips .rec-win { align-self: flex-start; }
+.rec-pips .rec-loss { align-self: flex-end; }
+.rec-pips .rec-draw { height: 4px; }
+.rec-key { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.rec-key span { display: inline-flex; align-items: center; gap: 7px; }
+.rec-key i { width: 9px; height: 9px; border-radius: 3px; }
+
+.rec-counts { margin: 2px 0; font-size: 14px; }
+/* Matches by month: the month with its record, below it a leaf of a calendar per day. */
+.rec-month h3 { display: flex; align-items: baseline; gap: 8px; margin: 14px 8px 4px; font-size: 13px; color: var(--muted); font-weight: 600; }
+.rec-month:first-of-type h3 { margin-top: 0; }
+.rec-month h3 small { margin-left: auto; padding-right: 25px; font-size: 12.5px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.rec-day { display: grid; justify-items: center; width: 40px; padding: 4px 0 5px; border-radius: 10px; background: rgb(255 255 255 / .06); line-height: 1.15; }
+.rec-day small { color: var(--muted); font-size: 10.5px; }
+.rec-day b { font-size: 16px; letter-spacing: -.02em; }
+/* A few numbers in a row, each over what it says. */
+.rec-figures { display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); margin: 0; }
+.rec-figures > div { display: grid; min-width: 0; }
+.rec-figures dt { order: 1; color: var(--muted); font-size: 12px; white-space: nowrap; }
+.rec-figures dd { display: flex; align-items: baseline; gap: 7px; margin: 0; font-size: 21px; letter-spacing: -.02em; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.rec-figures small { color: var(--muted); font-size: 13px; letter-spacing: 0; }
+
+/* A column per event (FormChart.tsx): --up / --down blocks of --cell px around a lane for the draws. */
+.fc header { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 4px 16px; margin: 0 8px 14px; }
+.fc h2 { margin: 0; }
+.fc h2 small { margin-left: 8px; color: var(--muted); font-size: 12px; font-weight: 500; letter-spacing: 0; }
+.fc-plot { position: relative; display: flex; gap: 10px; }
+.fc-month { flex: var(--n) 1 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 7px; min-width: 0; max-width: calc(var(--n) * 60px); container-type: inline-size; }
+.fc-month > small { color: var(--muted); font-size: 11.5px; line-height: 1.2; white-space: nowrap; padding-left: 2px; }
+@container (max-width: 24px) { .fc-month > small { visibility: hidden; } }
+.fc-cols { position: relative; display: flex; }
+.fc-cols::before { content: ""; position: absolute; inset: calc(var(--up) * var(--cell) + 4px) 0 auto; height: 1px; background: var(--border-strong); }
+.fc-col { position: relative; flex: 1 1 0; display: grid; grid-template-rows: calc(var(--up) * var(--cell)) 9px calc(var(--down) * var(--cell)); justify-items: center; min-width: 0; padding: 0; border: 0; border-radius: 7px; background: none; }
+.fc-col.on { background: var(--fill); }
+.fc-col > span { display: flex; gap: 2px; width: calc(100% - 2px); max-width: 26px; }
+.fc-up { flex-direction: column-reverse; transform-origin: bottom; }
+.fc-down { flex-direction: column; transform-origin: top; }
+.fc-up i, .fc-down i { flex: none; height: calc(var(--cell) - 2px); border-radius: min(4px, var(--cell) / 3); }
+.fc-mid { align-items: center; }
+.fc-mid i { flex: 1; height: 5px; border-radius: 2px; }
+.fc-tip { position: absolute; z-index: 5; left: clamp(110px, var(--x), 100% - 110px); top: var(--y); translate: -50% calc(-100% - 8px); display: grid; width: max-content; max-width: 280px; padding: 8px 13px 9px; border-radius: 11px; background: var(--material); backdrop-filter: var(--blur); box-shadow: var(--shadow-lg); pointer-events: none; }
+.fc-tip > b, .fc-tip small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fc-tip small, .fc-tip span { color: var(--muted); font-size: 12px; }
+.fc-tip span { margin-top: 3px; font-variant-numeric: tabular-nums; }
+.fc-tip span b { margin-right: 10px; color: var(--text); font-size: 13.5px; }
+@media (prefers-reduced-motion: no-preference) {
+  .rec-ring svg { mask-image: conic-gradient(from 90deg, #000 calc(var(--sweep) * 360deg), transparent 0); animation: rec-sweep 1s var(--spring) backwards; }
+  .fc-up, .fc-down { animation: yr-grow .55s var(--spring) calc(var(--at) * .4s) backwards; }
+  .fc-tip { animation: sheet-fade .16s var(--ease); transition: left .22s var(--spring), top .22s var(--spring); }
+}
+@property --sweep { syntax: "<number>"; inherits: false; initial-value: 1; }
+@keyframes rec-sweep { from { --sweep: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .off-event summary > .ico, .off-event::details-content, .rec-ring circle, .rec-bar i { transition: none; }
+}
 .release-notes { width: min(620px, 100%); }
 .release-notes-list { max-height: min(60vh, 560px); overflow-y: auto; display: grid; gap: 18px; margin: 14px 0; padding-right: 8px; }
 .release-notes-list h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; font-size: 14.5px; }
 .release-notes-list h3 small { margin-left: auto; color: var(--muted); font-weight: 500; }
 .release-notes-list ul { margin: 0; padding-left: 18px; display: grid; gap: 4px; font-size: 13.5px; line-height: 1.45; }
 .release-notes-list li::marker { color: var(--muted); }
-.games-history h3 { margin: 12px 0 4px; font-size: 13.5px; }
-.games-history h3 small { margin-left: 6px; color: var(--muted); font-weight: 500; }
-.games-entry { display: grid; grid-template-columns: 48px 46px 28px minmax(0, 1fr) auto 32px; align-items: center; gap: 10px; padding: 5px 4px; border-radius: 8px; }
+.games-history h2 { margin: 0 8px 6px; }
+.games-history .rec-month h3 small { padding-right: 0; }
+.games-entry { display: grid; grid-template-columns: 40px 40px 28px minmax(0, 1fr) auto 32px; align-items: center; gap: 11px; padding: 5px 8px; border-radius: 12px; }
 .games-entry:hover { background: var(--fill); }
 .games-entry:hover .sold-del { opacity: 1; }
 .games-entry .mu-row-name small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

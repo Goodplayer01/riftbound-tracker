@@ -6,6 +6,22 @@ export const RELEASES_URL = 'https://github.com/Goodplayer01/riftbound-tracker/r
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '2.5.1',
+    date: '2026-12-31',
+    de: [
+      'Offizielle Matches im neuen Look: oben deine Legend mit Winrate-Ring und bestem Ergebnis, darunter jedes Event als Säule aus Siegen und Niederlagen. Ein Klick auf eine Säule öffnet das Event im Verlauf',
+      'Das eigene Protokoll sieht jetzt genauso aus',
+      'Das große Kartenbild an der Maus folgt weich und wird beim Klick zum Bild in den Kartendetails',
+      'Decks: In der Vorschau anderer Drucke scheinen keine Zahlen der Zeile darunter mehr durch',
+    ],
+    en: [
+      'Official matches have a new look: your Legend on top with a win rate ring and your best finish, below it every event as a column of wins and losses. A click on a column opens that event in the history',
+      'Your own log now looks the same',
+      'The big card picture at the mouse follows smoothly and turns into the picture of the card details when you click',
+      'Decks: numbers of the row below no longer shine through the preview of other prints',
+    ],
+  },
+  {
     version: '2.5.0',
     date: '2026-12-31',
     de: ['Kartendetails: Der Scrollbalken neben dem Kartenbild ist weg. Geht es weiter, blendet der Text am Rand weich aus'],

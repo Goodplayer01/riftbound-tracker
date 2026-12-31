@@ -1,9 +1,11 @@
 import { useEffect, useLayoutEffect, useRef } from 'react'
 
 /** Movement that CSS alone cannot do. Everything here stands still under prefers-reduced-motion. */
-const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
+export const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 /** Same curve as --spring in styles.css. */
 const SPRING = 'cubic-bezier(.22, 1, .36, 1)'
+/** For a picture that was at rest: it sets off before it lands softly, instead of being half way in the first frame. */
+const GLIDE = 'cubic-bezier(.32, .72, 0, 1)'
 
 /** A count that rolls in from below when it grows and from above when it shrinks, so a click on + or − is seen. */
 export function Count({ n, className }: { n: number; className?: string }) {
@@ -50,29 +52,45 @@ function inSight(el: Element, r: DOMRect) {
   return !pane || (y > pane.top && y < pane.bottom)
 }
 
+/** A card's picture on the page: where it is, how round its corners are (top, bottom) and, when it is not the thumbnail,
+ *  its file. */
+export type Spot = { at: DOMRect; round: [number, number]; src?: string }
+export function spotOf(el: Element): Spot {
+  const { borderTopLeftRadius: top, borderBottomLeftRadius: bottom } = getComputedStyle(el)
+  return { at: el.getBoundingClientRect(), round: [parseFloat(top) || 0, parseFloat(bottom) || 0] }
+}
+
 /** Where a card's picture is on the page (tile or row, the one under the pointer first), null when it is out of sight. */
-export function artOnPage(id: string): DOMRect | null {
+export function artOnPage(id: string): Spot | null {
   const found = [...document.querySelectorAll(`[data-card-id="${CSS.escape(id)}"]`)]
     .filter((el) => !el.closest('.card-lightbox'))
-    .map((el) => ({ el, r: (el.querySelector('.art') ?? el).getBoundingClientRect() }))
-    .filter(({ el, r }) => inSight(el, r))
-  return (found.find(({ el }) => el.matches(':hover')) ?? found[0])?.r ?? null
+    .map((el) => {
+      // On a tile the picture ends at the top corners of the tile, which cuts it off.
+      const art = el.querySelector('.art')
+      return { el, spot: art ? { ...spotOf(art), round: [spotOf(el).round[0], 0] as Spot['round'] } : spotOf(el.querySelector('img') ?? el) }
+    })
+    .filter(({ el, spot }) => inSight(el, spot.at))
+  return (found.find(({ el }) => el.matches(':hover')) ?? found[0])?.spot ?? null
 }
 
 let landing: (() => void) | null = null
 /** Ends a flight at once, for when the next card is already asked for. */
 export const land = () => landing?.()
+export const flying = () => landing != null
 
 /**
  * A card's picture flies from one place on the page to another, above everything. The picture is laid out at the
  * larger of the two sizes, so it stays sharp. `onLand` runs once, also when the flight is cut short. Returns the
  * function that ends this flight, and only this one.
  */
-export function fly(src: string, from: DOMRect, to: DOMRect, ms: number, onLand?: () => void) {
+export function fly(src: string, from: Spot, to: Spot, ms: number, onLand?: () => void) {
   land()
-  const base = from.width > to.width ? from : to
-  const at = (r: DOMRect) => `translate(${r.left - base.left}px, ${r.top - base.top}px) scale(${r.width / base.width}, ${r.height / base.height})`
+  const base = from.at.width > to.at.width ? from.at : to.at
+  const place = ({ at }: Spot) => `translate(${at.left - base.left}px, ${at.top - base.top}px) scale(${at.width / base.width}, ${at.height / base.height})`
+  // The corners shrink with the picture, so they start and end as round as what is there on the page.
+  const corner = ({ at, round: [top, bottom] }: Spot) => [top, top, bottom, bottom].map((r) => `${(r * base.width) / at.width}px`).join(' ')
   const img = new Image()
+  img.decoding = 'sync'
   img.src = src
   img.alt = ''
   img.className = 'art-flight'
@@ -85,7 +103,10 @@ export function fly(src: string, from: DOMRect, to: DOMRect, ms: number, onLand?
     onLand?.()
   }
   landing = done
-  img.animate([{ transform: at(from) }, { transform: at(to) }], { duration: ms, easing: SPRING, fill: 'forwards' }).finished.then(done, done)
+  const timing = { duration: ms, easing: GLIDE, fill: 'forwards' } as const
+  // Two animations: the corners must not keep the flight itself off the compositor.
+  img.animate([{ borderRadius: corner(from) }, { borderRadius: corner(to) }], timing)
+  img.animate([{ transform: place(from) }, { transform: place(to) }], timing).finished.then(done, done)
   return done
 }
 
@@ -95,16 +116,17 @@ export const canFly = () => !calm()
 /**
  * Closing windows fade out instead of vanishing. Every window of the app is a `.card-lightbox`; React has already let
  * go of the element when it leaves the page, so it goes back for a moment as a picture nobody can click. Code that
- * asks for open windows has to leave out `.leaving`.
+ * asks for open windows has to leave out `.leaving`. `onClose` runs for every window that closes.
  */
-export function fadeClosedWindows(root: HTMLElement) {
+export function fadeClosedWindows(root: HTMLElement, onClose: () => void) {
   // Taken off the page, a scrolled window would jump back to its top.
   const scrolled = new WeakMap<Node, number>()
   root.addEventListener('scroll', (e) => { if (e.target instanceof Element && e.target.closest('.card-lightbox')) scrolled.set(e.target, e.target.scrollTop) }, { capture: true, passive: true })
   new MutationObserver((changes) => {
-    if (calm()) return
     for (const c of changes) for (const node of c.removedNodes) {
       if (!(node instanceof HTMLElement) || node.isConnected || !node.classList.contains('card-lightbox')) continue
+      onClose()
+      if (calm()) continue
       node.classList.add('leaving')
       node.inert = true
       document.body.append(node)

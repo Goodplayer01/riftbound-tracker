@@ -1,5 +1,5 @@
 // Checks for src/official.ts: the player's matches out of Riot's event data, and loading only what is new.
-import { RIOT_START, allMatches, cleanOfficial, eventFrom, loadOfficial, oldEvents, parseRiotId, similarId } from '../src/official.ts'
+import { RIOT_START, allMatches, cleanOfficial, eventFrom, finishes, loadOfficial, oldEvents, parseRiotId, similarId } from '../src/official.ts'
 import { gameRecord, recordsBy, streak } from '../src/games.ts'
 
 function eq(a, b, what) {
@@ -135,6 +135,11 @@ const v1 = { matches: [
 ] }
 eq(oldEvents({ name: 'Me' }, v1, 'me').map((e) => [e.at, e.matches.map((m) => m.opp)]), [['2026-08-01T18:00:00Z', ['C', 'B']]], 'old matches in playing order')
 eq([oldEvents({ name: 'Other' }, v1, 'me'), oldEvents(null, null, 'me')], [[], []], 'another player, nothing stored')
+
+// The best finish: the place first, then the bigger field, then the newer event; without a usable place it does not count.
+const place = (id, rank, of, at) => ({ id, rank, of, at: `2026-12-${at}T18:00:00Z`, matches: [] })
+eq(finishes([place('a', 2, 40, '20'), place('b', 1, 8, '19'), place('c', 1, 12, '02'), place('d', 1, 12, '09'), place('e', null, 9, '10'), place('f', 5, 4, '11')]).map((e) => e.id), ['d', 'c', 'b', 'a'], 'finishes, best first')
+eq(finishes([]), [], 'no event, no finish')
 
 eq([cleanOfficial(null), cleanOfficial({ at: 1 })], [null, null], 'broken files')
 eq([cleanOfficial(first), cleanOfficial({ player: 'me', at: 5, area: 'x', done: ['1'], events: [] })], [first, { player: 'me', at: 0, from: RIOT_START, done: ['1'], events: [] }], 'a 2.3.0 file searches the whole country right away')
