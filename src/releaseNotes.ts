@@ -9,7 +9,7 @@ export const RELEASE_NOTES: ReleaseNote[] = [
     version: '3.0.4',
     date: '2026-12-31',
     de: [
-      'Beim Öffnen der App fächern sich Karten hinter Dante auf und werden zu den Blöcken auf Home. Ein Klick oder eine Taste überspringt das',
+      'Beim Öffnen der App fächern sich Karten hinter Dante auf und werden zu den Blöcken auf Home. Ein Klick oder eine Taste kürzt das ab',
       'Neben dem Namen einer Karte ist in den Kartendetails jetzt ein kleiner Knopf, der ihn kopiert. Praktisch für Listen, die du von Hand schreibst',
       'Wunschliste, „Zu verkaufen“ und Ausgeliehen haben jetzt denselben Look: Jede Karte liegt im Licht ihres Bildes, Preis und Knöpfe stehen rechts. Auf der Wunschliste siehst du auch, wie weit der Preis noch über deinem Wunschpreis liegt',
       'Was du aus einer dieser Listen nimmst, kannst du sofort zurückholen. Es landet genau an seiner alten Stelle',
@@ -19,7 +19,7 @@ export const RELEASE_NOTES: ReleaseNote[] = [
       'Wertverlauf, Termine und Regeln sind beim Start sofort da. Neue Daten kommen kurz danach von selbst',
     ],
     en: [
-      'When the app opens, a hand of cards fans out behind Dante and turns into the blocks of Home. A click or a key skips it',
+      'When the app opens, a hand of cards fans out behind Dante and turns into the blocks of Home. A click or a key cuts it short',
       'Beside the name in the card detail there is now a small button that copies it. Handy for lists you write by hand',
       'The wishlist, "For sale" and Borrowed now share one look: every card lies in the light of its own art, with the price and the buttons on the right. The wishlist also shows how far the price still is above your target',
       'Whatever you take out of one of these lists can be brought back at once. It lands exactly where it was',

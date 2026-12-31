@@ -173,5 +173,7 @@ async function deal(intro: HTMLElement, app: HTMLElement, held: Animation[]) {
   })
   setTimeout(() => { for (const a of held) a.play() }, 260)
   await Promise.allSettled(all.map((a) => a.finished))
+  // What flew goes in the same frame as what it turned into appears; React takes it off the page a little later.
+  intro.style.display = 'none'
   for (const a of all) a.cancel()
 }
