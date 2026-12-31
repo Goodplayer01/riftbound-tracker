@@ -112,7 +112,7 @@ export const BACKUP_GROUPS = ['collection', 'decks', 'wish', 'sales', 'borrowed'
 export type BackupGroup = (typeof BACKUP_GROUPS)[number]
 const GROUP_KEYS: [BackupGroup, string[]][] = [
   ['collection', ['rb.collection.v1', 'rb.copies.v1']],
-  ['decks', ['rb.decks.v1', 'rb.deckGifts.v1', 'rb.deckVersions.v1']],
+  ['decks', ['rb.decks.v1', 'rb.deckGifts.v1', 'rb.deckVersions.v1', 'rb.deckGroups.v1']],
   ['wish', ['rb.wishlist.v1', 'rb.wishTargets.v1', 'rb.wishAlertsSeen.v1']],
   ['sales', ['rb.sales.v1', 'rb.saleAsks.v1', 'rb.soldLog.v1']],
   ['borrowed', ['rb.borrowed.v1']],
@@ -123,8 +123,9 @@ export function backupGroup(key: string): BackupGroup {
   return GROUP_KEYS.find(([, keys]) => keys.includes(key))?.[0] ?? 'other'
 }
 
-/** A file from before 2.3.5 knows no deck history: the app's own stays, and its decks still count as the same. */
-const keeps = (k: string, b: BackupFile) => k === 'rb.deckVersions.v1' && !(k in b.data)
+/** A file from before 2.3.5 knows no deck history, one from before 3.0.1 no categories: the app's own stay, and its decks
+ *  still count as the same. */
+const keeps = (k: string, b: BackupFile) => (k === 'rb.deckVersions.v1' || k === 'rb.deckGroups.v1') && !(k in b.data)
 
 /** True when this part holds exactly the same data in the app and in the file, so restoring it changes nothing. */
 export function sameGroup(store: Store, b: BackupFile, group: BackupGroup) {

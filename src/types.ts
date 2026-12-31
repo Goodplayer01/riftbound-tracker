@@ -48,6 +48,8 @@ export type Deck = {
   createdAt?: string
   /** Sideboard plans by the opposing Legend's full name (Matchup view). */
   plans?: Record<string, SidePlan>
+  /** Its category in the deck list (`DeckGroup.id` in deckGroups.ts). */
+  group?: string
 }
 
 export type Catalog = { sets: Record<string, string>; cards: Card[] }

@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef } from 'react'
+import { flushSync } from 'react-dom'
 
 /** Movement that CSS alone cannot do. Everything here stands still under prefers-reduced-motion. */
 export const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -41,6 +42,25 @@ export function RollingSum({ value, format }: { value: number; format: (n: numbe
     return () => cancelAnimationFrame(frame)
   }, [value])
   return <span ref={el}>{format(value)}</span>
+}
+
+/** Rows of a list (known by `data-row`) that change places slide there instead of jumping, new ones fade in. `held` is
+ *  what was just let go of: it stays above the others. `then` runs before the new places are measured. */
+export function glideRows(list: Element, change: () => void, { held, then }: { held?: Element; then?: () => void } = {}) {
+  const rows = () => [...list.querySelectorAll<HTMLElement>('[data-row]')].map((el) => ({ el, id: el.dataset.row!, top: el.getBoundingClientRect().top }))
+  const before = rows()
+  const was = new Map(before.map((r) => [r.id, r.top]))
+  const above = new Set(before.filter((r) => held?.contains(r.el)).map((r) => r.id))
+  flushSync(change)
+  then?.()
+  if (calm()) return
+  for (const { el, id, top } of rows()) {
+    const from = was.get(id)
+    if (from === undefined) { el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, easing: 'ease-out' }); continue }
+    if (Math.abs(from - top) < 1) continue
+    const zIndex = above.has(id) ? 4 : 1
+    el.animate([{ transform: `translateY(${from - top}px)`, zIndex }, { transform: 'none', zIndex }], { duration: 340, easing: SPRING })
+  }
 }
 
 /** The part of the page an element scrolls in cuts it off: only what is really in sight counts. */

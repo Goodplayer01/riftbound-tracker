@@ -998,21 +998,68 @@ textarea.field { min-height: 160px; resize: vertical; font-family: ui-monospace,
 }
 /* Deck list accordion */
 .deck-accordion {
+  --grip: 26px;
   display: grid; gap: 8px; align-content: start;
   grid-auto-rows: max-content;
   overflow: auto; min-height: 0; flex: 1 1 auto;
 }
+/* What you can take hold of: a strip down the left edge, lighter than its row and knurled like the handle of a tool. */
 .deck-drag {
-  cursor: grab; color: var(--muted); flex: 0 0 auto;
-  user-select: none; font-size: 16px; line-height: 1; padding: 2px 0;
-  touch-action: none;
+  position: absolute; z-index: 1; inset: 0 auto 0 0; width: var(--grip); cursor: grab; user-select: none; touch-action: none;
+  background: rgb(255 255 255 / .1); box-shadow: inset -1px 0 rgb(0 0 0 / .3);
+  transition: background-color .15s var(--ease);
 }
-.deck-drag:active { cursor: grabbing; }
-.deck-acc-item.is-lifted {
-  position: relative;
-  z-index: 4;
-  box-shadow: 0 12px 28px rgba(0,0,0,.5);
+.deck-drag::before {
+  content: ''; position: absolute; inset: 8px 5px;
+  background:
+    radial-gradient(circle at 50% 38%, rgb(255 255 255 / .58) .9px, transparent 1.5px) center / 6px 6px round,
+    radial-gradient(circle at 50% 62%, rgb(0 0 0 / .55) 1px, transparent 1.7px) center / 6px 6px round;
+  opacity: .8; transition: opacity .15s var(--ease);
 }
+.deck-drag:hover { background: rgb(255 255 255 / .2); }
+.deck-drag:active, .is-lifted > .deck-acc-head > .deck-drag, .deck-group.is-lifted > .deck-group-head > .deck-drag { cursor: grabbing; background: rgb(255 255 255 / .26); }
+.deck-drag:hover::before, .deck-drag:active::before { opacity: 1; }
+body.row-drag, body.row-drag * { cursor: grabbing !important; }
+.deck-acc-item.is-lifted, .deck-group.is-lifted { position: relative; z-index: 4; background: #2f2f33; box-shadow: var(--shadow-lg); }
+.deck-group.is-lifted { border-radius: 14px; }
+/* Decks sorted into categories: a heading per category, its decks under it. */
+.deck-group { display: grid; gap: 8px; min-width: 0; }
+.deck-group-head {
+  position: relative; display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 4px 8px 4px calc(var(--grip) + 8px);
+  border-radius: 12px; overflow: hidden; cursor: pointer; transition: background-color .15s var(--ease), box-shadow .15s var(--ease);
+}
+.deck-group-head:not(.none):hover { background: rgb(255 255 255 / .04); }
+.deck-group-head.none { cursor: default; padding-left: calc(var(--grip) + 30px); }
+.deck-group-head.drop-into { background: var(--fill); box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / .28); }
+.deck-group-head .deck-acc-chevron .ico { display: block; transition: transform .22s var(--spring); }
+.deck-group-head[aria-expanded="true"] .deck-acc-chevron .ico { transform: rotate(90deg); }
+.deck-group-name { font-size: 15.5px; font-weight: 650; letter-spacing: -.01em; }
+input.deck-group-name {
+  field-sizing: content; min-width: 4ch; max-width: 100%; padding: 2px 8px; margin-left: -8px; border: 0; border-radius: 8px;
+  background: transparent; color: inherit; outline: none; text-overflow: ellipsis; transition: background-color .15s var(--ease), box-shadow .15s var(--ease);
+}
+input.deck-group-name:hover { background: var(--fill); }
+input.deck-group-name:focus { background: var(--fill); box-shadow: 0 0 0 3px rgb(var(--primary-rgb) / .45); }
+.deck-group-head.none .deck-group-name { color: var(--muted); }
+.deck-group-head > .wipe { margin-left: auto; opacity: 0; transition: opacity .15s var(--ease), background-color .15s var(--ease); }
+.deck-group-head:hover > .wipe, .deck-group-head:focus-within > .wipe { opacity: 1; }
+/* The category menu hangs on the button that opened it, over the scrolling list. */
+.deck-group-btn { flex-shrink: 0; }
+.deck-group-btn[aria-expanded="true"] { anchor-name: --deck-group; }
+.btn.deck-group-btn[aria-expanded="true"] { background: var(--fill); color: var(--text); }
+.deck-group-menu {
+  position: fixed; inset: auto; position-anchor: --deck-group; top: anchor(bottom); right: anchor(right); position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
+  width: 230px; margin: 6px 0; border: 0; color: var(--text);
+}
+.deck-group-menu:not(:popover-open) { display: none; }
+.deck-group-menu .lang-option { padding: 8px 9px; }
+.deck-group-menu .lang-option > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.deck-group-menu .lang-option:is(.idea, .out):not(:hover) { color: var(--muted); }
+.deck-group-new { display: flex; gap: 6px; padding: 5px 4px; }
+.deck-group-new > .field { flex: 1; min-width: 0; height: 32px; font-size: 13px; }
+.deck-group-new > .btn { min-width: 32px; padding: 0; }
+@media (prefers-reduced-motion: no-preference) { .deck-group-menu { animation: view-in .18s var(--ease); } }
+@media (prefers-reduced-motion: reduce) { .deck-group-head .deck-acc-chevron .ico { transition: none; } }
 .deck-acc-item {
   border: 0;
   border-radius: 14px;
@@ -1025,7 +1072,7 @@ textarea.field { min-height: 160px; resize: vertical; font-family: ui-monospace,
 }
 .deck-acc-head {
   display: flex; gap: 10px; align-items: center; width: 100%;
-  padding: 10px 12px; text-align: left;
+  padding: 10px 12px 10px calc(var(--grip) + 10px); text-align: left;
   background: transparent; border: 0; color: inherit;
 }
 /* Own stacking context for the ambient light, above the sections so the Export menu stays on top. */
@@ -1042,13 +1089,23 @@ textarea.field { min-height: 160px; resize: vertical; font-family: ui-monospace,
 .deck-acc-title {
   display: flex; align-items: center; gap: 8px; min-width: 0; flex-wrap: wrap;
 }
-.deck-acc-item.expanded .deck-acc-head { align-items: flex-start; padding: 14px 16px; }
+.deck-acc-item.expanded .deck-acc-head { align-items: flex-start; padding: 14px 16px 14px calc(var(--grip) + 12px); }
 /* Open deck header: legend art left, then name, key numbers and actions stacked to its height. */
 .deck-hero {
   display: flex; flex-direction: column; justify-content: space-between; gap: 12px;
-  align-self: stretch; min-width: 0; padding: 2px 0;
+  align-self: stretch; min-width: 0; padding: 2px 0; container-type: inline-size;
 }
 .deck-hero-title { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+/* The name, under it how many cards and the category, so the buttons keep their place beside it. */
+.deck-hero-names { display: grid; grid-template-columns: auto minmax(0, 1fr); justify-items: start; align-items: center; gap: 1px 8px; flex: 1 1 0; min-width: 0; }
+.deck-hero-names > .deck-hero-name { grid-column: 1 / -1; max-width: calc(100% + 8px); text-overflow: ellipsis; }
+.deck-group-btn.named {
+  display: inline-flex; align-items: center; gap: 5px; min-width: 0; max-width: 100%; height: 24px; padding: 0 8px; border: 0; border-radius: 8px;
+  background: transparent; color: var(--muted); font-size: 13px; transition: background-color .15s var(--ease), color .15s var(--ease);
+}
+.deck-group-btn.named > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.deck-group-btn.named:hover, .deck-group-btn.named[aria-expanded="true"] { background: var(--fill); color: var(--text); }
+@container (max-width: 430px) { .deck-hero-tools .btn.ghost > span { display: none; } }
 .deck-hero-name {
   field-sizing: content; min-width: 4ch; max-width: 100%;
   font-size: 24px; font-weight: 700; letter-spacing: -.02em; line-height: 1.2;
@@ -1074,8 +1131,7 @@ button.deck-stat:hover { background: var(--fill-hover); }
 .deck-stat small { display: inline-flex; align-items: center; gap: 4px; }
 .deck-hero-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 /* Export / Import / delete beside the deck name, right aligned. */
-.deck-hero-title { flex-wrap: wrap; }
-.deck-hero-tools { margin-left: auto; align-self: center; display: flex; align-items: center; gap: 4px; }
+.deck-hero-tools { margin-left: auto; align-self: start; display: flex; align-items: center; gap: 4px; }
 .deck-acc-name-input {
   flex: 1 1 140px;
   min-width: 0;
@@ -1090,6 +1146,8 @@ button.deck-stat:hover { background: var(--fill-hover); }
 }
 .deck-card-trash {
   flex-shrink: 0;
+  /* On the line of the counters, whatever else the row holds. */
+  align-self: start; margin-top: 17px;
   padding: 6px 8px;
   min-width: 34px;
   font-size: 14px;
@@ -1157,10 +1215,6 @@ body[data-removing] .deck-split > section:not([data-remove-src]) {
 .ban-badge.elsewhere-badge { font-weight: 650; border-style: dashed; border-color: rgb(var(--primary-rgb) / .6); background: rgb(var(--primary-rgb) / .08); color: var(--accent2); }
 /* Catalogue tile of a plain rune: no counters, plain runes are not tracked. */
 .untracked-note { margin-top: 6px; text-align: center; font-size: 11.5px; color: var(--muted); }
-.row-stat-note { font-size: 10.5px; color: var(--muted); white-space: nowrap; }
-/* Hangs under the number without taking a grid row, so Owns stays level with Collection and Need. */
-.row-stat { position: relative; }
-.row-stat > .row-stat-note { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); margin-top: -2px; }
 /* One pill per deck, click opens it. */
 .deck-use {
   max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
@@ -2547,31 +2601,36 @@ input[type="checkbox"] { accent-color: var(--primary); }
 /* Narrow window: keep price and profit, the breakdown is in the totals above. */
 @media (max-width: 1100px) { .sold-row { grid-template-columns: 52px 36px minmax(0, 1fr) repeat(2, 90px) 36px; } .sold-row .sold-detail { display: none; } }
 
-/* "n× in other prints" under a deck row's Owns: hover / focus shows those prints as art tiles. */
-/* shortcut: positioned inside the scrolling deck list, so it can be clipped at the very bottom row; move to a portal if that bites. */
-.prints-pop { position: relative; cursor: default; text-decoration: underline dotted; text-underline-offset: 2px; transition: z-index 0s linear .22s; }
-/* Open, it lies over the numbers of the rows below. */
-.prints-pop:hover, .prints-pop:focus-within { z-index: 30; transition: none; }
+/* The other prints of a deck row's card the user owns, on a line of their own under its numbers: tiny pictures and how
+   many. Hover / focus shows those prints as art tiles. */
+.deck-card-row.has-prints { grid-template-rows: auto 1fr; row-gap: 6px; }
+.deck-card-row.has-prints > :is(.deck-thumb-wrap, .grow) { grid-row: 1 / span 2; }
+.prints-pop {
+  grid-row: 2; grid-column: 3 / -1; justify-self: end; align-self: start;
+  position: relative; display: inline-flex; align-items: center; gap: 7px; height: 28px; padding: 0 11px 0 6px; border-radius: 999px;
+  background: var(--fill); color: var(--muted); font-size: 12px; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums;
+  cursor: default; transition: background-color .15s var(--ease), color .15s var(--ease);
+}
+.prints-pop:hover, .prints-pop:focus-within { background: var(--fill-hover); color: var(--text); }
+.prints-fan { display: flex; }
+.prints-fan img { width: 15px; height: 21px; border-radius: 2.5px; object-fit: cover; box-shadow: 0 0 0 1px rgb(0 0 0 / .45); }
+.prints-fan img + img { margin-left: -6px; }
 .prints-pop:focus-visible { outline-offset: 2px; }
-/* Hover intent: shows at once, hides only after a short grace, so the pointer can travel into the popover. */
-.prints-pop-list {
-  position: absolute; top: 100%; right: -10px; z-index: 30; margin-top: 8px;
-  display: flex; flex-wrap: wrap; gap: 8px; padding: 10px; width: max-content; max-width: 560px;
+/* The window of a `HoverPop`: hangs on its label over everything else, above it when there is no room below. */
+.hover-pop-at { anchor-name: --hover-pop; anchor-scope: --hover-pop; }
+.hover-pop {
+  position: fixed; inset: auto; position-anchor: --hover-pop; top: anchor(bottom); right: anchor(right); position-try-fallbacks: flip-block; position-visibility: anchors-visible;
+  margin: 8px 0; padding: 10px; width: max-content; max-width: min(740px, calc(100vw - 40px)); overflow: visible;
   background: rgb(44 44 46 / .92); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur);
-  border-radius: 14px; box-shadow: var(--shadow-lg);
-  white-space: normal; text-decoration: none;
-  opacity: 0; visibility: hidden; transform: translateY(-4px);
-  transition: opacity .16s var(--ease), transform .16s var(--ease), visibility 0s linear .22s;
+  border: 0; border-radius: 14px; box-shadow: var(--shadow-lg); color: var(--text); white-space: normal;
+  opacity: 0; transform: translateY(-4px);
+  transition: opacity .16s var(--ease), transform .16s var(--ease), display .16s allow-discrete, overlay .16s allow-discrete;
 }
-/* Invisible bridge over the gap, so moving down from the label never leaves the hover area. */
-.prints-pop-list::before { content: ''; position: absolute; left: 0; right: 0; top: -10px; height: 10px; }
-/* No room below in the deck list: open above the label, the bridge moves to the bottom edge. */
-.prints-pop.up .prints-pop-list { top: auto; bottom: 100%; margin-top: 0; margin-bottom: 8px; }
-.prints-pop.up .prints-pop-list::before { top: auto; bottom: -10px; }
-.prints-pop:hover .prints-pop-list, .prints-pop:focus-within .prints-pop-list {
-  opacity: 1; visibility: visible; transform: none;
-  transition: opacity .16s var(--ease), transform .16s var(--ease), visibility 0s;
-}
+.hover-pop:popover-open { display: flex; flex-wrap: wrap; gap: 8px; opacity: 1; transform: none; }
+@starting-style { .hover-pop:popover-open { opacity: 0; transform: translateY(-4px); } }
+/* A bridge over the gap on both sides, so the way from the label never leaves the window. */
+.hover-pop::before { content: ''; position: absolute; z-index: -1; inset: -9px 0; }
+.hover-pop.away { opacity: 0; pointer-events: none; }
 /* One print: art button (to All owned), then its other decks or, when free, the swap button. Free prints drag into the deck. */
 .prints-pop-item { display: flex; flex-direction: column; align-items: center; gap: 6px; width: 166px; padding-bottom: 6px; border-radius: 10px; }
 .prints-pop-item.free { cursor: grab; }
@@ -2590,7 +2649,7 @@ input[type="checkbox"] { accent-color: var(--primary); }
 }
 .prints-pop-name { font-size: 13px; font-weight: 600; line-height: 1.25; }
 @media (prefers-reduced-motion: reduce) {
-  .prints-pop-list, .prints-pop:hover .prints-pop-list, .prints-pop:focus-within .prints-pop-list { transform: none; }
+  .hover-pop, .hover-pop:popover-open { transform: none; }
 }
 
 /* Card detail: "Add a purchase with shipping" under My copies. */

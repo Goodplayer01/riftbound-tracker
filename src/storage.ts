@@ -3,6 +3,7 @@ import { cleanSoldLog, type SoldEntry } from './soldLog.ts'
 import { RIOT_START, cleanOfficial, oldEvents, type OfficialFile, type OfficialPlayer } from './official.ts'
 import { cleanRecords, type RecordsFile } from './playerRecords.ts'
 import { cleanDeckVersions, type DeckVersions } from './deckHistory.ts'
+import { cleanDeckGroups, type DeckGroup } from './deckGroups.ts'
 import { cleanMyEvents, type MyEventsFile } from './myEvents.ts'
 import { cleanRulings, type RulingsFile } from './rulings.ts'
 import type { DeckGift } from './deckHelpers'
@@ -93,6 +94,17 @@ export function loadDeckGifts(): DeckGift[] {
 
 export function saveDeckGifts(g: DeckGift[]) {
   writeJson(DECK_GIFTS_KEY, g)
+}
+
+/** Categories of the deck list in their order (`src/deckGroups.ts`), in the "decks" backup group. */
+const DECK_GROUPS_KEY = 'rb.deckGroups.v1'
+
+export function loadDeckGroups(): DeckGroup[] {
+  return cleanDeckGroups(readJson<object[]>(DECK_GROUPS_KEY, []))
+}
+
+export function saveDeckGroups(g: DeckGroup[]) {
+  writeExtra(DECK_GROUPS_KEY, g)
 }
 
 /** What each cart card is listed for on Cardmarket, per copy: `{ [cardId]: eur }`. */

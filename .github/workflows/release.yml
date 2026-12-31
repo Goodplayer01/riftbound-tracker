@@ -63,6 +63,7 @@ jobs:
           node --experimental-strip-types scripts/check_rulings.mjs
           node --experimental-strip-types scripts/check_quicksearch.mjs
           node --experimental-strip-types scripts/check_deckhistory.mjs
+          node --experimental-strip-types scripts/check_deckgroups.mjs
           node --experimental-strip-types scripts/check_myevents.mjs
           node --experimental-strip-types scripts/check_decksheet.mjs
 
