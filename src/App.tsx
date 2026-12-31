@@ -1223,7 +1223,8 @@ export default function App() {
     if (!saved) return
     borrowedListUndo = null
     setBorrowUndoOn(false)
-    setBorrowed(saved)
+    // Entries made since then stay.
+    setBorrowed((prev) => [...prev, ...saved])
     setActiveBorrowedId(saved[0]?.id ?? null)
   }
 

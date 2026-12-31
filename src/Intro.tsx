@@ -88,8 +88,8 @@ const FLIGHT = 640
 /** A card grows late, so it is seen flying as a card first. */
 const GROW = 'cubic-bezier(.5, 0, .15, 1)'
 
-/** The app comes in. */
-function deal(intro: HTMLElement, app: HTMLElement, held: Animation[]) {
+/** The app comes in. Async, so whatever goes wrong in here ends the intro too: it lies over the whole window. */
+async function deal(intro: HTMLElement, app: HTMLElement, held: Animation[]) {
   const all: Animation[] = []
   const move = (el: Element | null | undefined, frames: Keyframe[], duration: number, delay = 0, easing = SPRING) => {
     if (el) all.push(el.animate(frames, { duration, delay, easing, fill: 'both' }))
@@ -172,5 +172,6 @@ function deal(intro: HTMLElement, app: HTMLElement, held: Animation[]) {
     for (const part of block.children) move(part, [{ opacity: 0 }, { opacity: 0, offset: 0.4 }], FLIGHT, wait, 'ease')
   })
   setTimeout(() => { for (const a of held) a.play() }, 260)
-  return Promise.allSettled(all.map((a) => a.finished)).then(() => { for (const a of all) a.cancel() })
+  await Promise.allSettled(all.map((a) => a.finished))
+  for (const a of all) a.cancel()
 }
