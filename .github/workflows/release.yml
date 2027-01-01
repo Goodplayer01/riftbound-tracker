@@ -24,7 +24,9 @@ concurrency:
 jobs:
   release:
     runs-on: windows-latest
-    timeout-minutes: 20
+    # About 2 minutes, but up to 17 more when the thumbnails are not in the cache (GitHub
+    # drops it after a week without a release).
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
         with:

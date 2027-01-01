@@ -17,7 +17,8 @@ permissions:
 jobs:
   thumbs:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    # All pictures anew take up to 17 minutes.
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v7
 
