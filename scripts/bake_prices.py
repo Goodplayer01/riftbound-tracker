@@ -10,6 +10,9 @@ Rows are matched by the cmId (Cardmarket idProduct) already stored per card.
 Rows without a cmId (mostly promos) are matched once by name inside the
 expansion their cmUrl points at; only unambiguous matches are taken.
 
+With --if-new nothing happens while Cardmarket has no newer guide than the one in
+prices.json; the daily workflow asks several times because GitHub starts it late.
+
 Language policy (EN-first, fallback):
   - Prefer English site-locale cmUrls (/en/...) and append ?language=1 (English
     article filter; keep other query params).
@@ -18,9 +21,12 @@ Language policy (EN-first, fallback):
 """
 from __future__ import annotations
 
+import http.client
 import json
 import re
 import sys
+import time
+import urllib.error
 import urllib.request
 from collections import defaultdict
 from datetime import datetime, timezone
@@ -42,9 +48,18 @@ CARDMARKET_PRODUCT_LANGUAGE = "English"
 
 
 def fetch_json(url: str):
+    """The file behind `url`. A slow or broken answer gets three tries, a clear "no" (403, 404, ...) fails at once."""
     req = urllib.request.Request(url, headers={"User-Agent": "riftbound-tracker-bake", "Accept": "application/json"})
-    with urllib.request.urlopen(req, timeout=60) as resp:
-        return json.loads(resp.read().decode())
+    for pause in (3, 15, None):
+        try:
+            with urllib.request.urlopen(req, timeout=60) as resp:
+                return json.loads(resp.read().decode())
+        except (OSError, ValueError, http.client.HTTPException) as e:
+            final = isinstance(e, urllib.error.HTTPError) and e.code < 500 and e.code not in (408, 429)
+            if final or pause is None:
+                raise
+            print(f"{url}: {e}, next try in {pause} s")
+            time.sleep(pause)
 
 
 def prefer_english_url(url: str | None) -> str | None:
@@ -158,6 +173,9 @@ def main() -> None:
     book = prices_doc.setdefault("cards", {})
 
     guide_doc = fetch_json(GUIDE_URL)
+    if "--if-new" in sys.argv and guide_doc.get("createdAt") == prices_doc.get("guideCreatedAt"):
+        print(f"no newer guide than {guide_doc.get('createdAt')}")
+        return
     guide = {g["idProduct"]: g for g in guide_doc["priceGuides"]}
     products = fetch_json(PRODUCTS_URL)["products"]
     if len(guide) < 500 or len(products) < 500:

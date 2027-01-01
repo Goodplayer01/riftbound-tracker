@@ -1,7 +1,7 @@
 name: Card thumbnails
 
 # Checks that every card image still turns into a thumbnail, and keeps the
-# result as a download. The Release workflow bakes the same thumbnails into
+# result as a download for a week. The Release workflow bakes the same thumbnails into
 # the installer. Also startable from Actions > Card thumbnails > Run workflow.
 on:
   workflow_dispatch:
@@ -11,17 +11,21 @@ on:
       - scripts/bake_thumbs.py
       - .github/workflows/thumbs.yml
 
+permissions:
+  contents: read
+
 jobs:
   thumbs:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
 
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         with:
           path: public/thumbs
           key: thumbs-${{ hashFiles('public/cards.json', 'scripts/bake_thumbs.py') }}
@@ -31,7 +35,8 @@ jobs:
 
       - run: python scripts/bake_thumbs.py
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: thumbs
           path: public/thumbs
+          retention-days: 7

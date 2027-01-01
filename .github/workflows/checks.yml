@@ -3,32 +3,33 @@ name: Checks
 # Type check, build and every check script on each PR and push to main, so a
 # broken check shows up before the Release workflow. New scripts/check*.mjs
 # files run automatically. Also startable from Actions > Checks > Run workflow.
+# The daily data commits come from the workflows' own token, which starts no checks.
 on:
   workflow_dispatch:
   pull_request:
   push:
     branches: [main]
-    paths-ignore:
-      - public/prices.json
-      - public/price-history.json
-      - public/rules.json
-      - public/matchups.json
+
+permissions:
+  contents: read
+
+# A newer push to the same PR makes the run before it pointless.
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   checks:
     runs-on: ubuntu-latest
-    env:
-      # The build and the checks never start Electron.
-      ELECTRON_SKIP_BINARY_DOWNLOAD: 1
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
-          node-version: 22
-          cache: npm
+          node-version: 26
 
-      - run: npm ci
+      - run: npm ci --ignore-scripts
 
       - run: npm run build
 
@@ -38,6 +39,6 @@ jobs:
           set -e
           for f in scripts/check*.mjs; do
             echo "::group::$f"
-            node --experimental-strip-types "$f"
+            node "$f"
             echo "::endgroup::"
           done
