@@ -6,6 +6,16 @@ export const RELEASES_URL = 'https://github.com/Goodplayer01/riftbound-tracker/r
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '3.0.9',
+    date: '2027-01-01',
+    de: [
+      'Beim Start fächern sich hinter Dante jetzt deine drei wertvollsten Karten auf, die teuerste in der Mitte, und verwandeln sich dann in die Startseite. Solange du noch keine Karten eingetragen hast, siehst du die Riftbound-Kartenrücken',
+    ],
+    en: [
+      'When the app starts, your three most valuable cards now fan out behind Dante, the dearest in the middle, and then turn into the home page. As long as you have not entered any cards, you see the Riftbound card backs',
+    ],
+  },
+  {
     version: '3.0.8',
     date: '2027-01-01',
     de: [

@@ -1,4 +1,4 @@
-import { addSourced, cardEur, cardInvest, cleanCopyBook, fitLots, lotCost, packShare, parseEur, soldGroups, splitLot, unsourced, withSource } from '../src/copies.ts'
+import { addSourced, cardEur, cardInvest, cleanCopyBook, dearest, fitLots, lotCost, packShare, parseEur, soldGroups, splitLot, unsourced, withSource } from '../src/copies.ts'
 
 function assert(cond, msg) {
   if (!cond) throw new Error(msg)
@@ -90,6 +90,12 @@ assert(JSON.stringify(lots.map((l) => [l.id, l.n])) === '[["0",2],["2",2],["3",1
 lots = addSourced(lots, { id: 'f', foil: true, n: 1, source: 'gifted' })
 lots = addSourced(lots, { id: 'k', foil: false, n: 3, source: 'pulled', pack: { kind: 'booster', eur: 5 } })
 assert(lots.length === 6 && lots[5].n === 3 && lots[5].pack.eur === 5, 'foil and another pack get their own lot')
+
+// The most valuable cards: by one copy, foil only when a foil is owned, without a price last, never more than there are.
+const asks = { a: { low: 5, foilLow: 90 }, b: { low: 20 }, c: { low: 1, foilLow: 40 }, d: { low: 99 } }
+const top = (owned, n) => dearest(['a', 'b', 'c', 'd', 'e'].map((id) => ({ id })), owned, asks, n).map((c) => c.id).join('')
+assert(top({ a: { qty: 50, foil: 0 }, b: { qty: 1, foil: 0 }, c: { qty: 1, foil: 1 }, d: { qty: 0, foil: 0 }, e: { qty: 2, foil: 0 } }, 3) === 'cba', 'dearest copies first')
+assert(top({ e: { qty: 1, foil: 0 }, a: { qty: 0, foil: 1 } }, 3) === 'ae' && top({}, 3) === '', 'few cards or none')
 
 assert(parseEur('3,50 €') === 3.5 && parseEur('') === null && parseEur('abc') === undefined, 'parseEur')
 
