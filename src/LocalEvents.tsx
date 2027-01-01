@@ -181,9 +181,10 @@ export function LocalEvents({ lang, s, set, home, onHome, onOpen, openLink }: {
     try {
       let to = query && spot && same(query, spot.query) ? spot : null
       if (query && !to) {
-        const hit = await geocodeQuery(query)
-        if (!hit) return put({ busy: false, trouble: { why: 'place', query, error: '' } })
-        to = { ...hit, query }
+        // All of Germany can do without a place, then there are just no distances.
+        const hit = await geocodeQuery(query).catch((e) => { if (germany) return undefined; throw e })
+        if (hit === null) return put({ busy: false, trouble: { why: 'place', query, error: '' } })
+        to = hit ? { ...hit, query } : null
       }
       // The map is on its way there while the stores are looked up.
       if (to !== spot) put({ spot: to })
