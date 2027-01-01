@@ -5,7 +5,6 @@
   --bg: rgb(var(--bg-rgb));
   /* Three clear levels like iOS grouped dark: near-black canvas, raised sidebar, lifted cards. */
   --bg-deep: #0b0b0d;
-  --bg-glow: var(--bg);
   --canvas:
     radial-gradient(1100px 620px at 12% -8%, rgb(var(--primary-rgb) / .11), transparent 62%),
     radial-gradient(900px 560px at 100% 104%, rgb(90 120 255 / .08), transparent 62%),
@@ -30,7 +29,6 @@
   --accent2: #ffbe55;
   --positive-rgb: 48 209 88;
   --positive: rgb(var(--positive-rgb));
-  --wish: #ff6482;
   --danger-rgb: 255 69 58;
   --danger: rgb(var(--danger-rgb));
   --warn-rgb: 255 214 10;
@@ -85,6 +83,13 @@ a { color: var(--accent2); }
   overflow: hidden;
   background: var(--canvas);
 }
+/* An error stopped the app (Crash.tsx). Its background moves the window. */
+.crash { display: grid; place-content: center; justify-items: center; gap: 8px; height: 100%; padding: 32px; text-align: center; background: var(--canvas); }
+.crash > img { width: 96px; height: 96px; margin-bottom: 10px; border-radius: 50%; box-shadow: 0 0 0 1px rgb(255 255 255 / .18), 0 10px 28px rgb(0 0 0 / .5); }
+.crash > h1 { margin: 0; font-size: 24px; letter-spacing: -.02em; }
+.crash > p { margin: 0; color: var(--muted); }
+.crash > div { display: flex; gap: 8px; margin: 14px 0 18px; }
+.crash > pre { max-width: min(100%, 860px); max-height: 26vh; margin: 0; padding: 12px 14px; overflow: auto; border-radius: var(--r-md); background: rgb(0 0 0 / .28); color: var(--muted); font-size: 11.5px; text-align: left; user-select: text; }
 /* —— Start (Intro.tsx): a hand of cards opens behind Dante, then the cards are dealt onto the page. —— */
 .boot { display: grid; place-content: center; height: 100%; background: var(--canvas); color: var(--muted); animation: sheet-fade .4s 1.5s backwards; }
 .intro { position: fixed; inset: 0; z-index: 20000; overflow: hidden; user-select: none; }
@@ -183,6 +188,8 @@ a { color: var(--accent2); }
 .side-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 .side-footer { display: grid; gap: 10px; padding: 12px 6px 0; border-top: 1px solid var(--border); }
 .side-stats { display: grid; gap: 1px; font-size: 11.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.side-counts { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 8px; white-space: nowrap; }
+.side-counts > span > span { color: var(--text); font-weight: 600; }
 .side-value { display: block; padding: 0; border: 0; background: none; text-align: left; font-size: 20px; font-weight: 700; letter-spacing: -.02em; color: var(--text); margin-bottom: 2px; border-radius: 6px; transition: color .15s var(--ease); }
 button.side-value:hover { color: var(--primary); }
 .side-actions { display: flex; align-items: center; gap: 6px; min-width: 0; }
@@ -209,20 +216,24 @@ button.side-value:hover { color: var(--primary); }
   font-size: 11.5px; font-weight: 500; padding: 0 10px; border-radius: 999px;
   white-space: nowrap; text-align: left;
 }
-.version-btn:hover { color: var(--text); background: var(--fill-hover); }
-.version-btn.status-checking { color: var(--warn); }
-.version-btn.status-available { color: var(--accent2); }
-.version-btn.status-downloading { color: var(--accent2); pointer-events: none; }
-.version-btn.status-downloaded { color: var(--on-primary); background: var(--primary); font-weight: 600; }
-.version-btn.status-downloaded:hover { background: var(--accent2); color: var(--on-primary); }
-.version-btn.status-not-available { color: var(--muted); }
-.version-btn.status-error { color: var(--danger); }
+.version-btn:not(:disabled):hover { color: var(--text); background: var(--fill-hover); }
+.version-btn:is(.is-checking, .is-current, .is-offline) { color: var(--text); }
+.version-btn.is-current .ico { color: var(--positive); }
+.version-btn:is(.is-available, .is-loading) { color: var(--accent2); font-weight: 600; }
+.version-btn.is-available { background: var(--primary-soft); }
+.version-btn.is-available:hover { color: var(--accent2); background: rgb(var(--primary-rgb) / .28); }
+.version-btn.is-ready, .version-btn.is-ready:hover { color: var(--on-primary); background: var(--primary); font-weight: 600; }
+.version-btn.is-ready:hover { background: var(--accent2); }
+.version-btn.is-failed, .version-btn.is-failed:hover { color: var(--danger); }
 .version-btn .dl-bar {
   position: absolute; left: 0; top: 0; bottom: 0;
   background: rgb(var(--primary-rgb) / .3); pointer-events: none;
-  transition: width .15s linear;
+  transition: width .3s linear;
 }
-.version-btn .dl-label { position: relative; z-index: 1; display: block; overflow: hidden; text-overflow: ellipsis; }
+.version-btn .dl-label { position: relative; z-index: 1; display: flex; align-items: center; gap: 6px; animation: label-in .25s var(--spring); }
+.version-btn.is-checking .ico { animation: ev-spin 1s linear infinite; }
+@keyframes label-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .version-btn :is(.dl-label, .ico) { animation: none !important; } }
 
 .win-btn {
   width: 46px; height: 100%; flex: 1 1 46px; border: none; background: transparent;
@@ -308,8 +319,21 @@ button.side-value:hover { color: var(--primary); }
 .deck-export-box { width: min(560px, 100%); }
 .deck-export-box textarea.field { min-height: 220px; user-select: text; }
 .confirm-actions { display: flex; justify-content: flex-end; gap: 8px; }
-.import-move-list { display: grid; gap: 8px; max-height: 50vh; overflow-y: auto; }
-.import-move-row { display: grid; gap: 4px; font-size: 13px; }
+
+/* A question before something goes (windows.tsx): what it is about, what happens, and a button that says what it does. */
+.ask-box { width: min(440px, 100%); gap: 20px; }
+.ask-head { display: flex; align-items: center; gap: 16px; }
+.ask-art { flex: none; display: grid; place-items: center; width: 56px; height: 56px; border-radius: 15px; color: var(--accent2); background: var(--primary-soft); }
+.ask-box.danger .ask-art { color: var(--danger); background: rgb(var(--danger-rgb) / .14); }
+.ask-art > .legend-face { width: 56px; height: 56px; border-radius: 15px; }
+.ask-art:has(> img) { width: 50px; height: 70px; background: none; }
+.ask-art > img { width: 50px; height: 70px; border-radius: 4px; object-fit: cover; }
+.ask-head h2 { line-height: 1.25; overflow-wrap: anywhere; }
+.ask-head p { margin: 5px 0 0; color: var(--muted); font-size: 13.5px; line-height: 1.45; text-wrap: pretty; }
+.ask-list { display: grid; gap: 6px; max-height: 44vh; margin: 0; padding: 0; overflow-y: auto; list-style: none; }
+.ask-list li { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 6px 10px 6px 6px; border-radius: var(--r-md); background: var(--fill); font-size: 13.5px; }
+.ask-list img { width: 30px; height: 42px; border-radius: 3px; object-fit: cover; }
+.ask-list b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* Backup tab */
 .backup-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin: 16px 0; }
@@ -432,6 +456,9 @@ textarea.field { min-height: 160px; resize: vertical; font-family: ui-monospace,
 .list-item:hover { background: rgb(255 255 255 / .07); }
 .pill { display: inline-flex; gap: 6px; padding: 2px 9px; border-radius: 999px; background: var(--fill); color: var(--muted); font-size: 12px; font-weight: 500; }
 .empty { color: var(--muted); padding: 40px 28px; text-align: center; border: 0; background: rgb(255 255 255 / .035); border-radius: var(--r-lg); }
+.empty > .ico { margin-inline: auto; opacity: .6; }
+.empty > p { margin: 8px 0 0; }
+.empty > .btn { margin-top: 14px; color: var(--text); }
 .ok { color: var(--accent2); }
 .warn { color: var(--warn); }
 .err { color: var(--danger); }
@@ -480,12 +507,7 @@ textarea.field { min-height: 160px; resize: vertical; font-family: ui-monospace,
 .rarity-option.rar-signed .rarity-dot { background: var(--warn); }
 .rarity-option.rar-promo .rarity-dot { background: #8cc4ff; }
 .rarity-option .rarity-label { font-weight: 600; }
-.rarity-option:hover .rarity-label { color: var(--on-primary); }
-.rarity-option:hover .rarity-dot { box-shadow: 0 0 0 1.5px rgb(0 0 0 / .35); }
-.value-pill {
-  border: 0; background: var(--primary-soft);
-  border-radius: 999px; padding: 4px 10px; font-size: 12px; color: var(--warn);
-}
+.rarity-option:not(:disabled):hover .rarity-dot { box-shadow: 0 0 0 1.5px rgb(0 0 0 / .35); }
 
 .lang-menu {
   position: relative;
@@ -500,6 +522,8 @@ textarea.field { min-height: 160px; resize: vertical; font-family: ui-monospace,
 .lang-trigger:hover, .lang-trigger.open { color: var(--text); background: var(--fill-hover); }
 /* A filter menu with something ticked: amber like an active chip, so a hidden filter is never missed. */
 .lang-trigger.filtered, .lang-trigger.filtered:hover { color: var(--on-primary); background: var(--primary); font-weight: 600; }
+/* No wider than the arrow it stands for, so nothing in the row moves. */
+.lang-trigger > b { min-width: 18px; margin: 0 -3px; border-radius: 999px; background: rgb(0 0 0 / .18); font-size: 11px; line-height: 18px; text-align: center; font-variant-numeric: tabular-nums; }
 .lang-caret { opacity: 0.7; transition: transform .15s ease; }
 .lang-trigger.open .lang-caret { transform: rotate(180deg); }
 .side-footer .lang-trigger .lang-caret { transform: rotate(180deg); }
@@ -526,6 +550,29 @@ textarea.field { min-height: 160px; resize: vertical; font-family: ui-monospace,
 .lang-option:hover { background: var(--primary); color: var(--on-primary); }
 .lang-option.active { font-weight: 600; }
 .lang-option:disabled { opacity: .45; cursor: default; background: transparent; color: var(--text); }
+/* A filter's entries say how many cards they lead to (CardFilters.tsx). */
+.filter-menu .rarity-label { flex: 1; white-space: nowrap; }
+.filter-menu small { padding-left: 12px; color: var(--muted); font-size: 12px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.filter-menu .lang-option:not(:disabled):hover :is(small, .rarity-label) { color: inherit; }
+.filter-menu .lang-option:disabled { opacity: .35; }
+.lang-dropdown.filter-menu { background: #323235; }
+.filter-menu.wide { display: block; width: 500px; columns: 3; column-gap: 6px; }
+.panel .filter-menu.wide { width: 320px; columns: 2; }
+.filter-menu.wide > .lang-option { break-inside: avoid; }
+/* Beside the search field: how many cards are left, a click takes every filter off. The field makes room for it. */
+.filter-hits {
+  display: flex; align-items: center; gap: 7px; flex: none; height: 34px; padding: 0 10px 0 14px; border: 0; border-radius: 999px;
+  background: var(--primary-soft); color: var(--warn); font-size: 13px; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums;
+  overflow: clip; interpolate-size: allow-keywords;
+}
+.filter-hits:hover { background: rgb(var(--primary-rgb) / .28); }
+.filter-hits .ico { opacity: .75; }
+.filter-hits.off { width: 0; margin-left: -10px; padding: 0; opacity: 0; }
+.binder-head > .filter-hits.off { margin-left: -12px; }
+.toolbar > .search-wrap.grow { min-width: 120px; }
+@media (prefers-reduced-motion: no-preference) {
+  .filter-hits { transition: background-color .15s var(--ease), width .28s var(--ease), margin .28s var(--ease), padding .28s var(--ease), opacity .2s var(--ease); }
+}
 /* In the sidebar footer the language menu opens upwards. */
 .side-footer .lang-dropdown { top: auto; bottom: calc(100% + 6px); transform-origin: 0 100%; }
 input[type="checkbox"].lang-check {
@@ -649,17 +696,19 @@ input[type="checkbox"].lang-check {
 .binder-head .set-rings { width: 50px; }
 .binder-head .set-rings > b { font-size: 12.5px; letter-spacing: -.05em; }
 .binder-head .set-rings > .ico { width: 15px; height: 15px; }
-.binder-head-text { min-width: 0; }
+.binder-head-text { flex: none; max-width: 500px; margin-right: auto; }
 .binder-head-text h2 { margin: 0; font-size: 22px; letter-spacing: -.025em; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .binder-head-text h2 small { margin-left: 9px; color: var(--muted); font-size: 13px; font-weight: 600; letter-spacing: .04em; }
 .binder-head-text p { display: flex; flex-wrap: wrap; gap: 0 16px; margin: 2px 0 0; color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
-.binder-search { margin-left: auto; flex: 0 1 300px; min-width: 180px; }
+.binder-search { flex: 0 1 300px; min-width: 180px; }
 .filter-bar {
   flex: 0 0 auto; gap: 6px; margin-bottom: 14px;
   padding-bottom: 12px; border-bottom: 1px solid var(--border);
 }
 /* Search row above a filter bar: keep the two rows visually together. */
 .toolbar:has(+ .filter-bar) { margin-bottom: 10px; }
+.panel > .filter-bar { margin-bottom: 10px; padding-bottom: 0; border: 0; }
+.filter-bar > .select { flex: 1 1 90px; min-height: 30px; padding-block: 3px; font-size: 12.5px; }
 .filter-bar .chip, .filter-bar .btn { min-height: 30px; padding: 0 12px; font-size: 12.5px; }
 .toolbar.filter-bar .lang-trigger { height: 30px; padding: 0 12px; font-size: 12.5px; }
 .toolbar.filter-bar .domain-row { min-height: 30px; padding: 0 4px; }
@@ -685,18 +734,6 @@ input[type="checkbox"].lang-check {
 }
 .chip:hover { background: var(--fill-hover); }
 .chip.active { color: var(--on-primary); background: var(--primary); font-weight: 600; }
-
-.quick-import {
-  display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
-  margin-bottom: 12px; padding: 8px 10px;
-  border: 0; border-radius: var(--r-lg); background: rgb(255 255 255 / .045);
-}
-.quick-import-label { font-size: 13px; font-weight: 650; white-space: nowrap; }
-.quick-import textarea.field {
-  flex: 1 1 240px; width: auto; min-height: 0; height: 52px;
-  padding: 6px 8px; margin: 0;
-}
-.quick-import .help { flex: 1 1 100%; margin: 0; }
 
 /* Piltover-style foil shimmer for Signed / Overnumbered */
 .card.shimmer::after { box-shadow: inset 0 0 0 1.5px rgb(var(--primary-rgb) / .6); }
@@ -806,6 +843,7 @@ input[type="checkbox"].lang-check {
 .deck-sec-cap > b { display: inline-block; font-weight: inherit; }
 /* The last one in the list of its section. */
 .deck-add.first { margin-top: 6px; }
+.deck-add > img { width: 17px; height: 17px; margin: 0 5px 0 2px; vertical-align: -3.5px; }
 .deck-add {
   width: 100%; padding: 12px;
   border: 1.5px dashed rgb(255 255 255 / .14); border-radius: 12px;
@@ -844,7 +882,6 @@ input[type="checkbox"].lang-check {
 /* Rows and tiles open the card detail on click. */
 .deck-card-row, .card { cursor: pointer; }
 .deck-card-row.short .name { color: var(--warn); }
-.deck-import-box { margin-top: 12px; display: grid; gap: 8px; }
 .split.deck-split {
   position: relative;
   grid-template-columns: 1.15fr .85fr;
@@ -1001,8 +1038,6 @@ input[type="checkbox"].lang-check {
 .ban-badge.no-details-badge { cursor: pointer; gap: 4px; color: var(--warn); background: rgb(var(--warn-rgb) / .12); border-color: rgb(var(--warn-rgb) / .45); }
 .ban-badge.no-details-badge:hover { background: rgb(var(--warn-rgb) / .2); }
 .sale-split .picker-card > .grow { flex-basis: 160px; }
-.sale-paste { margin-top: 10px; }
-.sale-paste .quick-import { margin: 8px 0 0; }
 /* The ticked cards for sale, over the end of their list. */
 .col-fill:has(> .pick-bar) { position: relative; }
 .col-fill:has(> .pick-bar.on) > .list { padding-bottom: 64px; }
@@ -1325,16 +1360,6 @@ body[data-removing] .deck-split > section:not([data-remove-src]) {
   background: rgb(var(--primary-rgb) / .12);
   color: var(--text);
 }
-.deck-legend-swap {
-  margin: 10px 0;
-  padding: 10px 12px;
-  border-radius: 10px;
-  border: 1px solid rgb(var(--warn-rgb) / .45);
-  background: rgb(var(--warn-rgb) / .08);
-  color: var(--text);
-  font-size: 13px;
-  line-height: 1.45;
-}
 .btn.icon {
   padding: 8px 10px; min-width: 40px; line-height: 1;
   display: inline-flex; align-items: center; justify-content: center;
@@ -1364,24 +1389,9 @@ body[data-removing] .deck-split > section:not([data-remove-src]) {
   opacity: .72;
   border-style: dashed;
 }
-.deck-sec.locked .deck-add {
-  cursor: not-allowed;
-  opacity: .65;
-}
-.deck-add:disabled {
-  cursor: not-allowed;
-  opacity: .65;
-}
 .qty button:disabled {
   opacity: .35;
   cursor: not-allowed;
-}
-.deck-gate {
-  padding: 24px 12px;
-  text-align: center;
-  color: var(--accent2);
-  font-weight: 600;
-  letter-spacing: .02em;
 }
 
 /* Hand Tester (Decks tab) */
@@ -1401,9 +1411,12 @@ body[data-removing] .deck-split > section:not([data-remove-src]) {
   width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center;
   background: var(--primary-soft); color: var(--accent2);
 }
+.app-toast-body { align-self: center; }
 .app-toast-body b { display: block; font-size: 14px; }
-.app-toast-body p { margin: 3px 0 10px; font-size: 12.5px; color: var(--muted); line-height: 1.4; }
-.app-toast-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+.app-toast-body p { margin: 3px 0 0; font-size: 12.5px; color: var(--muted); line-height: 1.4; }
+.app-toast-actions { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+/* Nothing to click in it, so it can also lie over an open window. */
+.app-toast.plain { z-index: 12500; }
 .app-toast-close {
   border: 0; background: transparent; color: var(--muted); cursor: pointer;
   width: 24px; height: 24px; border-radius: 6px; display: grid; place-items: center;
@@ -1628,11 +1641,16 @@ body[data-removing] .deck-split > section:not([data-remove-src]) {
 /* Row 1: where to search; row 2: which events, set off by a hairline. */
 .stores-search-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 12px; }
 .stores-filter-row { padding-top: 8px; padding-bottom: 8px; border-top: 1px solid rgb(255 255 255 / .06); }
-.stores-filter-label { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: var(--muted); margin-right: 2px; }
-.stores-filter-select { width: 190px; }
 .stores-official { margin-left: auto; }
 .stores-search-go { min-width: 110px; justify-content: center; }
-.stores-help { margin: 0; }
+/* What was found, as high as its tallest content, so nothing below it ever moves. */
+.stores-line { display: flex; align-items: center; gap: 7px; min-height: 22px; padding: 0 4px; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.stores-line b { color: var(--text); font-weight: 600; }
+.stores-line > :is(span, b):not(.ev-spin, .stores-home) + span:not(.stores-home)::before { content: "·"; margin-right: 7px; }
+.stores-line > .ev-spin { flex: none; }
+.stores-line > .ico { color: var(--warn); }
+.stores-home { display: inline-flex; align-items: center; gap: 5px; margin-left: auto; }
+span.stores-home .ico { color: var(--accent2); }
 .stores-body {
   flex: 1;
   min-height: 0;
@@ -1650,7 +1668,8 @@ body[data-removing] .deck-split > section:not([data-remove-src]) {
   padding: 0;
   border-color: var(--border-gold);
 }
-.store-cards { display: flex; flex-direction: column; gap: 8px; }
+.store-cards { flex: 1 0 auto; display: flex; flex-direction: column; gap: 8px; }
+.stores-results.waits { overflow: hidden; }
 .stores-results {
   overflow: auto;
   flex: 1;
@@ -1670,6 +1689,17 @@ body[data-removing] .deck-split > section:not([data-remove-src]) {
 }
 .store-card { transition: border-color .15s var(--ease), background-color .15s var(--ease); scroll-margin: 10px; }
 .store-card.hovered { border-color: rgb(var(--primary-rgb) / .55); background: rgb(var(--primary-rgb) / .07); }
+/* Where a store will stand: its name, its address and two events. */
+.store-card.blank { gap: 8px; animation: art-pulse 1.1s ease-in-out infinite alternate; }
+.store-card.blank:nth-child(2n) { animation-delay: -.5s; }
+.store-card.blank > i { height: 11px; border-radius: 6px; background: var(--fill); }
+.store-card.blank > :nth-child(1) { width: 32%; height: 15px; }
+.store-card.blank > :nth-child(2) { width: 62%; }
+.store-card.blank > :nth-child(n + 3) { height: 48px; border-radius: var(--r-sm); }
+.stores-none { margin: auto; background: none; }
+.stores-none > b { display: block; margin-top: 10px; color: var(--text); font-weight: 600; text-wrap: balance; }
+.stores-none > p { max-width: 46ch; margin-inline: auto; text-wrap: balance; }
+@media (prefers-reduced-motion: reduce) { .store-card.blank { animation: none; } }
 .store-card-top { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
 .store-card .name { font-weight: 650; }
 .store-dist { color: var(--accent2); font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -1684,7 +1714,6 @@ body[data-removing] .deck-split > section:not([data-remove-src]) {
   display: inline-flex; align-items: center; gap: 4px;
 }
 .store-stock-more:hover { color: var(--text); }
-.store-unknown { margin-top: 4px; font-size: 12px; color: var(--muted); }
 /* Upcoming events of a store (official event search), one clickable row each. */
 .store-events { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 4px; }
 .store-event {
@@ -1715,21 +1744,6 @@ body[data-removing] .deck-split > section:not([data-remove-src]) {
   min-height: 0;
   background: var(--panel);
 }
-.stores-map-empty {
-  position: absolute;
-  inset: auto 16px 32px;
-  width: fit-content;
-  margin: 0 auto;
-  padding: 8px 16px;
-  border-radius: 999px;
-  background: rgb(var(--bg-rgb) / .92);
-  box-shadow: var(--shadow), var(--edge);
-  text-align: center;
-  color: var(--text);
-  font-size: 13px;
-  pointer-events: none;
-  z-index: 400;
-}
 .stores-radius-row {
   display: flex;
   align-items: center;
@@ -1747,9 +1761,6 @@ body[data-removing] .deck-split > section:not([data-remove-src]) {
   width: 72px;
   text-align: right;
   font-variant-numeric: tabular-nums;
-}
-.stores-km-unit {
-  min-width: 22px;
 }
 @media (max-width: 960px) {
   .stores-body { grid-template-columns: 1fr; }
@@ -1770,15 +1781,19 @@ body[data-removing] .deck-split > section:not([data-remove-src]) {
   background: #f5f5f7;
   border: 3px solid #2c2c2e;
   box-shadow: 0 0 0 1px rgb(255 255 255 / .35), 0 2px 6px rgb(0 0 0 / .5);
-  transition: transform .3s var(--spring), background-color .15s var(--ease);
+  transition: transform .3s var(--spring), background-color .15s var(--ease), scale .16s ease-in, opacity .16s ease-in;
+  animation: pin-in .42s var(--spring) backwards;
 }
+@keyframes pin-in { from { scale: 0; opacity: 0; } }
+.going .stores-marker-dot { scale: 0; opacity: 0; }
+[data-far] .stores-marker-dot { transform: scale(.7); }
 /* The store under the pointer, on the map or in the list. */
 .stores-marker-sel .stores-marker-dot {
   background: var(--accent);
   transform: scale(1.5);
   box-shadow: 0 0 0 1px rgb(var(--primary-rgb) / .8), 0 0 0 5px rgb(var(--primary-rgb) / .3), 0 2px 6px rgb(0 0 0 / .5);
 }
-@media (prefers-reduced-motion: reduce) { .stores-marker-dot { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .stores-marker-dot { transition: none; animation: none; } }
 .stores-marker-pin {
   display: block;
   width: 16px;
@@ -1789,6 +1804,17 @@ body[data-removing] .deck-split > section:not([data-remove-src]) {
   border: 4px solid var(--accent);
   box-shadow: 0 0 0 4px rgb(var(--primary-rgb) / .28), 0 1px 4px rgb(0 0 0 / .45);
 }
+/* The radius around the place. The pins pop up in it once the map has arrived; while stores are looked up, waves go out
+   to its edge. */
+.stores-ring { pointer-events: none; }
+.stores-ring::before, .stores-ring::after { content: ""; position: absolute; inset: 0; border: 2px solid var(--accent); border-radius: 50%; }
+.stores-ring::before { background: rgb(var(--primary-rgb) / .12); animation: ring-in .6s var(--spring) backwards; }
+.stores-ring::after { opacity: 0; }
+.searching .stores-ring::after { animation: ring-wave 1.7s .25s ease-out infinite; }
+[data-flying] .stores-marker-dot { animation-play-state: paused; }
+@keyframes ring-in { from { scale: 0; opacity: 0; } }
+@keyframes ring-wave { from { scale: 0; opacity: .9; } to { scale: 1; opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .stores-ring::before, .stores-ring::after { animation: none !important; } }
 .leaflet-container {
   font: inherit;
   background: var(--panel);
@@ -1803,8 +1829,11 @@ body[data-removing] .deck-split > section:not([data-remove-src]) {
   font-size: 12.5px;
   line-height: 1.45;
   white-space: nowrap;
+  margin-left: var(--over);
 }
+.leaflet-tooltip.stores-tooltip::before { left: calc(50% - var(--over, 0px)); }
 .leaflet-tooltip-top.stores-tooltip::before { border-top-color: var(--panel2); }
+.leaflet-tooltip-bottom.stores-tooltip::before { border-bottom-color: var(--panel2); }
 .leaflet-control-attribution {
   background: rgb(var(--bg-rgb) / .85) !important;
   color: var(--muted);
@@ -2128,15 +2157,7 @@ button.card-lightbox-title-link:hover {
 @media (prefers-reduced-motion: no-preference) { .copy-name.done .ico { animation: copy-done .32s var(--spring); } }
 @keyframes copy-done { from { opacity: 0; transform: scale(.4); } }
 
-.card-ocr-status {
-  margin: 0;
-  font-size: 11px;
-  line-height: 1.35;
-  color: var(--muted);
-}
-.card-ocr-status.muted {
-  font-style: italic;
-}
+.card-no-price { margin: 0; font-size: 12.5px; color: var(--muted); }
 /* Energy, might, domains, type, rarity as one row of chips under the title. */
 .card-facts {
   display: flex;
@@ -2175,12 +2196,6 @@ button.card-lightbox-title-link:hover {
   font-size: 13px;
   letter-spacing: 0.02em;
   color: var(--text);
-}
-.card-keywords-source {
-  margin: 0;
-  font-size: 11px;
-  line-height: 1.35;
-  color: var(--muted);
 }
 .card-keywords-list {
   list-style: none;
@@ -2315,7 +2330,6 @@ button.card-lightbox-title-link:hover {
 }
 .search-clear:hover { color: var(--accent); background: rgb(var(--primary-rgb) / .12); }
 .stores-query-wrap { flex: 1 1 180px; min-width: 140px; }
-.row.row-center { justify-content: center; }
 .foil-star { display: inline-block; margin-left: 3px; color: #d7b4ff; opacity: .9; vertical-align: -1px; }
 
 /* Toolbar controls share one height (36px) so search, selects, menus and toggles line up. */
@@ -2676,6 +2690,83 @@ input[type="checkbox"]:indeterminate::before { inset: 44% 22%; mask: none; borde
 .card > .meta { flex: 1; display: flex; flex-direction: column; }
 .tile-foot { margin-top: auto; display: grid; gap: 6px; padding-top: 2px; }
 
+/* "Paste a list" (ListWindow.tsx): the text on the left, its cards on the right. As high whatever is in it, so nothing
+   jumps while somebody types. */
+.card-lightbox > .list-box { width: min(1120px, 100%); height: min(740px, 100%); }
+.list-box h2 small { margin-left: 6px; font-size: 14px; font-weight: 500; color: var(--muted); }
+.list-box > .list-body { flex: 1 1 0; min-height: 0; display: grid; grid-template-columns: minmax(290px, 4fr) 7fr; gap: 20px; }
+.list-in { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; min-height: 0; }
+.list-text { position: relative; flex: 1; width: 100%; min-height: 0; border-radius: 14px; background: rgb(0 0 0 / .24); box-shadow: inset 0 0 0 1px var(--border); transition: box-shadow .15s var(--ease); }
+.list-text:focus-within { box-shadow: inset 0 0 0 1.5px rgb(var(--primary-rgb) / .55); }
+/* The same text lies twice in the same places: below it can be marked, above it is typed. */
+.list-text > * {
+  position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 14px 16px; border: 0; border-radius: inherit;
+  font: 13px/1.65 ui-monospace, "SF Mono", "Cascadia Mono", Consolas, monospace; letter-spacing: 0; tab-size: 4;
+  white-space: pre-wrap; overflow-wrap: anywhere; overflow: hidden auto; scrollbar-gutter: stable;
+}
+.list-marks { overflow: hidden; color: transparent; }
+.list-marks mark { color: transparent; background: rgb(var(--danger-rgb) / .3); border-radius: 4px; box-shadow: 0 0 0 2px rgb(var(--danger-rgb) / .3); }
+.list-text > textarea { background: none; color: var(--text); resize: none; outline: none; }
+.list-text > textarea::placeholder { color: var(--muted); opacity: .6; }
+.list-note { margin: 0; font-size: 12.5px; color: var(--warn); }
+.list-found { display: flex; flex-wrap: wrap; align-content: flex-start; gap: 0 22px; min-height: 0; margin-right: -12px; padding: 2px 4px 2px 2px; overflow: hidden auto; scrollbar-gutter: stable; }
+.list-found > * { flex: 1 0 100%; min-width: 0; }
+.list-found:has(> .list-none) { align-content: center; }
+.list-part { padding-bottom: 16px; }
+/* A deck's few big ones stand side by side. */
+.list-part:is([data-part="legend"], [data-part="champion"], [data-part="battlefield"]) { flex: 0 0 auto; }
+.list-part:is([data-part="legend"], [data-part="champion"]) > .list-cards { grid-template-columns: 78px; }
+.list-part[data-part="battlefield"] > .list-cards { grid-template-columns: repeat(3, 109px); }
+.list-part[data-part="battlefield"] :is(.list-card, .list-slot) { aspect-ratio: 1039 / 744; max-width: none; }
+.list-part[data-part="battlefield"] img { height: 100%; aspect-ratio: auto; }
+.list-part[data-part="battlefield"] img.bf-turned { position: absolute; left: 50%; top: 50%; width: 71.6%; height: auto; aspect-ratio: 744 / 1039; translate: -50% -50%; rotate: 90deg; }
+.list-found h3 { display: flex; align-items: baseline; gap: 7px; margin: 0 0 8px; font-size: 13px; font-weight: 650; }
+.list-found h3 > small { font-size: 12px; font-weight: 500; color: var(--muted); font-variant-numeric: tabular-nums; }
+.list-found h3 > small.full { color: var(--positive); }
+.list-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); gap: 9px; }
+.list-card { position: relative; display: block; padding: 0; border: 0; border-radius: 7px; background: none; transition: translate .2s var(--spring), box-shadow .2s var(--ease); animation: list-deal .36s var(--spring) calc(min(var(--i), 24) * 20ms) backwards; }
+.list-card img { display: block; width: 100%; aspect-ratio: 744 / 1039; object-fit: cover; border-radius: inherit; }
+.list-card:is(:hover, :focus-visible) { translate: 0 -3px; box-shadow: 0 8px 18px rgb(0 0 0 / .5); }
+.list-card > .foil-flag { position: absolute; top: 5px; right: 5px; padding: 1px 6px; font-size: 9.5px; }
+.list-n { position: absolute; right: 5px; bottom: 5px; padding: 0 7px; border-radius: 999px; background: rgb(16 16 18 / .86); box-shadow: 0 0 0 1px rgb(255 255 255 / .16); color: #fff; font-size: 12.5px; font-weight: 700; line-height: 20px; font-variant-numeric: tabular-nums; }
+/* The picture reader was not sure of it. */
+.list-card.unsure { box-shadow: 0 0 0 2px var(--primary); }
+.list-card.unsure::after { content: "?"; position: absolute; top: 5px; left: 5px; width: 20px; border-radius: 999px; background: var(--primary); color: var(--on-primary); font-size: 12.5px; font-weight: 700; line-height: 20px; }
+.list-slot { display: block; aspect-ratio: 744 / 1039; max-width: 78px; border: 1.5px dashed rgb(255 255 255 / .16); border-radius: 7px; }
+.list-part.out { padding-top: 12px; border-top: 1px solid var(--border); }
+.list-part.out h3 { color: var(--warn); }
+.list-part.out .list-card img { filter: grayscale(.7) brightness(.6); }
+.list-lost { margin-bottom: 0; }
+.list-miss { margin-bottom: 16px; padding: 10px 8px 4px 14px; border-radius: 14px; background: rgb(var(--danger-rgb) / .08); box-shadow: inset 0 0 0 1px rgb(var(--danger-rgb) / .2); }
+.list-miss h3 { min-height: 30px; align-items: center; margin-bottom: 4px; }
+.list-miss h3 > .btn { margin-left: auto; }
+.list-miss ul { margin: 0; padding: 0; list-style: none; }
+.list-miss li { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 42px; border-top: 1px solid rgb(var(--danger-rgb) / .16); }
+.list-miss p { margin: 6px 0 2px; font-size: 12.5px; color: var(--muted); }
+.list-line { min-width: 0; padding: 4px 0; border: 0; background: none; color: var(--text); font-size: 13px; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.list-line:hover { text-decoration: underline; text-underline-offset: 3px; }
+.list-meant { display: flex; align-items: center; gap: 8px; flex: none; max-width: 62%; height: 34px; padding: 0 12px 0 5px; border: 0; border-radius: 9px; background: var(--fill); color: var(--text); font-size: 13px; font-weight: 500; transition: background-color .15s var(--ease); }
+.list-meant:hover { background: var(--fill-hover); }
+.list-meant img { height: 26px; aspect-ratio: 744 / 1039; object-fit: cover; border-radius: 3px; }
+.list-meant .ico { color: var(--positive); }
+.list-sum { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 6px; margin: auto auto auto 0; font-size: 14px; font-variant-numeric: tabular-nums; }
+.list-sum > b { font-size: 15px; }
+.list-sum > small { font-size: 12.5px; color: var(--muted); }
+/* Nothing in it yet: three empty cards, which breathe while a picture is read. */
+.list-none { display: grid; justify-items: center; gap: 14px; padding-bottom: 24px; color: var(--muted); }
+.list-none p { margin: 0; font-size: 13.5px; }
+.list-none > span { display: flex; }
+.list-none i { width: 74px; aspect-ratio: 744 / 1039; margin: 0 -10px; border: 1.5px solid rgb(255 255 255 / .12); border-radius: 8px; background: #26262a; }
+.list-none i:first-child { rotate: -8deg; translate: 0 5px; }
+.list-none i:nth-child(2) { z-index: 1; }
+.list-none i:last-child { rotate: 8deg; translate: 0 5px; }
+.list-none.busy i { animation: list-wait 1.2s var(--ease) infinite; }
+.list-none.busy i:nth-child(2) { animation-delay: .16s; }
+.list-none.busy i:last-child { animation-delay: .32s; }
+@keyframes list-deal { from { opacity: 0; transform: translateY(14px) scale(.94); } to { opacity: 1; transform: none; } }
+@keyframes list-wait { 50% { background: rgb(var(--primary-rgb) / .3); border-color: rgb(var(--primary-rgb) / .5); } }
+@media (prefers-reduced-motion: reduce) { .list-card, .list-none.busy i { animation: none; } }
+
 /* Sales log: the "mark as sold" dialog (cart, search and Cardmarket import) and the sold list under the cart. */
 /* Windows with input (EntryWindow): title, fields and buttons stay where they are, the cards in between scroll. */
 .sold-box { width: min(680px, 100%); max-height: calc(100vh - 48px); display: flex; flex-direction: column; overflow: auto; }
@@ -2715,9 +2806,9 @@ input[type="checkbox"]:indeterminate::before { inset: 44% 22%; mask: none; borde
 .trade-take small, .sold-receipt.trade-worth dt small { font-size: 12.5px; font-weight: 400; color: var(--muted); }
 .sold-card-head { display: grid; grid-auto-flow: column; grid-template-columns: auto minmax(0, 1fr) 130px; align-items: center; gap: 12px; }
 /* More cards of the same sale: a search field with a few hits under the list. */
-.sold-add summary, .sale-paste summary { display: flex; align-items: center; gap: 6px; list-style: none; width: fit-content; font-size: 13px; color: var(--muted); cursor: pointer; }
-.sold-add summary:hover, .sale-paste summary:hover { color: var(--text); }
-.sold-add[open] summary .ico, .sale-paste[open] summary .ico { transform: rotate(90deg); }
+.sold-add summary { display: flex; align-items: center; gap: 6px; list-style: none; width: fit-content; font-size: 13px; color: var(--muted); cursor: pointer; }
+.sold-add summary:hover { color: var(--text); }
+.sold-add[open] summary .ico { transform: rotate(90deg); }
 .sold-add-hits { margin-top: 8px; display: grid; gap: 2px; padding: 4px; border-radius: 12px; background: var(--fill); }
 .sold-add-hits button { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-auto-flow: column; align-items: center; gap: 10px; padding: 3px 10px 3px 6px; border: 0; border-radius: 8px; background: transparent; color: var(--text); text-align: left; }
 .sold-add-hits .deck-thumb { width: 30px; height: 42px; }

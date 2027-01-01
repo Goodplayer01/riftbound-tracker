@@ -6,6 +6,30 @@ export const RELEASES_URL = 'https://github.com/Goodplayer01/riftbound-tracker/r
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '3.0.8',
+    date: '2027-01-01',
+    de: [
+      'Listen fügst du jetzt überall im selben Fenster ein: in die Sammlung, zum Verkauf, in ein Deck und bei Ausgeliehen. Es versteht Namen und Codes in fast jeder Schreibweise, zeigt rechts sofort die Karten und schlägt bei Tippfehlern die richtige vor. Danach fliegen sie an ihren Platz, und mit „Rückgängig“ ist alles wieder wie vorher',
+      'Der alte Schnellimport hat 17 Promo-Codes wie OGN-202B als die normale Karte gezählt. Falls du solche Promos darüber eingetragen hast, schau kurz nach',
+      'Im Filter „Keyword“ stehen jetzt alle Keywords statt nur Hidden. Bei jedem Eintrag siehst du, wie viele Karten es gibt, und neben der Suche, wie viele übrig sind. Ein Klick darauf nimmt alle Filter raus. Im Katalog reagieren sie jetzt sofort',
+      'Bevor etwas gelöscht wird, fragt ein eigenes Fenster und sagt, worum es geht. Danach kannst du fast alles zurückholen: Decks, Kategorien, Einträge bei Ausgeliehen, Einkäufe und Verkäufe',
+      'Local Events zeigt die ersten Stores, sobald sie da sind, sagt, was gerade lädt oder nicht geht, und versucht es auf einen Klick noch mal. Entfernungen zählen ab deinem Ort, auch bei „Ganz Deutschland“, und die Karte fliegt dorthin, statt zu springen',
+      'Ein Deck ohne Legend sagt dir, welche Domains sie haben muss, und zeigt rechts gleich die passenden',
+      'Im geteilten Bild eines Decks bleibt kein Feld mehr leer, wenn ein großes Kartenbild gerade nicht zu laden ist',
+      'Der Knopf mit der Version unten links sagt jetzt, ob du aktuell bist, ob die Verbindung fehlt oder ein Update wartet. Und stürzt die App doch mal ab, kannst du sie neu laden, statt vor einem leeren Fenster zu sitzen',
+    ],
+    en: [
+      'Lists now go in through the same window everywhere: into the collection, up for sale, into a deck and into a borrowed entry. It understands names and codes written almost any way, shows the cards on the right at once and suggests the right one for a typo. Then they fly to their place, and "Undo" puts everything back as it was',
+      'The old quick import counted 17 promo codes like OGN-202B as the ordinary card. If you entered promos like that with it, have a quick look',
+      'The "Keyword" filter now has every keyword instead of only Hidden. Each entry says how many cards there are, and beside the search you see how many are left. Click that and all filters are off. In the catalogue they react at once now',
+      'Before anything is deleted, a window of its own asks and says what it is about. Afterwards you can bring nearly everything back: decks, categories, borrowed entries, purchases and sales',
+      'Local Events shows the first stores as soon as they are in, says what is loading or not working, and tries again with a click. Distances count from your place, in "All of Germany" too, and the map flies there instead of jumping',
+      'A deck without a Legend tells you which domains it needs and shows the ones that fit on the right',
+      'The shared picture of a deck has no empty spots any more when a big card picture cannot be loaded',
+      'The button with the version at the bottom left now says whether you are up to date, offline or have an update waiting. And should the app crash, you can reload it instead of staring at an empty window',
+    ],
+  },
+  {
     version: '3.0.7',
     date: '2027-01-01',
     de: [

@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { Icon } from './Icon'
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
+import { Icon, type IconName } from './Icon'
 import { t, type Lang } from './i18n'
 
 const openWindows = () => [...document.querySelectorAll('.card-lightbox:not(.leaving)')]
@@ -31,13 +31,64 @@ export function guardClicks() {
   }, true)
 }
 
+/** Escape is for the window on top, the last one in the page. */
+function useEscape(box: RefObject<HTMLElement | null>, leave: () => void) {
+  const now = useRef(leave)
+  now.current = leave
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && openWindows().at(-1) === box.current) now.current() }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [box])
+}
+
+/** A question before something goes. */
+export type Ask = {
+  icon: IconName
+  /** stands in the icon's place: the card or the Legend it is about */
+  art?: ReactNode
+  title: string
+  text?: string
+  more?: ReactNode
+  /** the button's words, they say what it does */
+  yes: string
+  onYes: () => void
+  /** "Cancel" when it is left out */
+  no?: string
+  /** Nothing is lost by a yes: then it is the amber button, and Enter takes it. */
+  harmless?: boolean
+}
+
+/** Escape and a click beside the window mean no. */
+export function AskWindow({ lang, ask, onClose }: { lang: Lang; ask: Ask; onClose: () => void }) {
+  const box = useRef<HTMLDivElement>(null)
+  useEscape(box, onClose)
+  return (
+    <div ref={box} className="card-lightbox" role="dialog" aria-modal="true" aria-labelledby="ask-title" onClick={onClose}>
+      <div className={`panel confirm-box ask-box${ask.harmless ? '' : ' danger'}`} onClick={(e) => e.stopPropagation()}>
+        <div className="ask-head">
+          <span className="ask-art">{ask.art ?? <Icon name={ask.icon} size={24} />}</span>
+          <div>
+            <h2 id="ask-title">{ask.title}</h2>
+            {ask.text && <p>{ask.text}</p>}
+          </div>
+        </div>
+        {ask.more}
+        <div className="confirm-actions">
+          <button type="button" className="btn" autoFocus={!ask.harmless} onClick={onClose}>{ask.no ?? t(lang, 'decks.clearCancel')}</button>
+          <button type="button" className={`btn ${ask.harmless ? 'primary' : 'danger'}`} autoFocus={ask.harmless} onClick={() => { onClose(); ask.onYes() }}><Icon name={ask.icon} />{ask.yes}</button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
 /** Empty fields, zeros and "no" count as nothing entered. */
 const asText = (v: unknown) => JSON.stringify(v, (_key, x) => x || undefined)
 
 /**
  * A window people type into (a sale, a purchase, a trade). Escape and a click beside it close it only while everything is
  * as it was when it opened. After that a question takes the place of the buttons; a second Escape goes back to the field.
- * Escape is for the window on top, the last one in the page.
  */
 export function EntryWindow({ lang, titleId, className = '', entered, onClose, actions, children }: {
   lang: Lang
@@ -67,13 +118,7 @@ export function EntryWindow({ lang, titleId, className = '', entered, onClose, a
   }
   // Whoever goes on typing has answered.
   useEffect(() => setTries(0), [now])
-  const escape = useRef(leave)
-  escape.current = tries ? stay : leave
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && openWindows().at(-1) === box.current) escape.current() }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [])
+  useEscape(box, tries ? stay : leave)
   return (
     <div ref={box} className="card-lightbox" role="dialog" aria-modal="true" aria-labelledby={titleId} onClick={leave}>
       <div className={`panel confirm-box sold-box ${className}`} onClick={(e) => e.stopPropagation()}>

@@ -1,7 +1,7 @@
 import type { Card } from './types'
 import { cardKey, displayCardName, printScore, SECTION_LABEL } from './deckHelpers.ts'
 import { drawQtyBadge, loadUrl, RUNE_QTY_FONT, SHARE_BG, SHARE_LAYOUT } from './deckScreenshot.ts'
-import { resolveToken } from './parseBulk.ts'
+import { resolveToken } from './cardList.ts'
 
 /**
  * Reads a deck back from the app's own share image (deckScreenshot.ts), also from a scaled or recompressed
@@ -226,6 +226,9 @@ export type Tile = {
   /** How much the small "×2" of a framed print shows. */
   pill: number
 }
+
+/** What an empty tile stands for: the app could not load the picture when it drew the deck. The list marks such a line. */
+export const BLANK = { id: '', code: '', name: 'Unknown card' } as Card
 
 /**
  * Copies per tile. Prints of one card sit side by side in a frame: the amber badge on the last one counts
@@ -604,10 +607,10 @@ export async function deckFromImage(
   const s = layout.scale
   const tiles = (rows: Rect[][]): Tile[] =>
     rows.flat().flatMap((tile) => {
-      const m = match(tile, others)
-      if (!m) return []
+      const card = boxOf(img, windowOf(tile), lit) ? match(tile, others)?.card : BLANK
+      if (!card) return []
       const pill = from(tile.x + tile.w / 2, tile.y, { x: -PILL.w / 2, ...PILL }, s)
-      return [{ card: m.card, badge: readBadge(c, img, tile, s, t), pill: nudge(c, pill, s, [t.pill]).score }]
+      return [{ card, badge: readBadge(c, img, tile, s, t), pill: nudge(c, pill, s, [t.pill]).score }]
     })
   const legend = (layout.legend && match(layout.legend, legends)?.card) || undefined
   const read: DeckRead = {

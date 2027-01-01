@@ -82,7 +82,6 @@ export function SoldView({ lang, log, byId, onOpenCard, onDelete, onSell }: {
   const newest = months.slice(0, MONTHS)
   const most = Math.max(...newest.map((m) => Math.abs(m.sum.profit)))
   const monthName = (month: string) => noon(`${month}-15`).toLocaleDateString(lang === 'de' ? 'de-DE' : 'en-GB', { month: 'long', year: 'numeric' })
-  const copies = (n: number, key: string) => t(lang, n === 1 ? `${key}.1` : key, { n })
 
   return (
     <div className="sold-page sub-view" style={{ '--columns': columns } as CSSProperties}>
@@ -92,7 +91,7 @@ export function SoldView({ lang, log, byId, onOpenCard, onDelete, onSell }: {
           <b className={known ? tone(all.profit) : undefined}>
             <RollingSum value={known ? all.profit : all.revenue} format={(n) => (known ? fmtSignedEur(lang, n) : fmtEur(lang, n)) ?? ''} />
           </b>
-          <p>{copies(sold, 'sold.cards')}</p>
+          <p>{t(lang, 'sold.cards', { n: sold })}</p>
           {!known && <small>{t(lang, 'sold.openRow')}</small>}
           {/* How the revenue splits up; with a loss it does not reach that far. */}
           {all.profit > 0 && (
@@ -126,7 +125,7 @@ export function SoldView({ lang, log, byId, onOpenCard, onDelete, onSell }: {
         {months.filter((_, i) => i % columns === column).map(({ month, entries, sum, known }) => (
           <section key={month} id={`sold-${month}`} className="panel sold-month" aria-label={monthName(month)}>
             <div className="sold-row sold-head">
-              <h3>{monthName(month)}<small>{copies(entries.reduce((n, e) => n + e.n, 0), 'sold.count')}</small></h3>
+              <h3>{monthName(month)}<small>{t(lang, 'sold.count', { n: entries.reduce((n, e) => n + e.n, 0) })}</small></h3>
               <span className="sold-num">{t(lang, 'sold.revenue')}<b>{fmtEur(lang, sum.revenue)}</b></span>
               <span className="sold-num sold-detail">{t(lang, 'sold.feesRow')}<b>{fmtSignedEur(lang, -(sum.fees + sum.postage))}</b></span>
               <span className="sold-num sold-detail">{t(lang, 'sold.cost')}<b>{known ? fmtEur(lang, sum.paid) : '—'}</b></span>

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { BACKUP_GROUPS, isEmptyBackup, makeBackup, parseBackup, restoreBackup, sameGroup, summarizeBackup, type BackupFile, type BackupGroup, type BackupSummary } from './backup'
-import { t, type Lang } from './i18n'
+import { cardWord, copyWord, t, type Lang } from './i18n'
 import { Icon } from './Icon'
 import { onlyWindow } from './windows'
 import type { BackupFileInfo, BackupKind } from './vite-env'
@@ -296,7 +296,7 @@ export function BackupView({ lang, skip }: { lang: Lang; skip: (id: string) => b
                 {BACKUP_GROUPS.map((g) => {
                   const k = GROUP_COUNT[g]
                   const count = (s: BackupSummary) => (!k ? '—' : g === 'collection'
-                    ? t(lang, 'backup.cardsCopies', { cards: s.cards.toLocaleString(lang), copies: s.copies.toLocaleString(lang) })
+                    ? `${s.cards.toLocaleString(lang)} ${cardWord(lang, s.cards)} · ${s.copies.toLocaleString(lang)} ${copyWord(lang, s.copies)}`
                     : s[k].toLocaleString(lang))
                   return (
                     <tr key={g} className={`${picked.has(g) ? 'picked' : ''}${k && now[k] > confirm.summary[k] ? ' less' : ''}`}>

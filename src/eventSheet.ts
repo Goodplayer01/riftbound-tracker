@@ -1,6 +1,6 @@
 /** An event's player list to share: a picture for chats and the same as text with tabs, which a spreadsheet takes as
  *  columns. It holds what the event window shows at that moment, so its order and filter count. */
-import { loadUrl, SHARE_BG, shareScale } from './deckScreenshot.ts'
+import { loadArt, SHARE_BG, shareScale } from './deckScreenshot.ts'
 import { t, type Lang } from './i18n.ts'
 
 export type SheetRow = {
@@ -82,7 +82,7 @@ export function sheetText(lang: Lang, s: EventSheet) {
 export async function renderEventSheet(lang: Lang, s: EventSheet): Promise<string | null> {
   if (!s.rows.length) return null
   const legends = sheetLegends(s.rows)
-  const art = new Map(await Promise.all(legends.map(async (l) => [l.name, await loadUrl(l.image)] as const)))
+  const art = new Map(await Promise.all(legends.map(async (l) => [l.name, await loadArt(l.image)] as const)))
   await document.fonts.load(`700 20px ${FONT}`)
   const { lines, perLine, width, top, height } = sheetLayout(s.rows.length, legends.length)
   const scale = Math.min(2, shareScale(width, height))

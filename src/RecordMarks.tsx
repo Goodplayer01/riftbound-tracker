@@ -45,9 +45,9 @@ export function WinRing({ lang, r }: { lang: Lang; r: GameRecord }) {
 export function RecordKey({ lang, r }: { lang: Lang; r: GameRecord }) {
   return (
     <p className="rec-key rec-counts">
-      <span><i className="rec-win" />{t(lang, r.wins === 1 ? 'games.wins.1' : 'games.wins', { n: r.wins })}</span>
-      <span><i className="rec-loss" />{t(lang, r.losses === 1 ? 'games.losses.1' : 'games.losses', { n: r.losses })}</span>
-      {r.draws > 0 && <span><i className="rec-draw" />{t(lang, r.draws === 1 ? 'games.draws.1' : 'games.draws', { n: r.draws })}</span>}
+      <span><i className="rec-win" />{t(lang, 'games.wins', { n: r.wins })}</span>
+      <span><i className="rec-loss" />{t(lang, 'games.losses', { n: r.losses })}</span>
+      {r.draws > 0 && <span><i className="rec-draw" />{t(lang, 'games.draws', { n: r.draws })}</span>}
     </p>
   )
 }
@@ -65,7 +65,7 @@ export function Figure({ label, more, title, children }: { label: string; more?:
 /** The current run: "3×" over "Wins in a row", a single match as "Win" over "Last match". */
 export function RunFigure({ lang, run }: { lang: Lang; run: { result: GameResult; n: number } | null }) {
   if (!run) return null
-  return <Figure label={t(lang, run.n > 1 ? `games.run.${run.result}` : 'games.run.1')}>{run.n > 1 ? `${run.n}×` : t(lang, `games.${run.result}`)}</Figure>
+  return <Figure label={t(lang, run.n > 1 ? `games.run.${run.result}` : 'games.run.one')}>{run.n > 1 ? `${run.n}×` : t(lang, `games.${run.result}`)}</Figure>
 }
 
 /** The same as a thin bar for lists. */

@@ -133,7 +133,7 @@ export function HomeHero({ lang, profile, legend, events, range, onRange, onBann
           {found && checked && <progress className="off-progress" max={checked.total} value={checked.done} aria-label={t(lang, 'official.loading')} />}
           {found && (
             <dl className="rec-figures">
-              <Figure label={`${t(lang, shown.length === 1 ? 'official.matches.1' : 'official.matches')} ${t(lang, events.length === 1 ? 'official.atEvents.1' : 'official.atEvents', { n: events.length })}`}>{shown.length}</Figure>
+              <Figure label={`${t(lang, 'official.matches', { n: shown.length })} ${t(lang, 'official.atEvents', { n: events.length })}`}>{shown.length}</Figure>
               <Figure label={t(lang, 'official.gamesWon')} more={won + lost ? `${won}:${lost}` : ''}>{pct(won + lost ? won / (won + lost) : null)}</Figure>
               <RunFigure lang={lang} run={streak(shown)} />
               {best && <Figure label={t(lang, 'official.best')} more={t(lang, 'official.placeOf', { n: best.of })} title={[best.name, new Date(best.at).toLocaleDateString(locale, { day: 'numeric', month: 'long', year: 'numeric' })].filter(Boolean).join(', ')}>{placeText(lang, best.rank!)}</Figure>}

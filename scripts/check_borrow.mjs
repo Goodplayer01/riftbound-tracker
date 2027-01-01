@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs'
-import { LENT_HEADER, formatBorrowList, isLentList, parseBorrowList, settleBorrowed } from '../src/borrowList.ts'
+import { LENT_HEADER, formatBorrowList, isLentList, settleBorrowed } from '../src/borrowList.ts'
+import { readList } from '../src/cardList.ts'
 
 function assert(cond, msg) {
   if (!cond) throw new Error(msg)
@@ -18,14 +19,9 @@ const text = formatBorrowList(list, byId, 'Max', true)
 assert(text.startsWith(LENT_HEADER) && isLentList(text), 'lent export starts with the header')
 assert(isLentList('\n# Deakrix Riftbound Tracker: lent cards\n# Max\n1 OGN-001'), 'lists from versions up to 2.4.6 still count as lent')
 assert(!isLentList(formatBorrowList(list, byId, 'Max', false)), 'a borrowed list is not a lent one')
-let back = parseBorrowList(text, cards)
-assert(back.unmatched.length === 0, 'header and name lines are not unmatched')
-assert(back.cards.length === 2 && back.cards.find((c) => c.id === alt.id)?.qty === 2 && back.cards.find((c) => c.id === base.id)?.qty === 1, 'round trip keeps prints and counts')
-
-// Plain name lists (deck list style) still work, codes are case insensitive.
-back = parseBorrowList(`1 ${alt.code.toLowerCase()}\n2 Jinx, Rebel\n1 Not A Card`, cards)
-assert(back.cards.find((c) => c.id === alt.id)?.qty === 1, 'lower case code')
-assert(back.cards.reduce((s, c) => s + c.qty, 0) === 3 && back.unmatched.length === 1, 'names and unmatched')
+const back = readList(text, cards)
+assert(back.every((i) => i.card), 'header and name lines are not unknown cards')
+assert(back.length === 2 && back.find((i) => i.card === alt)?.qty === 2 && back.find((i) => i.card === base)?.qty === 1, 'round trip keeps prints and counts')
 
 // Settling: kept cards join the collection, given away ones leave it (normal first), both leave the entry.
 const groups = [

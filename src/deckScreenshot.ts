@@ -1,3 +1,4 @@
+import { thumbForImage } from './cardImages.ts'
 import type { Card, Deck, DeckCard } from './types'
 import { groupPrints, printRuns, printSlots, sectionOf } from './deckHelpers.ts'
 
@@ -65,6 +66,9 @@ export async function loadUrl(url: string | null | undefined): Promise<Loaded> {
     img.src = src
   })
 }
+
+/** A card's picture: the app's own small one when the big one cannot be had, e.g. without internet. */
+export const loadArt = async (url: string | null | undefined) => (await loadUrl(url)) ?? loadUrl(thumbForImage(url))
 
 function sectionCards(deck: Deck, section: string): DeckCard[] {
   return deck.cards.filter((c) => sectionOf(c) === section && c.qty > 0)
@@ -239,7 +243,7 @@ export async function renderDeckShareCanvas(
     await Promise.all(
       allIds.map(async (id) => {
         const c = byId.get(id)
-        imgMap.set(id, await loadUrl(c?.image))
+        imgMap.set(id, await loadArt(c?.image))
       }),
     )
 

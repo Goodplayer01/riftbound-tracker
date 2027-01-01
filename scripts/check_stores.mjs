@@ -1,4 +1,4 @@
-import { EVENT_SEARCH_MAX_KM, GERMANY_CIRCLES, eventsToStores, eventKindMatches, eventPlayersFrom, formatEntryFee, inEventWindow, isGermanEvent, searchCircles } from '../src/stores.ts'
+import { EVENT_SEARCH_MAX_KM, EventSearchError, GERMANY_CIRCLES, eventsToStores, eventKindMatches, eventPlayersFrom, formatEntryFee, inEventWindow, isGermanEvent, searchCircles, searchStoresInGermany, searchStoresNear } from '../src/stores.ts'
 
 function assert(cond, msg) {
   if (!cond) throw new Error(msg)
@@ -26,7 +26,7 @@ const stores = eventsToStores([
   ev('a', '1', '2026-10-24T12:00:00Z', 52.53, 13.43),
   ev('a', '1', '2026-10-24T12:00:00Z', 52.53, 13.43),
   { node: { organizer: null, tournament: { id: 'x' } } },
-], 52.52, 13.405)
+], { lat: 52.52, lng: 13.405 })
 
 assert(stores.length === 2, 'one store per organizer, broken edges skipped')
 assert(stores[0].id === 'a' && stores[0].distanceKm < stores[1].distanceKm, 'nearest store first')
@@ -34,6 +34,11 @@ assert(stores[0].events.map((e) => e.id).join() === '1,2', 'events soonest first
 const e = stores[0].events[0]
 assert(e.registered === 5 && e.capacity === 16 && e.feeMinor === 500 && e.type === 'NEXUS_NIGHT', 'event fields')
 assert(stores[0].address === 'Street a' && stores[0].events.length === 2 && stores[1].events.length === 1, 'store fields')
+{
+  // All of Germany without a place to measure from: whoever plays next comes first, and there is no distance.
+  const all = eventsToStores([ev('a', '2', '2026-10-25T15:00:00Z', 52.53, 13.43), ev('b', '3', '2026-10-24T13:00:00Z', 48.1, 11.5)], null)
+  assert(all.map((h) => `${h.id} ${h.distanceKm}`).join() === 'b null,a null', 'without a place by date')
+}
 
 // German events: by country name in the address, else by position, never a neighbour by name.
 assert(isGermanEvent({ formattedAddress: 'Danziger Str. 120, 10407 Berlin, Germany' }), 'Germany by name')
@@ -111,4 +116,58 @@ console.log('ok')
   if (list.find((x) => x.name === 'Vi & Jinx').tag !== null || list[0].tag !== 'EUW') throw new Error('tags')
   if (eventPlayersFrom(null).length || eventPlayersFrom({ competeTournaments: [] }).length) throw new Error('empty')
   console.log('check_stores event players ok')
+}
+
+// The search itself against a made-up platform: every page is told at once, the contact details come later.
+{
+  const berlin = { lat: 52.52, lng: 13.405 }
+  const pages = {
+    first: [ev('a', '1', '2026-10-24T12:00:00Z', 52.53, 13.43), ev('b', '2', '2026-10-25T12:00:00Z', 52.4, 13.3)],
+    second: [ev('a', '3', '2026-10-26T12:00:00Z', 52.53, 13.43), ev('c', '4', '2026-10-23T12:00:00Z', 52.5, 13.6), ev('far', '5', '2026-10-23T12:00:00Z', 50.0, 8.6)],
+  }
+  const profiles = {
+    a: { email: 'a@example.com', website: ' ', phone: { countryDialingCode: '+49', number: '30 1' }, physicalAddress: { formattedAddress: 'Own street 1', latitude: 52.54, longitude: 13.44 } },
+    // Its event is in Berlin, the store itself in Leipzig.
+    b: { email: null, physicalAddress: { formattedAddress: 'Leipzig street 2', latitude: 51.34, longitude: 12.37 } },
+  }
+  let asked = []
+  let broken = () => false
+  globalThis.window = { riftbound: { rbEvents: async (r) => {
+    asked.push(r.op === 'search' ? `page ${r.after ?? 1}` : `store ${r.id}`)
+    if (broken(r)) return { ok: false, error: 'net::ERR_NAME_NOT_RESOLVED' }
+    if (r.op === 'organizer') return profiles[r.id] ? { ok: true, data: { organizerSummary: profiles[r.id] } } : { ok: false, error: '404' }
+    return { ok: true, data: { competeTournamentSearch: { edges: r.after ? pages.second : pages.first, pageInfo: { hasNextPage: !r.after, endCursor: 'two' } } } }
+  } } }
+  const line = (hits) => hits.map((h) => `${h.id}:${h.events.length}`).join(' ')
+  const some = []
+  const res = await searchStoresNear(berlin, 50, (hits) => some.push(line(hits)))
+  assert(some.join(' | ') === 'a:1 b:1 | a:2 c:1 b:1', `each page is told: ${some.join(' | ')}`)
+  assert(line(res.hits) === 'a:2 c:1 b:1' && !res.truncated && res.hits[0].address === 'Street a' && res.hits[0].phone === null, 'found before the contact details, nothing from outside the radius')
+  const full = await res.full
+  assert(full[0].address === 'Own street 1' && full[0].lat === 52.54 && full[0].phone === '+49 30 1' && full[0].website === null, 'the profile of a store')
+  const b = full.find((h) => h.id === 'b')
+  assert(b.address === 'Street b' && b.distanceKm < 20, 'an event in another town stays where it is')
+  assert(full.find((h) => h.id === 'c').address === 'Street c', 'a store without a profile keeps what its event says')
+
+  asked = []
+  const again = await searchStoresNear(berlin, 50)
+  assert(again.hits[0].phone === '+49 30 1', 'a store met before has its contact details at once')
+  await again.full
+  assert(asked.join() === 'page 1,page two,store c', `profiles are only read once: ${asked}`)
+
+  broken = (r) => !!r.after
+  const cut = await searchStoresNear(berlin, 50)
+  assert(cut.truncated && line(cut.hits) === 'a:1 b:1', 'a later page that fails leaves a list cut short')
+  broken = () => true
+  const fails = await searchStoresNear(berlin, 50).then(() => null, (e) => e)
+  assert(fails instanceof EventSearchError && /NAME_NOT_RESOLVED/.test(fails.message), 'nothing answers: the error says what')
+
+  // All of Germany: one circle that fails is no reason to show nothing, and abroad does not count.
+  broken = (r) => r.lat === GERMANY_CIRCLES[0].lat && r.lng === GERMANY_CIRCLES[0].lng
+  pages.first.push(ev('nl', '6', '2026-10-23T12:00:00Z', 52.37, 4.9))
+  const all = await searchStoresInGermany(null)
+  assert(all.truncated && line(all.hits) === 'c:1 far:1 a:2 b:1' && all.hits.every((h) => h.distanceKm === null), `Germany by date: ${line(all.hits)}`)
+  await all.full
+  delete globalThis.window
+  console.log('check_stores search ok')
 }

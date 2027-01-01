@@ -52,6 +52,7 @@ export function watchSections(list: HTMLElement, active: DeckSection, pick: (sec
   let turn = -1
   let opening = true
   let hand: number | null = null
+  let led = false
   let height = 0
   let timer = 0
   let mouse = 0
@@ -82,6 +83,7 @@ export function watchSections(list: HTMLElement, active: DeckSection, pick: (sec
     // motion.tsx): nobody scrolled.
     if (list.getAnimations().some((a) => a.id === 'beside')) return
     if (list.scrollHeight !== height) { height = list.scrollHeight; return }
+    if (led) return
     // A dragged card lies over the page: its list must stay as it is until the drop.
     if (document.querySelector('.dragging')) return
     const v = look()
@@ -108,12 +110,14 @@ export function watchSections(list: HTMLElement, active: DeckSection, pick: (sec
     hand = list.scrollTop
   }
   const down = (e: PointerEvent) => { if ((e.target as Element).closest('[data-sec]')) byHand() }
+  const arrived = () => { if (led) { led = false; byHand() } }
   const move = (e: PointerEvent) => { mouse = e.clientX }
 
   // The jump to the opened deck comes first (scrollDeckToTop).
   const start = window.setTimeout(() => {
     height = list.scrollHeight
     list.addEventListener('scroll', scrolled, { passive: true })
+    list.addEventListener('scrollend', arrived)
   }, 150)
   list.addEventListener('pointerdown', down)
   list.addEventListener('pointermove', move, { passive: true })
@@ -124,10 +128,18 @@ export function watchSections(list: HTMLElement, active: DeckSection, pick: (sec
       active = sec
       byHand()
     },
+    /** The app itself goes to the section it has picked: what lies on the way has no turn. */
+    lead(to: Element, behavior: ScrollBehavior) {
+      const r = to.getBoundingClientRect(), view = list.getBoundingClientRect()
+      led = r.top < view.top || r.bottom > view.bottom
+      byHand()
+      to.scrollIntoView({ block: 'nearest', behavior })
+    },
     stop() {
       window.clearTimeout(start)
       window.clearTimeout(timer)
       list.removeEventListener('scroll', scrolled)
+      list.removeEventListener('scrollend', arrived)
       list.removeEventListener('pointerdown', down)
       list.removeEventListener('pointermove', move)
     },

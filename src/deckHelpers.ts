@@ -1,6 +1,5 @@
 import type { Card, Deck, DeckCard, DeckSection } from './types'
-import { loadLang, t } from './i18n.ts'
-import { resolveToken } from './parseBulk.ts'
+import { listed, loadLang, t } from './i18n.ts'
 
 export const SECTION_ORDER: DeckSection[] = [
   'legend',
@@ -36,33 +35,6 @@ export const SECTION_LABEL: Record<DeckSection, string> = {
 /** Where work on an opened deck goes on: what the rest waits for first, else the Main Deck. */
 export function startSection(cards: DeckCard[]): DeckSection {
   return (['legend', 'champion'] as const).find((s) => sectionCount(cards, s) < SECTION_CAPS[s]) ?? 'main'
-}
-
-const SECTION_HEADER: Record<string, DeckSection> = {
-  legend: 'legend',
-  legende: 'legend',
-  champion: 'champion',
-  maindeck: 'main',
-  'main deck': 'main',
-  main: 'main',
-  hauptdeck: 'main',
-  cards: 'main',
-  karten: 'main',
-  battlefield: 'battlefield',
-  battlefields: 'battlefield',
-  gefechtsfeld: 'battlefield',
-  gefechtsfelder: 'battlefield',
-  rune: 'rune',
-  runes: 'rune',
-  'rune pool': 'rune',
-  runepool: 'rune',
-  'rune deck': 'rune',
-  runedeck: 'rune',
-  'runen pool': 'rune',
-  runenpool: 'rune',
-  runen: 'rune',
-  sideboard: 'sideboard',
-  side: 'sideboard',
 }
 
 export function displayCardName(c: Card) {
@@ -207,107 +179,6 @@ export function copiesBySection(cards: DeckCard[], byId: Map<string, Card>) {
   return out
 }
 
-/** Name without punctuation, so "Evelynn in Control" (deck sites drop the comma) matches "Evelynn, in Control"
- *  and "Khazix" matches "Kha'Zix". */
-function loose(s: string) {
-  return norm(s.replace(/['’]/g, '').replace(/[,.\-]/g, ' '))
-}
-
-/** Prefer base print (non-signed / non-ON / non-alt). */
-export function matchCardByName(cards: Card[], rawName: string, section?: DeckSection): Card | undefined {
-  const cleaned = rawName.trim()
-  if (!cleaned) return undefined
-  const nClean = norm(cleaned)
-  const comma = cleaned.indexOf(',')
-  const left = comma >= 0 ? cleaned.slice(0, comma).trim() : cleaned
-  const right = comma >= 0 ? cleaned.slice(comma + 1).trim() : ''
-  const nLeft = norm(left)
-  const nRight = right ? norm(right) : ''
-
-  const scored: { c: Card; score: number }[] = []
-  for (const c of cards) {
-    const cn = norm(c.name)
-    const cs = c.subtitle ? norm(c.subtitle) : ''
-    const disp = norm(displayCardName(c))
-    let hit = 0
-    if (disp === nClean) hit = 100
-    else if (loose(displayCardName(c)) === loose(cleaned)) hit = 98
-    else if (nRight && cn === nLeft && cs === nRight) hit = 95
-    else if (nRight && cn === nRight) hit = 90
-    else if (nRight && cn === nLeft && cs && cs.includes(nRight)) hit = 85
-    else if (!nRight && cn === nLeft) hit = 80
-    else if (nRight && cs === nRight && cn.includes(nLeft)) hit = 70
-    // Old lists name a legend by its title alone ("Pridestalker"); the catalog says "Rengar, Pridestalker".
-    else if (!nRight && cs === nLeft && (c.types || []).includes('Legend')) hit = 75
-    else continue
-    const sectionBonus = section && cardFitsSection(c, section) ? 60 : 0
-    scored.push({ c, score: hit + sectionBonus + printScore(c) })
-  }
-  if (!scored.length) return undefined
-  scored.sort((a, b) => b.score - a.score)
-  return scored[0].c
-}
-
-export type ImportLine = { section: DeckSection; qty: number; name: string; card?: Card; unmatched?: boolean }
-export type ImportResult = {
-  cards: DeckCard[]
-  lines: ImportLine[]
-  unmatched: string[]
-}
-
-export function parseDeckImport(text: string, cards: Card[]): ImportResult {
-  let section: DeckSection = 'main'
-  const lines: ImportLine[] = []
-  const unmatched: string[] = []
-  const acc = new Map<string, DeckCard>()
-
-  for (const raw of text.split(/\r?\n/)) {
-    const line = raw.trim()
-    if (!line || line.startsWith('#') || line.startsWith('//')) continue
-
-    const header = line.replace(/:$/, '').trim().toLowerCase()
-    if (SECTION_HEADER[header]) {
-      section = SECTION_HEADER[header]
-      continue
-    }
-
-    const m = line.match(/^(\d+)\s*[xX]?\s+(.+)$/) || line.match(/^(\d+)\s+(.+)$/)
-    if (!m) {
-      const card = matchCardByName(cards, line, section)
-      if (!card) {
-        unmatched.push(line)
-        lines.push({ section, qty: 1, name: line, unmatched: true })
-        continue
-      }
-      const key = `${card.id}|${section}`
-      const prev = acc.get(key)
-      acc.set(key, { id: card.id, qty: (prev?.qty || 0) + 1, section })
-      lines.push({ section, qty: 1, name: line, card })
-      continue
-    }
-
-    const qty = Math.max(1, Number(m[1]) || 1)
-    // Deck sites (e.g. Rift Atlas) add the exact print as "[RAD-SP3]": that code wins over the name,
-    // so alt arts and showcase prints come in as themselves. Unknown codes fall back to the name.
-    const coded = m[2].match(/^(.*?)\s*\[([A-Za-z0-9*/-]+)\]\s*$/)
-    const name = (coded ? coded[1] : m[2]).trim()
-    const byCode = coded ? resolveToken(coded[2], cards) : undefined
-    const card = byCode && cardFitsSection(byCode, section) ? byCode : matchCardByName(cards, name, section)
-    if (!card) {
-      unmatched.push(`${qty} ${name}`)
-      lines.push({ section, qty, name, unmatched: true })
-      continue
-    }
-    const key = `${card.id}|${section}`
-    const prev = acc.get(key)
-    acc.set(key, { id: card.id, qty: (prev?.qty || 0) + qty, section })
-    lines.push({ section, qty, name, card })
-  }
-
-  return { cards: [...acc.values()], lines, unmatched }
-}
-
-
 export function sectionCount(cards: DeckCard[], section: DeckSection) {
   return cards.filter((c) => sectionOf(c) === section).reduce((s, c) => s + c.qty, 0)
 }
@@ -382,23 +253,11 @@ export function requiredDomainsFromDeck(deckCards: DeckCard[], byId: Map<string,
   return [...set].sort((a, b) => a.localeCompare(b))
 }
 
-/** True when Legend is missing but gated sections still hold cards (swap / re-pick). */
-export function isLegendSwapState(deckCards: DeckCard[]): boolean {
-  if (hasLegend(deckCards)) return false
-  return SECTIONS_NEED_LEGEND.some((sec) => sectionCount(deckCards, sec) > 0)
-}
-
 /** Legend card domains include every required deck domain. */
 export function legendCoversRequiredDomains(legend: Card, required: string[]): boolean {
   if (required.length === 0) return true
   const legendDoms = cardDomainIdentity(legend)
   return required.every((d) => legendDoms.includes(d))
-}
-
-export function legendSwapBlockMessage(required: string[]): string {
-  const lang = loadLang()
-  if (required.length === 0) return t(lang, 'deck.legendSwapAny')
-  return t(lang, 'deck.legendSwapDomains', { domains: required.join(', ') })
 }
 
 export type AddBlockReason = 'type' | 'legend' | 'domain' | 'cap' | 'copies'
@@ -419,7 +278,7 @@ export function canAddToSection(
   }
   const needsLeg = sectionNeedsLegend(section)
   if (needsLeg && !hasLegend(deckCards)) {
-    return { ok: false, reason: 'legend', message: t(lang, 'deck.needLegend') }
+    return { ok: false, reason: 'legend', message: t(lang, 'decks.legendLocked') }
   }
   if (needsLeg) {
     const legendDomains = getLegendDomains(deckCards, byId)
@@ -431,7 +290,7 @@ export function canAddToSection(
   if (section === 'legend') {
     const required = requiredDomainsFromDeck(deckCards, byId)
     if (!legendCoversRequiredDomains(card, required)) {
-      return { ok: false, reason: 'domain', message: legendSwapBlockMessage(required) }
+      return { ok: false, reason: 'domain', message: t(lang, 'deck.legendSwapDomains', { domains: listed(lang, required) }) }
     }
   }
   const count = sectionCount(deckCards, section)
@@ -451,7 +310,7 @@ export function canAddToSection(
       return c && copyName(c) === name ? sum + dc.qty : sum
     }, 0)
     if (currentNameQty + qtyToAdd > NAME_COPY_LIMIT) {
-      return { ok: false, reason: 'copies', message: t(lang, 'deck.copyLimit', { name: card.name }) }
+      return { ok: false, reason: 'copies', message: t(lang, 'deck.copyLimit', { name: displayCardName(card) }) }
     }
   }
 
@@ -465,7 +324,7 @@ export function canAddToSection(
       return c && copyName(c) === name ? sum + dc.qty : sum
     }, 0)
     if (currentNameQty + qtyToAdd > BATTLEFIELD_NAME_COPY_LIMIT) {
-      return { ok: false, reason: 'copies', message: t(lang, 'deck.battlefieldCopyLimit', { name: card.name }) }
+      return { ok: false, reason: 'copies', message: t(lang, 'deck.battlefieldCopyLimit') }
     }
   }
 
@@ -576,20 +435,8 @@ export function sanitizeDeckCards(deckCards: DeckCard[], byId: Map<string, Card>
   }
 
   const lang = loadLang()
-  const parts: string[] = []
-  if (trimmed > 0) {
-    parts.push(t(lang, 'deck.sanitizedCap', { n: trimmed, plural: trimmed === 1 ? '' : (lang === 'de' ? 'n' : 's') }))
-  }
-  if (copyRemoved > 0) {
-    parts.push(t(lang, 'deck.sanitizedCopies', { n: copyRemoved, plural: copyRemoved === 1 ? '' : (lang === 'de' ? 'n' : 's') }))
-  }
-  if (battlefieldRemoved > 0) {
-    parts.push(t(lang, 'deck.sanitizedBattlefield', { n: battlefieldRemoved, plural: battlefieldRemoved === 1 ? '' : (lang === 'de' ? 'n' : 's') }))
-  }
-  if (domainRemoved > 0) {
-    parts.push(t(lang, 'deck.sanitizedDomain', { n: domainRemoved, plural: domainRemoved === 1 ? '' : (lang === 'de' ? 'n' : 's') }))
-  }
-  const notice = parts.length ? parts.join(' · ') + '.' : null
+  const notice = ([['deck.sanitizedCap', trimmed], ['deck.sanitizedCopies', copyRemoved], ['deck.sanitizedBattlefield', battlefieldRemoved], ['deck.sanitizedDomain', domainRemoved]] as const)
+    .flatMap(([key, n]) => (n > 0 ? [t(lang, key, { n })] : [])).join(' · ') || null
   return { cards: afterDomain, trimmed, copyRemoved, battlefieldRemoved, domainRemoved, notice }
 }
 
