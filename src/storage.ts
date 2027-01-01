@@ -245,6 +245,18 @@ export function saveBanner(id: string | null) {
   else localStorage.removeItem(BANNER_KEY)
 }
 
+/** Pictures of the most valuable cards for the start (`src/Intro.tsx`), which shows before the catalogue is in. Worked
+ *  out anew at every start, so no backup holds them. */
+const HAND_KEY = 'rb.hand.v1'
+
+export function loadHand(): string[] {
+  return readJson<unknown[]>(HAND_KEY, []).filter((url) => typeof url === 'string')
+}
+
+export function saveHand(pictures: string[]) {
+  writeExtra(HAND_KEY, pictures)
+}
+
 const COPIES_KEY = 'rb.copies.v1'
 
 /** Language, condition and purchase price per copy. Separate from rb.collection.v1 so older

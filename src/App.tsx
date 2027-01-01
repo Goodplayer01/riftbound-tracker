@@ -118,7 +118,8 @@ import { sellText, stockCsv, wantsText, type CmLine } from './cardmarket'
 import { historyPoints, priceHistoryFile } from './priceHistory'
 import { useLive } from './useLive'
 import { ValueHistory, type InvestRow, type ValueRange } from './ValueHistory'
-import { CONDITION_FACTOR, cardEur, cardInvest, copyGroups, fitCopyBook, lotCost, lotSource, soldGroups, unitEur, unsourced, type CopyBook, type CopyGroup, type CopyLot, type PackSource } from './copies'
+import { layHand } from './Intro'
+import { CONDITION_FACTOR, cardEur, cardInvest, copyGroups, dearest, fitCopyBook, lotCost, lotSource, soldGroups, unitEur, unsourced, type CopyBook, type CopyGroup, type CopyLot, type PackSource } from './copies'
 import { purchaseCosts, purchaseLots, type BuyLine } from './purchase'
 import { CM_FEE_PCT, defaultPicks, feeFor, groupKey, localDay, postageKey, saleEntries, soldTotals, takeCopies, takenLines, type Postage, type SaleItem, type SoldEntry } from './soldLog'
 import { CopyEditor, MoneyInput, fmtSignedEur } from './CopyEditor'
@@ -1408,6 +1409,10 @@ export default function App() {
    *  left out of everything (value, progress, decks, sales). Nothing is deleted from storage;
    *  alt art runes stay tracked. */
   const collection = useMemo(() => withoutPlainRunes(rawCollection, byId), [rawCollection, byId])
+  // The start shows them: on this one as soon as they are known, on the next one from the first moment.
+  useEffect(() => {
+    if (catalog && priceBook) layHand(dearest(catalog.cards.filter((c) => c.image), collection, priceBook.cards, 3).map((c) => c.image!))
+  }, [catalog, collection, priceBook])
   const isUntracked = useCallback((id: string) => { const c = byId.get(id); return !!c && isPlainRune(c) }, [byId])
 
   // One time fold (and after imports): normal copies of foil only cards become foil.

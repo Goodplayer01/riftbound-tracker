@@ -97,22 +97,23 @@ a { color: var(--accent2); }
 .intro-canvas { position: absolute; inset: 0; background: var(--canvas); }
 .intro-glow { position: absolute; inset: -500px; background: radial-gradient(circle, rgb(var(--primary-rgb) / .15), transparent 58%); animation: intro-glow .9s ease-out backwards; }
 @keyframes intro-glow { from { opacity: 0; transform: scale(.6); } }
-.intro-stage { position: absolute; left: 50%; top: 50%; }
+.intro-stage { position: absolute; left: 50%; top: calc(50% + 48px); }
 .intro-card {
-  position: absolute; left: -72px; top: -226px; width: 144px; height: 202px; border-radius: 12px;
-  background: var(--panel); box-shadow: 0 14px 34px rgb(0 0 0 / .5), inset 0 1px 0 rgb(255 255 255 / .12), inset 0 0 0 1px rgb(255 255 255 / .07);
-  transform-origin: 50% 126%; transform: rotate(calc(var(--i) * 18deg)) translateY(var(--up, 0px));
+  position: absolute; left: -84px; top: -258px; width: 168px; height: 234.6px; border-radius: 9px; overflow: hidden;
+  background: #003d53; box-shadow: 0 14px 34px rgb(0 0 0 / .5);
+  transform-origin: 50% 122%; transform: rotate(calc(var(--i) * 31deg)) translateY(var(--up, 0px));
   animation: intro-fan .8s 40ms backwards;
 }
 .intro-card.dealt { position: fixed; left: 0; top: 0; transform: none; transform-origin: 50% 50%; animation: none; }
-/* The back of the cards: a frame, a lattice that fades out to the edges, the paw. */
-.intro-back { position: relative; display: grid; place-items: center; height: 100%; }
-.intro-back::before { content: ""; position: absolute; inset: 9px; border: 1px solid rgb(var(--primary-rgb) / .5); border-radius: 6px; background: repeating-linear-gradient(45deg, rgb(var(--primary-rgb) / .16) 0 1px, transparent 1px 11px), repeating-linear-gradient(-45deg, rgb(var(--primary-rgb) / .16) 0 1px, transparent 1px 11px); }
-.intro-back::after { content: ""; position: absolute; width: 92px; height: 92px; border-radius: 50%; background: radial-gradient(circle, rgb(var(--primary-rgb) / .16), transparent 70%), var(--panel); box-shadow: 0 0 0 1px rgb(var(--primary-rgb) / .55), 0 0 12px 9px var(--panel); }
-.intro-back svg { position: relative; z-index: 1; width: 58px; fill: var(--primary); }
+/* The game's card back, over it the picture of the card. */
+.intro-face { position: relative; height: 100%; background: url("/card-back.webp") center / 100% 100%; }
+.intro-face > img { position: absolute; left: 50%; top: 50%; width: 168px; height: 234.6px; translate: -50% -50%; object-fit: cover; opacity: 0; }
+.intro-face > img.late { transition: opacity .22s; }
+.intro-face > img.there { opacity: 1; }
+.intro-face > img.lying { width: 234.6px; height: 168px; rotate: -90deg; }
 /* A light runs over the open hand from left to right. */
-.intro-back > i { position: absolute; z-index: 2; inset: 0; overflow: hidden; border-radius: 12px; }
-.intro-back > i::before { content: ""; position: absolute; inset: -20% -60%; background: linear-gradient(105deg, transparent 38%, rgb(255 236 200 / .34) 50%, transparent 62%); transform: translateX(-90%); animation: intro-shine .5s calc(400ms + (var(--i) + 2) * 50ms) cubic-bezier(.4, .1, .5, 1); }
+.intro-face > i { position: absolute; inset: 0; overflow: hidden; border-radius: 9px; box-shadow: inset 0 0 0 1px rgb(255 255 255 / .14); }
+.intro-face > i::before { content: ""; position: absolute; inset: -20% -60%; background: linear-gradient(105deg, transparent 38%, rgb(255 236 200 / .34) 50%, transparent 62%); transform: translateX(-90%); animation: intro-shine .5s calc(400ms + (var(--i) + 1) * 80ms) cubic-bezier(.4, .1, .5, 1); }
 @keyframes intro-shine { to { transform: translateX(90%); } }
 @keyframes intro-fan {
   0% { opacity: 0; transform: translateY(70px) scale(.9); animation-timing-function: cubic-bezier(.2, .8, .3, 1); }

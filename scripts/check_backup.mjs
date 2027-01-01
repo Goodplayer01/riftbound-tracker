@@ -49,6 +49,7 @@ for (const k of ['rb.prices.remote.v1', 'rb.cardtrader.token.v1', 'rb.cardtrader
   assert(!(k in b.data), `${k} stays out`)
 }
 assert(isBackupKey('rb.someFutureKey.v1'), 'new rb.* keys are included automatically')
+assert(!isBackupKey('rb.hand.v1') && isBackupKey('rb.handler.v1'), 'the hand of the start is worked out anew')
 
 // Round trip through the file text.
 const text = JSON.stringify(b)

@@ -4,7 +4,7 @@ export const BACKUP_APP = 'deakrix-riftbound-tracker'
 export const BACKUP_FORMAT = 1
 
 /** Caches reload by themselves, the CardTrader token (removed feature) and the real name in rb.noted are personal, rb.backup.* are the app's own snapshots. */
-const SKIP = /^rb\.(prices\.|cardtrader\.|backup\.|official\.|rulings\.|noted\.)/
+const SKIP = /^rb\.(prices\.|cardtrader\.|backup\.|official\.|rulings\.|noted\.|hand\.)/
 /** Keys that hold a plain string instead of JSON. */
 const PLAIN = new Set(['riftbound-lang', 'riftbound-hide-nexus-night', 'rb.storeHome.v1', 'rb.poolHidden'])
 

@@ -229,6 +229,12 @@ export function unitEur(p: PriceEntry | null | undefined, foil: boolean) {
   return foil ? p.foilLow ?? p.foilTrend ?? n : n
 }
 
+/** The `n` cards with the most valuable single copies, best first. A card nobody sells counts as nothing. */
+export function dearest<T extends { id: string }>(cards: T[], owned: Record<string, Owned>, prices: Record<string, PriceEntry>, n: number): T[] {
+  const worth = ({ id }: T) => Math.max(owned[id]?.qty > 0 ? unitEur(prices[id], false) ?? 0 : -1, owned[id]?.foil > 0 ? unitEur(prices[id], true) ?? 0 : -1)
+  return cards.map((card) => ({ card, eur: worth(card) })).filter((c) => c.eur >= 0).sort((a, b) => b.eur - a.eur).slice(0, n).map((c) => c.card)
+}
+
 /** Value of one group, condition included. */
 export function groupEur(g: { foil: boolean; n: number; cond: Condition }, p: PriceEntry | null | undefined) {
   const u = unitEur(p, g.foil)
