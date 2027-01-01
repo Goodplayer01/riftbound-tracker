@@ -2,6 +2,7 @@ name: Release
 
 # Builds the Windows installer and publishes a GitHub release for the
 # version in package.json. Start it from Actions > Release > Run workflow.
+# With "publish" off it is a rehearsal: the same build on any branch, nothing gets published.
 on:
   workflow_dispatch:
     inputs:
@@ -9,79 +10,65 @@ on:
         description: Release-Text
         required: false
         default: ''
+      publish:
+        description: Publish (off = rehearsal, only builds)
+        type: boolean
+        default: true
 
 permissions:
   contents: write
 
+concurrency:
+  group: release
+
 jobs:
   release:
     runs-on: windows-latest
+    # About 2 minutes, but up to 17 more when the thumbnails are not in the cache (GitHub
+    # drops it after a week without a release).
+    timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
         with:
-          node-version: 22
-          cache: npm
+          # Publishing has its own token; nothing that runs during the build needs one.
+          persist-credentials: false
 
-      - run: npm ci
+      # Said now instead of after the whole build.
+      - name: Can this version be published?
+        if: inputs.publish
+        shell: bash
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          if [ "$GITHUB_REF" != "refs/heads/main" ]; then
+            echo "::error::Releases come from main. Turn \"publish\" off for a rehearsal on another branch."
+            exit 1
+          fi
+          if git ls-remote --exit-code --tags origin "refs/tags/v$VERSION"; then
+            echo "::error::v$VERSION is already out. Raise the version in package.json first."
+            exit 1
+          fi
 
-      # package-lock.json only lists the Linux builds of these native packages.
-      - run: npm install --no-save @rollup/rollup-win32-x64-msvc@4.63.4 @esbuild/win32-x64@0.28.2
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+
+      # No package needs its install script, so none gets to run one.
+      - run: npm ci --ignore-scripts
 
       # bash stops on the first failing check; pwsh would only report the last one.
-      - shell: bash
+      - name: Check scripts
+        shell: bash
         run: |
           set -e
-          node --experimental-strip-types scripts/check_v050.mjs
-          node --experimental-strip-types scripts/check_v080.mjs
-          node --experimental-strip-types scripts/check_copies.mjs
-          node --experimental-strip-types scripts/check_borrow.mjs
-          node --experimental-strip-types scripts/check_stores.mjs
-          node --experimental-strip-types scripts/check_playerrecords.mjs
-          node --experimental-strip-types scripts/check_eventsheet.mjs
-          node --experimental-strip-types scripts/check_cardlist.mjs
-          node --experimental-strip-types scripts/check_cardfilter.mjs
-          node --experimental-strip-types scripts/check_i18n.mjs
-          node --experimental-strip-types scripts/check_decks.mjs
-          node --experimental-strip-types scripts/check_matchups.mjs
-          node --experimental-strip-types scripts/check_sideboard.mjs
-          node --experimental-strip-types scripts/check_backup.mjs
-          node --experimental-strip-types scripts/check_soldlog.mjs
-          node --experimental-strip-types scripts/check_purchase.mjs
-          node --experimental-strip-types scripts/check_trade.mjs
-          node --experimental-strip-types scripts/check_rules.mjs
-          node --experimental-strip-types scripts/check_roadmap.mjs
-          node --experimental-strip-types scripts/check_axis.mjs
-          node --experimental-strip-types scripts/check_handtester.mjs
-          node --experimental-strip-types scripts/check_share.mjs
-          node --experimental-strip-types scripts/check_deckimage.mjs
-          node --experimental-strip-types scripts/check_search.mjs
-          node --experimental-strip-types scripts/check_games.mjs
-          node --experimental-strip-types scripts/check_official.mjs
-          node --experimental-strip-types scripts/check_releasenotes.mjs
-          node --experimental-strip-types scripts/check_riot.mjs
-          node --experimental-strip-types scripts/check_deckstats.mjs
-          node scripts/check_errata.mjs
-          node --experimental-strip-types scripts/check_tilt.mjs
-          node --experimental-strip-types scripts/check_rulings.mjs
-          node --experimental-strip-types scripts/check_quicksearch.mjs
-          node --experimental-strip-types scripts/check_deckhistory.mjs
-          node --experimental-strip-types scripts/check_deckgroups.mjs
-          node --experimental-strip-types scripts/check_sectionspy.mjs
-          node --experimental-strip-types scripts/check_foldways.mjs
-          node --experimental-strip-types scripts/check_banner.mjs
-          node --experimental-strip-types scripts/check_myevents.mjs
-          node --experimental-strip-types scripts/check_decksheet.mjs
-          node --experimental-strip-types scripts/check_livejson.mjs
+          for f in scripts/check*.mjs; do node "$f"; done
 
       # Card thumbnails ship in the installer so grids show instantly.
       # The cache keeps earlier thumbnails, so only new card images get fetched.
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
 
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         with:
           path: public/thumbs
           key: thumbs-${{ hashFiles('public/cards.json', 'scripts/bake_thumbs.py') }}
@@ -93,7 +80,31 @@ jobs:
 
       - run: npm run dist -- --publish never
 
+      # An installer that does not work is the one mistake no later update can repair. So the last
+      # release gets installed here, updated the way the app does it, and the new version started.
+      - name: Try the update
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          Get-ChildItem release -File | Format-Table Name, Length
+          gh release download --repo $env:GITHUB_REPOSITORY --pattern '*.exe' --dir last
+          $app = 'C:\deakrix-test'
+          Start-Process (Get-Item last/*.exe) '/S', "/D=$app" -Wait
+          $before = (Get-Item "$app/Deakrix.exe").VersionInfo.ProductVersion
+          Start-Process (Get-Item release/Deakrix-Setup-*.exe) '--updated', '/S', "/D=$app" -Wait
+          $after = (Get-Item "$app/Deakrix.exe").VersionInfo.ProductVersion
+          "installed $before, then $after"
+          $built, $there = 'release/win-unpacked', $app | ForEach-Object { (Get-FileHash "$_/resources/app.asar").Hash }
+          if ($built -ne $there) { throw 'The installed app is not the one that was built.' }
+          $run = Start-Process "$app/Deakrix.exe" -PassThru
+          for ($i = 0; $i -lt 60 -and $run.MainWindowTitle -ne 'Deakrix'; $i++) { Start-Sleep 1; $run.Refresh() }
+          if ($run.HasExited -or $run.MainWindowTitle -ne 'Deakrix') { throw 'The new version does not open its window.' }
+          "window open after $i s"
+          $run.Kill($true)
+
       - name: Publish release
+        if: inputs.publish
         shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

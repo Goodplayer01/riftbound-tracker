@@ -6,6 +6,18 @@ export const RELEASES_URL = 'https://github.com/Goodplayer01/riftbound-tracker/r
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '3.0.10',
+    date: '2027-01-02',
+    de: [
+      'Updates laden nur noch, was sich wirklich geändert hat, oft ein paar MB statt rund 60. Dieses Update lädt dafür noch einmal alles, etwa 200 MB',
+      'Technik unter der Haube auf dem neuesten Stand, damit Deakrix schnell und sicher bleibt',
+    ],
+    en: [
+      'Updates now only load what has really changed, often a few MB instead of about 60. To get there, this one loads everything once more, about 200 MB',
+      'Everything under the hood brought up to date, so that Deakrix stays fast and safe',
+    ],
+  },
+  {
     version: '3.0.9',
     date: '2027-01-01',
     de: [

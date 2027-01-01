@@ -3,18 +3,13 @@
 // both are read, split into numbered rules and written only when the text changed.
 import { readFileSync, writeFileSync } from 'node:fs'
 import { getDocument } from 'pdfjs-dist/legacy/build/pdf.mjs'
+import { getBytes, getText } from './fetch_retry.mjs'
 import { parseRules } from './rules_parse.mjs'
 
 const HUB = 'https://playriftbound.com/en-us/rules-hub/'
 const OUT = new URL('../public/rules.json', import.meta.url)
 /** Fewer rules than this means the PDF layout changed or the download broke: keep the old file. */
 const MIN_RULES = 200
-
-async function get(url) {
-  const r = await fetch(url, { headers: { 'User-Agent': 'riftbound-tracker-bake' } })
-  if (!r.ok) throw new Error(`${url}: HTTP ${r.status}`)
-  return r
-}
 
 /** Text lines of a PDF in reading order. Items of one line are joined with a space where there is a gap
  *  (font changes such as "a" + "Riftbound" come as separate items without one). */
@@ -46,13 +41,13 @@ async function pdfLines(data) {
   return out
 }
 
-const html = await (await get(HUB)).text()
+const html = await getText(HUB)
 const urls = [...new Set(html.match(/https:\/\/cmsassets\.rgpub\.io\/[^"'\s<>]+?\.pdf/g) || [])]
 if (!urls.length) throw new Error('no rules PDF linked on the rules hub')
 
 const docs = []
 for (const url of urls) {
-  const data = new Uint8Array(await (await get(url)).arrayBuffer())
+  const data = await getBytes(url)
   const { title, lastUpdated, rules } = parseRules(await pdfLines(data))
   const id = /tournament/i.test(title) ? 'tournament' : /core/i.test(title) ? 'core' : null
   if (!id) continue

@@ -19,18 +19,18 @@ concurrency:
 jobs:
   bake:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
-          node-version: 22
-          cache: npm
+          node-version: 26
 
-      # Only pdfjs-dist is needed; skipping install scripts avoids the Electron download.
+      # Only pdfjs-dist is needed, and this job may write to the repo: no package gets to run a script here.
       - run: npm ci --ignore-scripts
 
-      - run: node --experimental-strip-types scripts/check_rules.mjs
+      - run: node scripts/check_rules.mjs
 
       - name: Bake rules.json
         run: node scripts/bake_rules.mjs

@@ -14,7 +14,9 @@ Notes for Claude Code working in this repo. The README is a short introduction f
 
 ## Stack
 
-- Electron 44 + React 19 + Vite 7 + TypeScript. Windows NSIS installer via electron-builder, auto-update via electron-updater from GitHub Releases.
+- Electron 44 + React 19 + Vite 8 + TypeScript 7. Windows NSIS installer via electron-builder, auto-update via electron-updater from GitHub Releases. `build.target` is `esnext`: the app's own Chromium is the only browser, and with an older target Vite's CSS minifier rewrites rules (checked Jan 2027: with `esnext` Chromium reads the same styles as before).
+- Updates load only the changed parts of the installer. `differentialPackage: "store-asar"` keeps `app.asar` uncompressed in it, so a release costs what changed (3.0.8 to 3.0.9: 1.9 MB instead of 57) and the installer is about 29 MB bigger. A new Electron version or newly baked thumbnails still load in full.
+- The `overrides` in package.json keep known holes out of the build tools (electron-builder asks for older versions of `tar`, `node-gyp` and `plist`). They can go once `npm audit` stays at 0 without them.
 - `electron/main.cjs`: window, updater, IPC (`net:fetchJson`, `net:fetchImageDataUrl`, `shell:openExternal`, `clipboard:writeImage` for the deck share image, which is copied as soon as the share preview opens (Electron 44 removed the sync `clipboard.writeImage`: images go through `await clipboard.write([new ClipboardItem({ "image/png": blob })])`), window controls) and the `rbimg://` image cache protocol. `net:riotNews` (`electron/riotNews.cjs`) and `pdf:save` (`electron/pdf.cjs`) live in their own files. `electron/preload.cjs` exposes these to the renderer.
 - `src/App.tsx` holds most of the UI (one big file, ~6200 lines). Helpers live in their own modules (`prices.ts`, `priceHistory.ts`, `copies.ts`, `cardmarket.ts`, `cardImages.ts`, `deckHelpers.ts`, `banlist.ts`, `storage.ts`, ...).
 - Styling in `src/styles.css`: dark "Apple look", graphite surfaces with amber accent, sidebar navigation. Icons are the app's own set (`src/Icon.tsx`, no icon library): 24 px grid, 1.8 px outline plus one soft area (`TONE`), plain signs like plus / check / x bolder (`BOLD`), card motifs in real card proportions. New icons follow the rules at the top of that file and must read at 12 px; no text glyphs (★, ▾, ×) as icons. The domain icons (`public/domains/*.svg`) keep their colours: the deck image reader tells domains apart by their mean hue.
@@ -115,11 +117,11 @@ npm ci
 npm run dev:app      # Vite + Electron for local development
 npm run build        # tsc --noEmit + vite build (use this to check a change compiles)
 npm run dist         # build + Windows installer into release/
-for f in scripts/check*.mjs; do node --experimental-strip-types "$f" || break; done   # all checks, like checks.yml
-node --experimental-strip-types scripts/check_decks.mjs   # one check
+for f in scripts/check*.mjs; do node "$f" || break; done   # all checks, like checks.yml
+node scripts/check_decks.mjs   # one check
 ```
 
-A new `scripts/check_*.mjs` runs in `checks.yml` by itself; add it to the list in `release.yml` too. Keep `checks.yml` green before asking Stefan to merge.
+Node 24 or newer (the workflows use 26). A new `scripts/check_*.mjs` runs in `checks.yml` and `release.yml` by itself. Keep `checks.yml` green before asking Stefan to merge. No package needs its install script (`npm ci --ignore-scripts` in the workflows); Electron loads its program at the first start, or with `npx install-electron`.
 
 ## Data files (public/)
 
@@ -169,10 +171,11 @@ If a shape has to change, add a new versioned key and migrate from the old one.
 
 ## Workflows (.github/workflows)
 
-- `release.yml` (manual, "Run workflow"): runs the check scripts, bakes thumbnails, builds the installer on windows-latest and publishes the GitHub release `v<package.json version>`. **All releases go through this workflow.** Claude cannot create releases directly (403). To release: bump `version` in `package.json` on main, then start the workflow (`gh workflow run release.yml` or via the GitHub MCP).
-- `prices.yml` (daily 04:00 UTC + manual): `bake_prices.py` (Cardmarket's public price guide for game 22, no secret) and `bake_price_history.py`, commits `prices.json` and `price-history.json` to main.
+- `release.yml` (manual, "Run workflow"): runs the check scripts, bakes thumbnails, builds the installer on windows-latest and publishes the GitHub release `v<package.json version>`. **All releases go through this workflow.** Claude cannot create releases directly (403). To release: bump `version` in `package.json` on main, then start the workflow (`gh workflow run release.yml` or via the GitHub MCP). It stops at once when the version is already out or the branch is not main. Before it publishes, it installs the last release, updates it with the new installer and starts it ("Try the update"). `gh workflow run release.yml --ref <branch> -f publish=false` is a rehearsal: the whole build on any branch, nothing published. Use it after changing packages, the installer or the workflow.
+- `prices.yml` (every 3 hours + manual): `bake_prices.py` (Cardmarket's public price guide for game 22, no secret) and `bake_price_history.py`, commits `prices.json` and `price-history.json` to main. Cardmarket writes one guide a day at about 01:45 UTC; GitHub starts planned runs up to 9 hours late, so a single daily one brought the prices only around noon. A planned run stops when the guide is the one already in `prices.json` (`--if-new`), one started by hand always bakes.
 - `rules.yml` (daily 04:30 UTC + manual): `bake_rules.mjs`, commits `public/rules.json` when the official rules changed.
-- `matchups.yml` (daily 04:45 UTC + manual): `bake_toplists.mjs` (may fail without blocking the rest) and `bake_matchups.mjs`, commits `public/toplists.json` and `public/matchups.json` when they changed.
+- `matchups.yml` (daily 04:45 UTC + manual): `bake_toplists.mjs` and `bake_matchups.mjs`, commits `public/toplists.json` and `public/matchups.json` when they changed. One that fails does not hold back the other, but the run ends red.
+- The bake scripts download through `scripts/fetch_retry.mjs` (covered by `scripts/check_fetchretry.mjs`; `fetch_json` in `bake_prices.py` does the same): three tries, because one article that took too long used to cost the whole day.
 - `checks.yml` (every PR, pushes to main except the daily data commits, manual): `npm run build` and all `scripts/check*.mjs` on ubuntu-latest.
 - `thumbs.yml`: checks thumbnail baking on PRs that touch `cards.json`.
 - `bake-images.yml` ("Bake card data", manual, needs the secret `RIOT_API_KEY`): `bake_riot.mjs`, card numbers and official images into `cards.json`.

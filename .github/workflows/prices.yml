@@ -1,12 +1,15 @@
 name: Bake prices
 
-# Refreshes public/prices.json from Cardmarket's public daily price guide every
-# morning and adds the result to public/price-history.json (value chart and movers
-# in the app). Installed apps pick them up at their next start, no release needed.
-# No secret needed. Can also be started by hand from Actions > Bake prices > Run workflow.
+# Refreshes public/prices.json from Cardmarket's public daily price guide and adds
+# the result to public/price-history.json (value chart and movers in the app).
+# Installed apps pick them up at their next start, no release needed. No secret needed.
+# Cardmarket writes a new guide around 2:45 in the night (German time). GitHub starts
+# planned runs hours late (one planned for 4:00 UTC came around noon), so this asks
+# every three hours and stops at once while there is no newer guide.
+# Started by hand (Actions > Bake prices > Run workflow) it always bakes.
 on:
   schedule:
-    - cron: '0 4 * * *'
+    - cron: '17 */3 * * *'
   workflow_dispatch:
 
 permissions:
@@ -19,15 +22,16 @@ concurrency:
 jobs:
   bake:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
 
       - name: Bake prices.json
-        run: python scripts/bake_prices.py
+        run: python scripts/bake_prices.py ${{ github.event_name == 'schedule' && '--if-new' || '' }}
 
       - run: python scripts/bake_price_history.py
 
