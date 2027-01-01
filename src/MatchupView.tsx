@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { cardThumb } from './cardImages'
-import { displayCardName, matchCardByName } from './deckHelpers'
+import { matchCardByName } from './cardList'
+import { displayCardName } from './deckHelpers'
 import { Glide } from './Glide'
 import { Icon } from './Icon'
 import { Count } from './motion'

@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs'
-import { canAddToSection, copiesBySection, copyName, coverDeckLines, groupPrints, parseDeckImport, printRuns, printSlots, swapPrint, copiesToMove, givenCopies } from '../src/deckHelpers.ts'
+import { deckFrom, readList } from '../src/cardList.ts'
+import { canAddToSection, copiesBySection, copyName, coverDeckLines, groupPrints, printRuns, printSlots, swapPrint, copiesToMove, givenCopies } from '../src/deckHelpers.ts'
 
 function assert(cond, msg) {
   if (!cond) throw new Error(msg)
@@ -51,12 +52,13 @@ const full = [...deck, { id: id('RAD-109'), qty: 1, section: 'main' }]
 assert(!canAddToSection(full, byId.get(id('RAD-SP3')), 'main', byId).ok, 'a 4th Evelynn, in Control (any print) is blocked')
 
 // Import with Rift Atlas codes: the code picks the exact print, a missing comma still matches by name.
-const imp = parseDeckImport('MainDeck:\n2 Evelynn in Control [RAD-SP3]\n1 Pyke, Returned [UNL-145A]\n1 Evelynn in Control\nRunes:\n6 Calm Rune [SFD-R02B]', cards)
-const got = (code) => imp.cards.find((x) => x.id === id(code))?.qty
+const list = readList('MainDeck:\n2 Evelynn in Control [RAD-SP3]\n1 Pyke, Returned [UNL-145A]\n1 Evelynn in Control\nRunes:\n6 Calm Rune [SFD-R99]', cards)
+const imp = deckFrom(list)
+const got = (code) => imp.find((x) => x.id === id(code))?.qty
 assert(got('RAD-SP3') === 2, 'alt art Evelynn by code')
 assert(got('UNL-145A') === 1, 'alt art Pyke by code')
 assert(got('RAD-109') === 1, 'name without comma finds the base card')
-assert(imp.unmatched.length === 0 && imp.cards.some((x) => x.section === 'rune' && x.qty === 6), 'unknown code falls back to the name')
+assert(list.every((x) => x.card) && imp.some((x) => x.section === 'rune' && x.qty === 6 && byId.get(x.id).name === 'Calm Rune'), 'unknown code falls back to the name')
 
 // Legends are "Champion, Title" like units, so every search finds them by champion.
 const legends = cards.filter((x) => x.types.includes('Legend'))
@@ -65,9 +67,9 @@ const rengar = byId.get(id('UNL-183'))
 assert(rengar.name === 'Rengar' && rengar.subtitle === 'Pridestalker', 'Pridestalker is Rengar, Pridestalker')
 assert(byId.get(id('RAD-139')).subtitle === 'Boy Who Shattered Time', 'Radiance legends got their title')
 // Old deck lists with the title alone still import; new ones carry the champion.
-const legImp = parseDeckImport('Legend:\n1 Pridestalker\nChampion:\n1 Rengar, Trophy Hunter', cards)
-assert(legImp.cards.some((x) => x.section === 'legend' && byId.get(x.id)?.subtitle === 'Pridestalker') && legImp.unmatched.length === 0, 'title-only legend imports')
-assert(parseDeckImport('Legend:\n1 Rengar, Pridestalker', cards).cards[0]?.id === id('UNL-183'), 'full legend name imports')
+const legImp = deckFrom(readList('Legend:\n1 Pridestalker\nChampion:\n1 Rengar, Trophy Hunter', cards))
+assert(legImp.length === 2 && legImp.some((x) => x.section === 'legend' && byId.get(x.id)?.subtitle === 'Pridestalker'), 'title-only legend imports')
+assert(deckFrom(readList('Legend:\n1 Rengar, Pridestalker', cards))[0]?.id === id('UNL-183'), 'full legend name imports')
 
 // Prints of one card: an alt art added later sits under its base card, and the share image frames them together.
 const pyke = byId.get('unl-028-219')

@@ -320,7 +320,9 @@ ipcMain.handle('net:rbEvents', async (_e, req) => {
       signal: AbortSignal.timeout(20000),
     })
     const json = await res.json().catch(() => null)
-    if (!res.ok || !json || json.errors?.length) {
+    // The profile of a store without a phone number comes with an error about that, and with everything else there is.
+    const enough = op === RB_EVENTS_QUERIES.organizer && json?.data?.organizerSummary
+    if (!res.ok || !json || (json.errors?.length && !enough)) {
       return { ok: false, error: json?.errors?.[0]?.message || 'HTTP ' + res.status }
     }
     return { ok: true, data: json.data }

@@ -110,7 +110,7 @@ function inSight(el: Element, r: DOMRect) {
   }
   return true
 }
-const PANES = '.binder-scroll, .list, .deck-accordion, .panel, .main'
+const PANES = '.binder-scroll, .list, .deck-accordion, .list-found, .panel, .main'
 
 /** A card's picture on the page: where it is, how round its corners are (top, bottom) and, when it is not the thumbnail,
  *  its file. */
@@ -227,6 +227,77 @@ export function joinList(list: Element | null, id: string, src: string | undefin
   deal(src, from, to, !seen, () => { goal.pic.style.visibility = '' })
 }
 
+/** A card in a window that is about to close: what it looks like, where it is, and the part of the window it is in. */
+export type Pic = { id: string; part?: string; src: string; from: Spot }
+/** The cards in sight in there. */
+export const picsIn = (root: Element): Pic[] => [...root.querySelectorAll<HTMLElement>('[data-card-id]')].flatMap((el) => {
+  const img = el.querySelector('img')
+  const from = img && spotOf(img)
+  return from && inSight(img, from.at) && !img.classList.contains('bf-turned') ? [{ id: el.dataset.cardId!, part: el.closest<HTMLElement>('[data-part]')?.dataset.part, src: img.currentSrc || img.src, from }] : []
+})
+
+/** Where something is laid out in the window, whatever moves it at the moment. */
+function homeOf(el: HTMLElement) {
+  let [x, y] = [0, 0]
+  for (let e: HTMLElement | null = el; e; e = e.offsetParent as HTMLElement | null) { x += e.offsetLeft + (e === el ? 0 : e.clientLeft); y += e.offsetTop + (e === el ? 0 : e.clientTop) }
+  for (let e = el.parentElement; e; e = e.parentElement) { x -= e.scrollLeft; y -= e.scrollTop }
+  return new DOMRect(x, y, el.offsetWidth, el.offsetHeight)
+}
+
+/** How many cards fly at once. The others are there when they land. */
+const FLOCK = 16
+/**
+ * A list goes to its place: its cards fly out of the window, one shortly after the other. `goalOf` names where each of
+ * them goes: the picture in its row, where it lands, or (`into`) a sign it goes into, which nods. Who has to go out of
+ * sight is gone on the way there. Like every flight it ends at once when the next one begins.
+ */
+export function dealAll(pics: Pic[], goalOf: (pic: Pic) => HTMLElement | null, into = false): Promise<void> {
+  if (calm()) return Promise.resolve()
+  land()
+  let landed = () => {}
+  const all = new Promise<void>((resolve) => { landed = resolve })
+  const ways = pics.flatMap((pic) => { const goal = goalOf(pic); return goal ? [{ pic, goal, to: homeOf(goal) }] : [] }).slice(0, FLOCK)
+  const open = new Map(ways.map(({ goal, to }) => [goal, !into && inSight(goal, to)]))
+  const left = new Set<() => void>()
+  const done = () => { for (const end of [...left]) end() }
+  ways.forEach(({ pic: { src, from }, goal, to }, i) => {
+    // A Battlefield lies in the window and stands in its row, so its frame changes on the way.
+    const bends = !into && Math.abs(from.at.width / from.at.height - to.width / to.height) > 0.2
+    const w = bends ? to.width : Math.max(from.at.width, to.width)
+    const h = bends ? to.height : (w * from.at.height) / from.at.width
+    const frame = ({ width, height }: DOMRect) => (bends ? { width: `${width}px`, height: `${height}px` } : {})
+    const img = new Image()
+    img.decoding = 'sync'
+    img.src = src
+    img.alt = ''
+    img.className = 'art-flight'
+    Object.assign(img.style, { left: 0, top: 0, width: `${w}px`, height: `${h}px`, borderRadius: `${(from.round[0] * w) / from.at.width}px` })
+    document.body.append(img)
+    const seen = open.get(goal)
+    if (seen) goal.style.visibility = 'hidden'
+    const end = () => {
+      if (!left.delete(end)) return
+      img.remove()
+      goal.style.visibility = ''
+      if (into && !goal.getAnimations().length) goal.animate([{ scale: 1 }, { scale: 1.16 }, { scale: 1 }], { duration: 300, easing: 'ease-out' })
+      if (left.size) return
+      if (landing === done) landing = null
+      landed()
+    }
+    left.add(end)
+    // A sign is smaller than a card: it goes into its middle.
+    const size = into ? 0.3 : to.width / w
+    const place = (x: number, y: number, scale: number) => `translate(${x}px, ${y}px) scale(${scale})`
+    const timing = { duration: 460 + Math.hypot(to.x - from.at.x, to.y - from.at.y) / 6, delay: i * 32, fill: 'both' } as const
+    const goTo = into ? place(to.x + (to.width - w * size) / 2, to.y + (to.height - h * size) / 2, size) : place(to.x, to.y, size)
+    if (!seen) img.animate([{ opacity: 1 }, { opacity: 1, offset: 0.6 }, { opacity: 0 }], timing)
+    img.animate([{ transform: place(from.at.x, from.at.y, bends ? 1 : from.at.width / w), ...frame(from.at) }, { transform: goTo, ...frame(to) }], { ...timing, easing: GLIDE }).finished.then(end, end)
+  })
+  if (left.size) landing = done
+  else landed()
+  return all
+}
+
 /** A card goes off to another part of the app: it flies into its sign in the sidebar, which nods. */
 export function sendOff(pic: HTMLImageElement | null | undefined, sign: Element | null | undefined) {
   if (!pic || !sign || calm()) return
@@ -239,10 +310,15 @@ export function paneOf(el: HTMLElement) {
   return document.documentElement
 }
 
+/** What keeps the first row in sight in its place while the search slides, null at rest. */
+let keepPlace: (() => void) | null = null
+
 /** The search beside a list goes off to the side and comes back from there, the list takes its room and gives it back.
  *  `split` holds the two, `change` shows or hides the second one. */
 export function slideBeside(split: HTMLElement | null, change: () => void) {
   if (!split || calm()) return change()
+  // A second click can come while the list has its next width already, but has not been put right yet.
+  keepPlace?.()
   const [list, beside] = [split.firstElementChild, split.lastElementChild] as HTMLElement[]
   // Also in the middle of the last time, from which it goes on.
   const wide = list.getBoundingClientRect().width
@@ -261,8 +337,8 @@ export function slideBeside(split: HTMLElement | null, change: () => void) {
   let places = look()
   const heads = rows.map((el) => (el.querySelector<HTMLElement>(':scope > :is(.deck-group-head, .deck-acc-head, .deck-sec-head)') ?? el).offsetHeight)
   // What stands first in sight stays there, whatever changes its height above it. The browser would see to that too, but
-  // not while something in the list moves.
-  let first = pane.scrollTop > 0 ? rows.find((el) => el.getBoundingClientRect().top >= top) : undefined
+  // not while something in the list moves. It is found by its place: after a second click others may still glide past.
+  let first = pane.scrollTop > 0 ? rows.find((_, i) => places[i].y >= top) : undefined
   const stays = first?.getBoundingClientRect().top ?? 0
   const hold = pane.animate([{ overflowAnchor: 'none' }, { overflowAnchor: 'none' }], { id: 'beside', duration: 450 })
   flushSync(change)
@@ -283,12 +359,14 @@ export function slideBeside(split: HTMLElement | null, change: () => void) {
   // On its way the list gets room for one more column, or for rows on a single line: what would jump then glides there.
   // A row that goes to another column fades in, a second time only half.
   const faded = new Set<Element>()
+  const keep = keepPlace = () => {
+    if (!first?.isConnected) return
+    pane.scrollTop += first.getBoundingClientRect().top - stays
+    // At its end the list may be too short for that: then everything glides.
+    if (Math.abs(first.getBoundingClientRect().top - stays) > 2) first = undefined
+  }
   const watch = new ResizeObserver(() => {
-    if (first?.isConnected) {
-      pane.scrollTop += first.getBoundingClientRect().top - stays
-      // At its end the list may be too short for that: then everything glides.
-      if (Math.abs(first.getBoundingClientRect().top - stays) > 2) first = undefined
-    }
+    keep()
     const now = look()
     const jumps = new Map<Element | null, number[]>()
     rows.forEach((el, i) => {
@@ -309,16 +387,17 @@ export function slideBeside(split: HTMLElement | null, change: () => void) {
     places = now
   })
   watch.observe(list)
+  const stop = () => { watch.disconnect(); if (keepPlace === keep) keepPlace = null }
   // An open entry that gets shorter does not cut off what is still on its way up.
   const uncut = { overflow: 'visible', clipPath: 'inset(0 0 -999px round 14px)' }
   for (const el of rows) if (el.matches('.expanded')) el.animate([uncut, uncut], 700)
   // Whoever turns the wheel meanwhile wants to go on.
-  pane.addEventListener('wheel', () => watch.disconnect(), { once: true, passive: true })
+  pane.addEventListener('wheel', stop, { once: true, passive: true })
   const over = () => { if (hides) for (const name of ['display', 'position', 'inset', 'width']) beside.style.removeProperty(name) }
   move.onfinish = over
-  move.oncancel = () => { over(); watch.disconnect() }
+  move.oncancel = () => { over(); stop() }
   // Later than the movement: the list has its last width only in the frame after it.
-  hold.onfinish = () => watch.disconnect()
+  hold.onfinish = stop
 }
 
 /** What closes goes its way instead of vanishing: windows fade, menus go back into their button, a notification leaves

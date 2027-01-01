@@ -36,7 +36,6 @@ export type StoreHit = {
   name: string
   address: string
   city: string
-  country: string
   website: string | null
   phone: string | null
   email: string | null
@@ -60,7 +59,6 @@ export type StoreEvent = {
   registered: number
   capacity: number | null
 }
-
 
 async function fetchJson(url: string): Promise<unknown> {
   if (typeof window !== 'undefined' && window.riftbound?.fetchJson) {
@@ -119,9 +117,10 @@ function textOrNull(v: unknown): string | null {
   return s || null
 }
 
-/** Geographic center of Germany: distance sort origin for "All Germany" without a typed city. */
-export const GERMANY_CENTER = { lat: 51.1657, lng: 10.4515 }
-
+type Place = { lat: number; lng: number }
+const kmFrom = (from: Place | null, lat: number | null, lng: number | null) => (from && lat != null && lng != null ? distanceKm(from.lat, from.lng, lat, lng) : null)
+/** Stores by distance, without a place to measure from by their next event. */
+export const nearestFirst = (a: StoreHit, b: StoreHit) => (a.distanceKm ?? 1e9) - (b.distanceKm ?? 1e9) || a.events[0].startsAt.localeCompare(b.events[0].startsAt)
 
 // ---- Official event search (playriftbound.com/events) ----
 
@@ -142,8 +141,8 @@ export type EventEdge = {
   } | null
 }
 
-/** Groups event search results into one store per organizer, nearest first, events soonest first. */
-export function eventsToStores(edges: EventEdge[], originLat: number, originLng: number): StoreHit[] {
+/** Groups event search results into one store per organizer, nearest to `from` first, events soonest first. */
+export function eventsToStores(edges: EventEdge[], from: Place | null): StoreHit[] {
   const byOrg = new Map<string, StoreHit>()
   for (const e of edges) {
     const org = e.node?.organizer
@@ -159,13 +158,12 @@ export function eventsToStores(edges: EventEdge[], originLat: number, originLng:
         name: org.name || 'Store',
         address: loc.formattedAddress || '',
         city: loc.city || '',
-        country: '',
         website: null,
         phone: null,
         email: null,
         lat,
         lng,
-        distanceKm: lat != null && lng != null ? distanceKm(originLat, originLng, lat, lng) : null,
+        distanceKm: kmFrom(from, lat, lng),
         events: [],
       }
       byOrg.set(org.id, hit)
@@ -184,8 +182,7 @@ export function eventsToStores(edges: EventEdge[], originLat: number, originLng:
   }
   const out = [...byOrg.values()]
   for (const h of out) h.events.sort((a, b) => a.startsAt.localeCompare(b.startsAt))
-  out.sort((a, b) => (a.distanceKm ?? 1e9) - (b.distanceKm ?? 1e9))
-  return out
+  return out.sort(nearestFirst)
 }
 
 /** Riot's event search could not be reached at all (offline, blocked by a DNS filter, query ids changed). */
@@ -201,13 +198,14 @@ export async function rbEvents(req: Parameters<NonNullable<Window['riftbound']>[
 }
 
 /** Result of a store search. `truncated`: not every event could be loaded (page cap or a later page
- *  failed), so stores may be missing. */
-export type StoreSearch = { hits: StoreHit[]; truncated: boolean }
+ *  failed), so stores may be missing. `full`: the same stores a moment later, with their contact details. */
+export type StoreSearch = { hits: StoreHit[]; truncated: boolean; full: Promise<StoreHit[]> }
+/** Hears of the stores found so far while a search is still running. */
+type OnSome = (hits: StoreHit[]) => void
 
-/** Event search pages within the radius (50 events a page, at most `maxPages`). Only a failing first
- *  page throws; a later failure keeps what was loaded and reports the list as truncated. */
-async function searchEvents(lat: number, lng: number, radiusKm: number, maxPages: number): Promise<{ edges: EventEdge[]; truncated: boolean }> {
-  const edges: EventEdge[] = []
+/** Event search pages within the radius (50 events a page, at most `maxPages`), each handed over as it comes in.
+ *  Only a failing first page throws. Says whether events are missing: a later page failed, or there are more. */
+async function searchEvents(lat: number, lng: number, radiusKm: number, maxPages: number, onPage: (edges: EventEdge[]) => void): Promise<boolean> {
   let after: string | undefined
   for (let page = 0; page < maxPages; page++) {
     let data: { competeTournamentSearch?: { edges?: EventEdge[]; pageInfo?: { endCursor?: string | null; hasNextPage?: boolean } } }
@@ -215,23 +213,21 @@ async function searchEvents(lat: number, lng: number, radiusKm: number, maxPages
       data = (await rbEvents({ op: 'search', lat, lng, distanceMeters: radiusKm * 1000, after })) as typeof data
     } catch (e) {
       if (page === 0) throw e
-      return { edges, truncated: true }
+      return true
     }
     const conn = data?.competeTournamentSearch
-    edges.push(...(conn?.edges || []))
-    if (!conn?.pageInfo?.hasNextPage || !conn.pageInfo.endCursor) return { edges, truncated: false }
+    onPage(conn?.edges || [])
+    if (!conn?.pageInfo?.hasNextPage || !conn.pageInfo.endCursor) return false
     after = conn.pageInfo.endCursor
   }
-  return { edges, truncated: true }
+  return true
 }
 
 type OrganizerContact = { email: string | null; website: string | null; phone: string | null; address: string | null; lat: number | null; lng: number | null }
 /** Organizer profiles hardly change: one lookup per store and app session. */
 const contactCache = new Map<string, OrganizerContact>()
 
-async function organizerContact(id: string): Promise<OrganizerContact> {
-  const cached = contactCache.get(id)
-  if (cached) return cached
+async function loadContact(id: string) {
   const d = (await rbEvents({ op: 'organizer', id })) as {
     organizerSummary?: {
       email?: string | null
@@ -242,48 +238,38 @@ async function organizerContact(id: string): Promise<OrganizerContact> {
   }
   const o = d?.organizerSummary
   const a = o?.physicalAddress
-  const c: OrganizerContact = {
+  contactCache.set(id, {
     email: textOrNull(o?.email),
     website: textOrNull(o?.website),
     phone: o?.phone?.number ? `${o.phone.countryDialingCode || ''} ${o.phone.number}`.trim() : null,
     address: textOrNull(a?.formattedAddress),
     lat: typeof a?.latitude === 'number' ? a.latitude : null,
     lng: typeof a?.longitude === 'number' ? a.longitude : null,
-  }
-  contactCache.set(id, c)
-  return c
+  })
 }
 
-/** Contact details and the store's own address and position (not the first event's venue) from its
- *  organizer profile. A store whose profile does not load still shows with its events. */
-async function withContacts(hits: StoreHit[], origin: { lat: number; lng: number }): Promise<StoreHit[]> {
-  const out = hits.slice()
-  let cursor = 0
-  const workers = Array.from({ length: Math.min(4, hits.length) }, async () => {
-    while (cursor < hits.length) {
-      const i = cursor++
-      try {
-        const c = await organizerContact(hits[i].id)
-        const lat = c.lat ?? hits[i].lat
-        const lng = c.lng ?? hits[i].lng
-        out[i] = {
-          ...hits[i],
-          email: c.email,
-          website: c.website,
-          phone: c.phone,
-          address: c.address || hits[i].address,
-          lat,
-          lng,
-          distanceKm: lat != null && lng != null ? distanceKm(origin.lat, origin.lng, lat, lng) : hits[i].distanceKm,
-        }
-      } catch {
-        // One missing profile: the store still shows with its events.
-      }
-    }
-  })
-  await Promise.all(workers)
-  out.sort((a, b) => (a.distanceKm ?? 1e9) - (b.distanceKm ?? 1e9))
-  return out
+/** A store farther away from its event than this has gone elsewhere with it. */
+const AWAY_KM = 30
+/** Contact details and the store's own address and position instead of the first event's venue, as far as its profile is
+ *  known by now. Whoever holds an event in another town stays where that is: a Leipzig store's tournament in Berlin. */
+function withContacts(hits: StoreHit[], from: Place | null): StoreHit[] {
+  return hits.map((h) => {
+    const c = contactCache.get(h.id)
+    if (!c) return h
+    const found = { ...h, email: c.email, website: c.website, phone: c.phone }
+    if (c.lat == null || c.lng == null) return { ...found, address: h.address || c.address || '' }
+    if ((kmFrom({ lat: c.lat, lng: c.lng }, h.lat, h.lng) ?? 0) > AWAY_KM) return found
+    return { ...found, address: c.address || h.address, lat: c.lat, lng: c.lng, distanceKm: kmFrom(from, c.lat, c.lng) }
+  }).sort(nearestFirst)
+}
+
+/** The same once every profile is loaded. A store whose profile does not load keeps what its events say. */
+async function loadContacts(hits: StoreHit[], from: Place | null): Promise<StoreHit[]> {
+  const open = hits.filter((h) => !contactCache.has(h.id))
+  await Promise.all(Array.from({ length: Math.min(4, open.length) }, async () => {
+    for (let h = open.shift(); h; h = open.shift()) await loadContact(h.id).catch(() => {})
+  }))
+  return withContacts(hits, from)
 }
 
 /** Event search page cap per circle: 50 events a page, so up to 1000 events in one circle. */
@@ -311,7 +297,7 @@ export const GERMANY_CIRCLES = [47.8, 49.4, 51.0, 52.6, 54.2].flatMap((lat) => [
 
 /** Runs the event search for each circle (3 at a time), events once each even where circles overlap.
  *  Only throws when no circle answers at all; a failing circle marks the result as truncated. */
-async function searchEventCircles(circles: { lat: number; lng: number }[], radiusKm: number) {
+async function searchStores(circles: Place[], radiusKm: number, from: Place | null, wanted: (e: EventEdge) => boolean, onSome?: OnSome): Promise<StoreSearch> {
   const seen = new Set<string>()
   const edges: EventEdge[] = []
   let truncated = false
@@ -322,15 +308,18 @@ async function searchEventCircles(circles: { lat: number; lng: number }[], radiu
     while (cursor < circles.length) {
       const c = circles[cursor++]
       try {
-        const r = await searchEvents(c.lat, c.lng, Math.min(radiusKm, EVENT_SEARCH_MAX_KM), MAX_PAGES)
+        const cut = await searchEvents(c.lat, c.lng, Math.min(radiusKm, EVENT_SEARCH_MAX_KM), MAX_PAGES, (page) => {
+          const before = edges.length
+          for (const e of page) {
+            const id = e.node?.tournament?.id
+            if (!id || seen.has(id) || !wanted(e)) continue
+            seen.add(id)
+            edges.push(e)
+          }
+          if (edges.length > before) onSome?.(withContacts(eventsToStores(edges, from), from))
+        })
         answered++
-        truncated ||= r.truncated
-        for (const e of r.edges) {
-          const id = e.node?.tournament?.id
-          if (!id || seen.has(id)) continue
-          seen.add(id)
-          edges.push(e)
-        }
+        truncated ||= cut
       } catch (e) {
         lastError = e
         truncated = true
@@ -339,7 +328,8 @@ async function searchEventCircles(circles: { lat: number; lng: number }[], radiu
   })
   await Promise.all(workers)
   if (!answered) throw lastError ?? new EventSearchError('event search failed')
-  return { edges, truncated }
+  const hits = withContacts(eventsToStores(edges, from), from)
+  return { hits, truncated, full: loadContacts(hits, from) }
 }
 
 /**
@@ -347,19 +337,12 @@ async function searchEventCircles(circles: { lat: number; lng: number }[], radiu
  * Throws EventSearchError when the event search is not reachable.
  * @param radiusKm user-facing radius in kilometres.
  */
-export async function searchStoresNear(
-  lat: number,
-  lng: number,
-  radiusKm = STORE_RADIUS_KM_DEFAULT,
-): Promise<StoreSearch> {
-  const { edges, truncated } = await searchEventCircles(searchCircles(lat, lng, radiusKm), radiusKm)
+export const searchStoresNear = (place: Place, radiusKm: number, onSome?: OnSome) =>
   // Circles beyond the radius bring extra events; keep the ones inside it.
-  const inside = edges.filter((e) => {
+  searchStores(searchCircles(place.lat, place.lng, radiusKm), radiusKm, place, (e) => {
     const l = e.node?.tournament?.tournamentLocation
-    return typeof l?.latitude !== 'number' || typeof l?.longitude !== 'number' || distanceKm(lat, lng, l.latitude, l.longitude) <= radiusKm + 0.05
-  })
-  return { hits: await withContacts(eventsToStores(inside, lat, lng), { lat, lng }), truncated }
-}
+    return typeof l?.latitude !== 'number' || typeof l?.longitude !== 'number' || distanceKm(place.lat, place.lng, l.latitude, l.longitude) <= radiusKm + 0.05
+  }, onSome)
 
 /** Rough box around Germany; neighbours inside it are caught by their country name in the address. */
 const GERMANY_BOX = { south: 47.27, north: 55.06, west: 5.87, east: 15.04 }
@@ -378,19 +361,10 @@ export function isGermanEvent(loc: EventLocation | null | undefined) {
     && lat >= GERMANY_BOX.south && lat <= GERMANY_BOX.north && lng >= GERMANY_BOX.west && lng <= GERMANY_BOX.east
 }
 
-/**
- * Every store in Germany with upcoming events (event search around the center of Germany, German
- * events only), sorted by distance to `sortOrigin` when given. Throws EventSearchError when the event
- * search is not reachable.
- */
-export async function searchStoresInGermany(
-  sortOrigin?: { lat: number; lng: number },
-): Promise<StoreSearch> {
-  const origin = { lat: sortOrigin?.lat ?? GERMANY_CENTER.lat, lng: sortOrigin?.lng ?? GERMANY_CENTER.lng }
-  const { edges, truncated } = await searchEventCircles(GERMANY_CIRCLES, EVENT_SEARCH_MAX_KM)
-  const stores = eventsToStores(edges.filter((e) => isGermanEvent(e.node?.tournament?.tournamentLocation)), origin.lat, origin.lng)
-  return { hits: await withContacts(stores, origin), truncated }
-}
+/** Every store in Germany with upcoming events, the nearest to `place` first. Throws EventSearchError when the event
+ *  search is not reachable. */
+export const searchStoresInGermany = (place: Place | null, onSome?: OnSome) =>
+  searchStores(GERMANY_CIRCLES, EVENT_SEARCH_MAX_KM, place, (e) => isGermanEvent(e.node?.tournament?.tournamentLocation), onSome)
 
 export function mapsUrl(hit: StoreHit) {
   if (hit.lat != null && hit.lng != null) {

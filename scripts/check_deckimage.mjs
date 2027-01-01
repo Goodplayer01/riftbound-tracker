@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
-import { deckReadText, findLayout, tileCounts } from '../src/deckFromImage.ts'
-import { parseDeckImport, printScore } from '../src/deckHelpers.ts'
+import { BLANK, deckReadText, findLayout, tileCounts } from '../src/deckFromImage.ts'
+import { deckFrom, nearestCard, readList } from '../src/cardList.ts'
+import { printScore } from '../src/deckHelpers.ts'
 
 function assert(cond, msg) {
   if (!cond) throw new Error(msg)
@@ -71,7 +72,7 @@ const text = deckReadText({
   side: [T('ogn-043-298'), T('rad-114a', 2)],
   runes: [{ domain: 'Calm', qty: 7 }, { domain: 'Chaos', qty: 5 }],
 }, cards)
-const back = new Map(parseDeckImport(text, cards).cards.map((c) => [`${c.id}|${c.section}`, c.qty]))
+const back = new Map(deckFrom(readList(text, cards)).map((c) => [`${c.id}|${c.section}`, c.qty]))
 const want = {
   'unl-193-219|legend': 1, 'unl-150-219|champion': 1, 'ogn-043-298|main': 3, 'unl-028-219|main': 2, 'unl-028a-219|main': 1,
   'ogn-278-298|battlefield': 1, 'ogn-043-298|sideboard': 1, 'rad-114a|sideboard': 2,
@@ -79,5 +80,10 @@ const want = {
 for (const [k, q] of Object.entries(want)) assert(back.get(k) === q, `${k}: want ${q}, got ${back.get(k)}\n${text}`)
 assert([...back].filter(([k]) => k.endsWith('|rune')).map(([, q]) => q).sort().join() === '5,7', `runes: ${text}`)
 assert(back.size === Object.keys(want).length + 2, `nothing else: ${[...back.keys()]}`)
+
+// An empty tile is a line nobody can read, never some other card.
+const holes = readList(deckReadText({ battlefields: [], main: [T('ogn-043-298', 3), { card: BLANK, badge: 2, pill: 0 }], side: [], runes: [] }, cards), cards).filter((i) => !i.card)
+assert(holes.length === 1 && holes[0].qty === 2, `empty tile: ${JSON.stringify(holes)}`)
+assert(!nearestCard(cards, holes[0].name, 'main'), 'and no card is suggested for it')
 
 console.log('check_deckimage ok')

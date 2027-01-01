@@ -28,7 +28,7 @@ export function Intro() {
     const look = (at: number) => {
       start ||= at
       const app = document.querySelector<HTMLElement>('.app')
-      if (document.querySelector('.err') || (app && calm())) return end()
+      if (app && calm()) return end()
       if (app) held ??= hold(app)
       if (app && (hurry || (at - start > OPEN && (at - start > PATIENCE || pictured(app))))) { void deal(el.current!, app, held!).then(end, end); return }
       frame = requestAnimationFrame(look)

@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { saleSplit, subtractOwnedCopies } from '../src/collection.ts'
-import { resolveToken } from '../src/parseBulk.ts'
+import { resolveToken } from '../src/cardList.ts'
 
 function assert(cond, msg) {
   if (!cond) throw new Error(msg)

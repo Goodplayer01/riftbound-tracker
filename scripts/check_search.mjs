@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { cardMatchesQuery } from '../src/search.ts'
-import { matchCardByName } from '../src/deckHelpers.ts'
+import { matchCardByName } from '../src/cardList.ts'
 
 function assert(cond, msg) {
   if (!cond) throw new Error(msg)

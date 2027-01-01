@@ -144,7 +144,25 @@ function labelsToIds(labels: string[]): KeywordId[] {
   return out
 }
 
-/** Detect keyword ids mentioned in free text (e.g. OCR output). */
+/** A keyword in front of a line: "[Assault 2]", or the word alone when nothing but its explanation follows. */
+const AHEAD = /^\[([A-Z][A-Za-z]+(?:[ -][A-Z][a-z]+)?)(?: (?:\d+|X))?\][\s,]*|^([A-Z][a-z]+(?:[ -][A-Z][a-z]+)?)(?: \d+)?\s*(?=[([]|$)/
+
+/** The keywords a card has itself. They stand at the start of a line, one after the other; further on its text only
+ *  talks about them ("give a unit [Ganking]"). */
+export function ownKeywords(text: string): KeywordId[] {
+  const own = new Set<KeywordId>()
+  for (let line of text.split('\n')) {
+    for (let m = AHEAD.exec(line); m; m = AHEAD.exec(line)) {
+      const id = KEYWORD_LABEL_TO_ID[m[1] ?? m[2]]
+      if (!id) break
+      own.add(id)
+      line = line.slice(m[0].length)
+    }
+  }
+  return [...own]
+}
+
+/** Keyword ids mentioned anywhere in a text. */
 export function detectKeywordsInText(text: string): KeywordId[] {
   if (!text) return []
   const found: KeywordId[] = []

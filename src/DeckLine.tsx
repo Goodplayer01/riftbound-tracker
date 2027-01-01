@@ -8,9 +8,8 @@ export type DeckInfo = { id: string; name: string; legend?: Card; cards: number;
 /** "Complete" only when the user can play it: a full list says how many of its cards are missing, an unfinished one how
  *  far it is. */
 export function deckState(lang: Lang, { cards, complete, missing: n }: DeckInfo) {
-  const say = (key: string, one: boolean) => t(lang, one ? `${key}.1` : key, { cards, n })
-  if (!n) return complete ? t(lang, 'home.deckComplete') : t(lang, cards === 1 ? 'home.deckCards.1' : 'home.deckCards', { n: cards })
-  return complete || n === cards ? say('decks.lack', n === 1) : say('decks.lackOf', n === 1)
+  if (!n) return complete ? t(lang, 'home.deckComplete') : t(lang, 'home.deckCards', { n: cards })
+  return t(lang, complete || n === cards ? 'decks.lack' : 'decks.lackOf', { cards, n })
 }
 
 /** The green check of a deck that can be played as it is. */

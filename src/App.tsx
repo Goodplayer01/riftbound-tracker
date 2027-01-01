@@ -1,10 +1,10 @@
-import { memo, startTransition, useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState, type DragEvent as ReactDragEvent, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type ReactNode, type RefObject } from 'react'
+import { Fragment, memo, startTransition, useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState, type DragEvent as ReactDragEvent, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
 import { fetchRemotePrices, loadBundledPrices, loadCachedPrices, newerPriceBook } from './prices'
 import type { BorrowedCard, BorrowedGroup, Card, Catalog, Deck, DeckSection, Owned, PriceBook, PriceEntry, SidePlan } from './types'
 import { flushSync } from 'react-dom'
 import { backupOnce, loadAlertsSeen, loadBorrowed, loadCollection, loadCopies, loadDeckGifts, loadBanner, loadDecks, loadDeckGroups, loadDeckVersions, loadMyEventsFile, loadNoted, loadOfficialFile, loadOldEvents, loadRecordsFile, saveRecordsFile, loadPlayer, loadRulingsFile, oldPlayerName, loadSaleAsks, loadSales, loadSoldLog, loadWish, loadWishTargets, saveAlertsSeen, saveBanner, saveBorrowed, saveCollection, saveCopies, saveDeckGifts, saveDeckGroups, saveDecks, saveDeckVersions, saveMyEventsFile, saveNoted, saveOfficialFile, savePlayer, saveRulingsFile, saveSaleAsks, saveSales, saveSoldLog, saveWish, saveWishTargets, type Collection } from './storage'
 import { ownedQty, saleSplit } from './collection'
-import { cardWord, copyWord, dayText, fmtEur, loadLang, saveLang, t, type Lang } from './i18n'
+import { cardWord, copyWord, dayText, fmtEur, listed, loadLang, saveLang, t, type Lang } from './i18n'
 import { autoBackup, BackupView, importJustDone } from './BackupView'
 import { RulesView } from './RulesView'
 import { publicAsset, powerText, RulesText, RUNE_ICON } from './RulesText'
@@ -17,7 +17,7 @@ import { BannerPicker } from './BannerPicker'
 import { HomeSetup, type SetupAim } from './HomeSetup'
 import { Ambient } from './Ambient'
 import { DeckLine, type DeckInfo } from './DeckLine'
-import { LegendArt } from './LegendArt'
+import { LegendArt, LegendFace } from './LegendArt'
 import { RIOT_START, allMatches, loadOfficial, type OfficialFile, type OfficialPlayer } from './official'
 import { ReleaseNotes } from './ReleaseNotesDialog'
 import { DeckStatsView } from './DeckStatsView'
@@ -28,11 +28,13 @@ import { raritySlug, SetCounts, setRest, SetRings, SetShelf, type RarityProgress
 import {
   detectKeywordsInText,
   keywordsForCard,
+  ownKeywords,
   setCardKeywordBook,
   type CardKeywordBook,
 } from './keywords'
-import { parseBulkTokens, resolveToken } from './parseBulk'
-import { formatBorrowList, isLentList, parseBorrowList, settleBorrowed } from './borrowList'
+import { copiesOf, planDeck, type ListItem } from './cardList'
+import { ListWindow, type ListCard, type ListPlace, type ListPlan } from './ListWindow'
+import { formatBorrowList, isLentList, settleBorrowed } from './borrowList'
 import {
   SECTION_CAPS,
   SECTION_LABEL,
@@ -50,12 +52,9 @@ import {
   getLegendDomains,
   hasLegend,
   inferSection,
-  isLegendSwapState,
   isSingleSlotSection,
   legendCoversRequiredDomains,
-  matchCardByName,
   migrateDeck,
-  parseDeckImport,
   requiredDomainsFromDeck,
   sanitizeDeckCards,
   sectionCount,
@@ -70,36 +69,16 @@ import {
   startSection,
 } from './deckHelpers'
 import { banStatus, type BanStatus } from './banlist'
-import { cardMatchesDomains, moveDeckTo } from './domainMatch.ts'
+import { moveDeckTo } from './domainMatch.ts'
+import { NO_FILTER, passesFilter, type CardFilter } from './cardFilter'
+import { CardFilters, DOMAIN_ICON, FilterHits, NoHits } from './CardFilters'
 import { dropDeck, groupDecks, inListOrder, withGroup, type DeckGroup } from './deckGroups'
 import { Grip, GroupHead, GroupMenu } from './GroupHead'
 import { HoverPop } from './HoverPop'
 import { dragRow } from './rowDrag'
 import { watchSections } from './sectionSpy'
 import { fromTally, legendsByPrint, recordOf, toTally } from './playerRecords'
-import {
-  STORE_LOCATOR_URL,
-  STORE_RADIUS_KM_DEFAULT,
-  STORE_RADIUS_KM_MAX,
-  STORE_RADIUS_KM_MIN,
-  clampStoreRadiusKm,
-  GERMANY_CENTER,
-  geocodeQuery,
-  mapsUrl,
-  EventSearchError,
-  searchStoresInGermany,
-  searchStoresNear,
-  type StoreEvent,
-  websiteUrl,
-  type StoreHit,
-  type StoreSearch,
-  formatEntryFee,
-  inEventWindow,
-  eventKindMatches,
-  type EventKind,
-  type EventWhen,
-} from './stores'
-import { StoresMap, type MapCenter } from './StoresMap'
+import { LocalEvents, newSearch } from './LocalEvents'
 import { RoadmapView } from './RoadmapView'
 import { cardMatchesQuery } from './search'
 import {
@@ -121,7 +100,7 @@ import { keywordRules, loadRulings, type RulesTarget, type RulingsFile } from '.
 import { CardRules, RuleRef } from './CardRules'
 import { BigArt } from './BigArt'
 import { SourceReview, type OpenCard } from './SourceReview'
-import { artOnPage, calm, canFly, Count, fly, glideRows, joinList, land, leaveList, RollingSum, sendOff, slideBeside, spotOf, type Spot } from './motion'
+import { artOnPage, calm, canFly, Count, dealAll, fly, glideRows, joinList, land, leaveList, RollingSum, sendOff, slideBeside, spotOf, type Pic, type Spot } from './motion'
 import { carryPeek, droppedAt, hidePeek, hushPeek, peek, peekSpot } from './peek'
 import { Glide } from './Glide'
 import { flySet } from './setFlight'
@@ -133,7 +112,6 @@ import { keepCurrent, labelVersion, recordVersions, unpackList, type DeckVersion
 import { DeckHistoryView } from './DeckHistoryView'
 import { PlaceNotFound, loadMyEvents, riotKey, type MyEvent, type MyEventsFile, type MyEventsState } from './myEvents'
 import { NextEvents } from './NextEvents'
-import { DayLeaf } from './RecordMarks'
 import { EventView } from './EventView'
 import { DeckSheetDialog } from './DeckSheetDialog'
 import { sellText, stockCsv, wantsText, type CmLine } from './cardmarket'
@@ -142,7 +120,7 @@ import { useLive } from './useLive'
 import { ValueHistory, type InvestRow, type ValueRange } from './ValueHistory'
 import { CONDITION_FACTOR, cardEur, cardInvest, copyGroups, fitCopyBook, lotCost, lotSource, soldGroups, unitEur, unsourced, type CopyBook, type CopyGroup, type CopyLot, type PackSource } from './copies'
 import { purchaseCosts, purchaseLots, type BuyLine } from './purchase'
-import { CM_FEE_PCT, defaultPicks, feeFor, groupKey, localDay, postageKey, saleEntries, takeCopies, takenLines, type Postage, type SaleItem, type SoldEntry } from './soldLog'
+import { CM_FEE_PCT, defaultPicks, feeFor, groupKey, localDay, postageKey, saleEntries, soldTotals, takeCopies, takenLines, type Postage, type SaleItem, type SoldEntry } from './soldLog'
 import { CopyEditor, MoneyInput, fmtSignedEur } from './CopyEditor'
 import { CopyName } from './CopyName'
 import { LentLine, LentRow, PickBar, SaleRow, WishRow } from './ListRows'
@@ -150,7 +128,8 @@ import { CardFinder } from './CardFinder'
 import { endTrades } from './trade'
 import { TradeDialog, type TradeAsk } from './TradeDialog'
 import { SoldView } from './SoldView'
-import { EntryWindow } from './windows'
+import { UpdateButton } from './UpdateButton'
+import { AskWindow, EntryWindow, type Ask } from './windows'
 import { cardThumb, loadThumbIndex, preloadArt, thumbForImage } from './cardImages'
 
 type Tab = 'home' | 'collection' | 'catalog' | 'sales' | 'decks' | 'borrowed' | 'stores' | 'rules' | 'backup'
@@ -278,17 +257,6 @@ function borrowedFromById(groups: BorrowedGroup[]): Map<string, { name: string; 
   return m
 }
 
-/** Flatten deck-import result into a flat id+qty list (merge duplicates). */
-function flattenImportCards(cards: { id: string; qty: number }[]): BorrowedCard[] {
-  const m = new Map<string, number>()
-  for (const c of cards) {
-    m.set(c.id, (m.get(c.id) || 0) + c.qty)
-  }
-  return [...m.entries()].map(([id, qty]) => ({ id, qty }))
-}
-
-
-
 function BanBadge({ status, lang }: { status: BanStatus; lang: Lang }) {
   if (!status) return null
   const key = status === 'banned2v2' ? 'decks.banned2v2' : 'decks.banned'
@@ -311,6 +279,12 @@ function BorrowedBadge({ from, lang }: { from?: { name: string; n: number }[]; l
   ))}</>
 }
 
+/** "Add a Legend with Body and Fury": what goes with the cards that are in the deck already. */
+function AddLegend({ lang, domains }: { lang: Lang; domains: string[] }) {
+  const [before, after] = t(lang, 'decks.addLegend').split('{domains}')
+  return <>{before}{new Intl.ListFormat(lang).formatToParts(domains).map((p, i) => <Fragment key={i}>{p.value in DOMAIN_ICON && <img src={DOMAIN_ICON[p.value as keyof typeof DOMAIN_ICON]} alt="" />}{p.value}</Fragment>)}{after}</>
+}
+
 /** "Also in <deck> ×3" on a pill: a long deck name is cut, the count behind it never. */
 function PillText({ text }: { text: string }) {
   const at = text.lastIndexOf(' ×')
@@ -323,15 +297,28 @@ function ErrataBadge({ show, lang }: { show: boolean; lang: Lang }) {
   return <span className="ban-badge errata-badge" title={t(lang, 'card.errataHint')}>{t(lang, 'card.errata')}</span>
 }
 
-/** A notification, not a dialog: it slides in at the bottom right and blocks nothing. One at a time. */
-function Toast({ lang, icon, title, text, onClose, children }: { lang: Lang; icon: IconName; title: string; text: string; onClose: () => void; children: ReactNode }) {
+/** What a notification says. `back`: takes back what it is about. */
+type Note = { icon: IconName; title: string; text?: string; back?: () => void }
+
+/** A notification, not a dialog: it slides in at the bottom right and blocks nothing. One at a time. With `ms` it goes by
+ *  itself after that, though not under the pointer. One with buttons lies under the windows and waits for them. */
+function Toast({ lang, icon, title, text, ms, onClose, children }: Pick<Note, 'icon' | 'title' | 'text'> & { lang: Lang; ms?: number; onClose: () => void; children?: ReactNode }) {
+  const [held, setHeld] = useState(false)
+  const close = useRef(onClose)
+  close.current = onClose
+  const waits = !!children
+  useEffect(() => {
+    if (!ms || held) return
+    const timer = window.setInterval(() => { if (!waits || !document.querySelector('.card-lightbox:not(.leaving)')) close.current() }, ms)
+    return () => window.clearInterval(timer)
+  }, [ms, held, waits])
   return (
-    <div className="app-toast" role="status" aria-live="polite">
+    <div className={`app-toast${waits ? '' : ' plain'}`} role="status" aria-live="polite" onPointerEnter={() => setHeld(true)} onPointerLeave={() => setHeld(false)}>
       <span className="app-toast-icon" aria-hidden><Icon name={icon} size={20} /></span>
       <div className="app-toast-body">
         <b>{title}</b>
-        <p>{text}</p>
-        <div className="app-toast-actions">{children}</div>
+        {text && <p>{text}</p>}
+        {waits && <div className="app-toast-actions">{children}</div>}
       </div>
       <button type="button" className="app-toast-close" aria-label={t(lang, 'decks.shareClose')} onClick={onClose}><Icon name="x" size={14} /></button>
     </div>
@@ -342,6 +329,8 @@ function Toast({ lang, icon, title, text, onClose, children }: { lang: Lang; ico
 function isControlClick(e: ReactMouseEvent) {
   return !!(e.target as HTMLElement).closest('button, input, select, textarea, a, [role="button"]')
 }
+
+const putIn = <T,>(list: T[], i: number, x: T) => [...list.slice(0, i), x, ...list.slice(i)]
 
 /** Puts an entry of a map back to its place in the order. */
 function putBack<T>(map: Record<string, T>, i: number, id: string, value: T): Record<string, T> {
@@ -454,21 +443,6 @@ function DeckThumb({ cardId, src, onOpen, openTitle, zoomIcon, lg }: { cardId?: 
 }
 
 const RARITY_ORDER = ['Common', 'Uncommon', 'Rare', 'Epic', 'Showcase', 'Ultimate Rare'] as const
-/** Booster rarities on top of the rarity filter; then Promo, Showcase, Overnumbered, Signed, Ultimate Rare (Stefan's order). */
-const BASE_RARITIES = ['Common', 'Uncommon', 'Rare', 'Epic'] as const
-
-
-const DOMAINS = ['Fury', 'Calm', 'Mind', 'Body', 'Chaos', 'Order', 'Colorless'] as const
-
-const DOMAIN_ICON: Record<(typeof DOMAINS)[number], string> = {
-  Fury: publicAsset('domains/fury.svg'),
-  Calm: publicAsset('domains/calm.svg'),
-  Mind: publicAsset('domains/mind.svg'),
-  Body: publicAsset('domains/body.svg'),
-  Chaos: publicAsset('domains/chaos.svg'),
-  Order: publicAsset('domains/order.svg'),
-  Colorless: publicAsset('domains/colorless.svg'),
-}
 
 /** Fixed Sammlung binder tile order (no DnD). Unknown sets append after. */
 const BINDER_SET_ORDER = [
@@ -530,204 +504,6 @@ function openLink(url: string) {
 }
 
 
-/** Ability filter: add one line per keyword. Matches the keyword at line start, not prose mentions. */
-const ABILITIES = [
-  { id: 'hidden', label: 'Hidden', re: /(^|\n)\[?Hidden\]?(?=[\s(]|$)/ },
-] as const
-
-function AbilityMenu({ lang, open, setOpen, value, onChange, menuRef }: {
-  lang: Lang
-  open: boolean
-  setOpen: (next: boolean | ((o: boolean) => boolean)) => void
-  value: string[]
-  onChange: (next: string[]) => void
-  menuRef: RefObject<HTMLDivElement | null>
-}) {
-  return (
-    <div className={`lang-menu${open ? ' open' : ''}`} ref={menuRef}>
-      <button
-        type="button"
-        className={`lang-trigger${open ? ' open' : ''}${value.length ? ' filtered' : ''}`}
-        title={t(lang, 'filter.ability')}
-        aria-label={t(lang, 'filter.ability')}
-        aria-haspopup="menu"
-        aria-expanded={open}
-        onClick={() => setOpen((o) => !o)}
-      >
-        {t(lang, 'filter.ability')}
-        <Icon name="chevron-down" size={12} className="lang-caret" />
-      </button>
-      {open && (
-        <div className="lang-dropdown" role="menu" aria-label={t(lang, 'filter.ability')} style={{ left: 0, right: 'auto' }}>
-          {ABILITIES.map((a) => {
-            const on = value.includes(a.id)
-            return (
-              <button
-                key={a.id}
-                type="button"
-                role="menuitemcheckbox"
-                aria-checked={on}
-                className={`lang-option${on ? ' active' : ''}`}
-                onClick={() => onChange(on ? value.filter((v) => v !== a.id) : [...value, a.id])}
-              >
-                <input type="checkbox" className="lang-check" checked={on} readOnly tabIndex={-1} />
-                <span>{a.label}</span>
-              </button>
-            )
-          })}
-        </div>
-      )}
-    </div>
-  )
-}
-
-function RarityMenu({
-  lang,
-  open,
-  setOpen,
-  signed,
-  setSigned,
-  over,
-  setOver,
-  promo,
-  setPromo,
-  ultimate,
-  setUltimate,
-  rarities,
-  setRarities,
-  menuRef,
-}: {
-  lang: Lang
-  open: boolean
-  setOpen: (next: boolean | ((o: boolean) => boolean)) => void
-  signed: boolean
-  setSigned: (next: boolean | ((v: boolean) => boolean)) => void
-  over: boolean
-  setOver: (next: boolean | ((v: boolean) => boolean)) => void
-  promo: boolean
-  setPromo: (next: boolean | ((v: boolean) => boolean)) => void
-  ultimate: boolean
-  setUltimate: (next: boolean | ((v: boolean) => boolean)) => void
-  rarities: string[]
-  setRarities: (next: string[] | ((v: string[]) => string[])) => void
-  menuRef: RefObject<HTMLDivElement | null>
-}) {
-  return (
-    <div className={`lang-menu${open ? ' open' : ''}`} ref={menuRef}>
-      <button
-        type="button"
-        className={`lang-trigger${open ? ' open' : ''}${signed || over || promo || ultimate || rarities.length ? ' filtered' : ''}`}
-        title={t(lang, 'filter.rarity')}
-        aria-label={t(lang, 'filter.rarity')}
-        aria-haspopup="menu"
-        aria-expanded={open}
-        onClick={() => setOpen((o) => !o)}
-      >
-        {t(lang, 'filter.rarity')}
-        <Icon name="chevron-down" size={12} className="lang-caret" />
-      </button>
-      {open && (
-        <div className="lang-dropdown" role="menu" aria-label={t(lang, 'filter.rarity')} style={{ left: 0, right: 'auto' }}>
-          {[
-            ...BASE_RARITIES.map((r) => ({
-              key: r,
-              slug: raritySlug(r),
-              label: r as string,
-              on: rarities.includes(r),
-              toggle: () => setRarities((v) => (v.includes(r) ? v.filter((x) => x !== r) : [...v, r])),
-            })),
-            { key: 'promo', slug: 'rar-promo', label: t(lang, 'filter.promo'), on: promo, toggle: () => setPromo((v) => !v) },
-            {
-              key: 'Showcase',
-              slug: 'rar-showcase',
-              label: 'Showcase',
-              on: rarities.includes('Showcase'),
-              toggle: () => setRarities((v) => (v.includes('Showcase') ? v.filter((x) => x !== 'Showcase') : [...v, 'Showcase'])),
-            },
-            { key: 'over', slug: 'rar-overnumbered', label: t(lang, 'filter.overnumbered'), on: over, toggle: () => setOver((v) => !v) },
-            { key: 'signed', slug: 'rar-signed', label: t(lang, 'filter.signed'), on: signed, toggle: () => setSigned((v) => !v) },
-            { key: 'ultimate', slug: 'rar-ultimate-rare', label: t(lang, 'filter.ultimate'), on: ultimate, toggle: () => setUltimate((v) => !v) },
-          ].map((o) => (
-            <button
-              key={o.key}
-              type="button"
-              role="menuitemcheckbox"
-              aria-checked={o.on}
-              className={`lang-option rarity-option ${o.slug}${o.on ? ' active' : ''}`}
-              onClick={o.toggle}
-            >
-              <input type="checkbox" className="lang-check" checked={o.on} readOnly tabIndex={-1} />
-              <span className="rarity-dot" aria-hidden="true" />
-              <span className="rarity-label">{o.label}</span>
-            </button>
-          ))}
-        </div>
-      )}
-    </div>
-  )
-}
-
-function DomainFilterRow({
-  value,
-  onChange,
-  lang,
-}: {
-  value: string[]
-  onChange: (next: string[]) => void
-  lang: Lang
-}) {
-  return (
-    <div className="domain-row" role="group" aria-label={t(lang, 'collection.domainFilter')}>
-      {DOMAINS.map((d) => {
-        const active = value.includes(d)
-        return (
-          <button
-            key={d}
-            type="button"
-            className={`domain-btn${active ? ' active' : ''}`}
-            title={active ? t(lang, 'collection.domainClear', { domain: d }) : t(lang, 'collection.domainTitle', { domain: d })}
-            aria-pressed={active}
-            onClick={() => onChange(active ? value.filter((x) => x !== d) : [...value, d])}
-          >
-            <img src={DOMAIN_ICON[d]} alt={d} draggable={false} />
-          </button>
-        )
-      })}
-    </div>
-  )
-}
-
-/** Highest Energy chip; it stands for that cost and everything above. */
-const COST_MAX = 7
-
-/** Cards without an Energy cost (Legends, Battlefields, Runes) drop out while a cost is picked. */
-function costMatches(energy: number | null | undefined, picked: number[]) {
-  if (!picked.length) return true
-  if (energy == null) return false
-  return picked.includes(Math.min(energy, COST_MAX))
-}
-
-function CostFilterRow({ value, onChange, lang }: { value: number[]; onChange: (next: number[]) => void; lang: Lang }) {
-  return (
-    <div className="domain-row cost-row" role="group" aria-label={t(lang, 'filter.cost')} title={t(lang, 'filter.costHint')}>
-      {Array.from({ length: COST_MAX + 1 }, (_, n) => {
-        const active = value.includes(n)
-        const label = n === COST_MAX ? `${n}+` : String(n)
-        return (
-          <button
-            key={n}
-            type="button"
-            className={`cost-btn${active ? ' active' : ''}`}
-            aria-pressed={active}
-            aria-label={t(lang, 'filter.costOne', { n: label })}
-            onClick={() => onChange(active ? value.filter((x) => x !== n) : [...value, n])}
-          >{label}</button>
-        )
-      })}
-    </div>
-  )
-}
-
 /** Card art inside an .art box: loads lazily and fades in over the placeholder. */
 function ArtImg({ src }: { src?: string }) {
   if (!src) return null
@@ -769,6 +545,7 @@ function DeckUses({ uses, lang, onOpenDeck }: { uses?: DeckUse[]; lang: Lang; on
 
 /** Not owned: one object for all, so a tile that did not change is not drawn again. */
 const NONE: Owned = { qty: 0, foil: 0 }
+const NO_CARDS: Card[] = []
 
 /** A list, or what to say when there is nothing in it. */
 const orElse = (rows: ReactNode[], none: ReactNode) => (rows.length ? rows : none)
@@ -932,13 +709,13 @@ const CardTile = memo(function CardTile({
   )
 })
 
-/** NEXUS_NIGHT -> Nexus Night (event types from the official event search). */
-function prettyEventType(type: string | null) {
-  return (type || '').toLowerCase().split('_').filter(Boolean).map((w) => w[0].toUpperCase() + w.slice(1)).join(' ')
-}
-
 const HIDE_NN_KEY = 'riftbound-hide-nexus-night'
 const STORE_HOME_KEY = 'rb.storeHome.v1'
+/** What can be pasted, and a deck as it looks in most lists. */
+const LIST_EXAMPLE = '3 Inferna\n2x Traveling Merchant\n1 Vex, Gloomist foil\n\nOGN-111\nUNL 131 x3\nOGN-001, OGN-002, OGN-003'
+const DECK_EXAMPLE = 'Legend:\n1 Kennen, Heart of the Tempest\n\nChampion:\n1 Kennen, Storm of Shuriken\n\nMain Deck:\n3 Traveling Merchant\n3 Inferna\n…'
+/** The sections of a deck in the order a list shows them: what it has only a few of comes first. */
+const LIST_SECTIONS: DeckSection[] = ['legend', 'champion', 'battlefield', 'main', 'sideboard', 'rune']
 /** Where a card flies that goes into the collection. */
 const SETS_SIGN = '.side-item[data-tab="collection"] > .ico'
 /** The sign at the right end of a deck and of a borrowed entry, one and the same open and closed (it turns, unfold.ts). */
@@ -972,7 +749,6 @@ export default function App() {
   const [langMenuOpen, setLangMenuOpen] = useState(false)
   const langMenuRef = useRef<HTMLDivElement | null>(null)
   const [catalog, setCatalog] = useState<Catalog | null>(null)
-  const [error, setError] = useState<string | null>(null)
   /** Collection as stored. Use `collection` (plain runes left out) everywhere else. */
   const [rawCollection, setCollection] = useState<Collection>(() => { backupOnce(); return loadCollection() })
   const [copies, setCopies] = useState<CopyBook>(loadCopies)
@@ -989,51 +765,21 @@ export default function App() {
   /** Cardmarket export dialog (wishlist wants text, sales list + CSV). */
   const [cmExport, setCmExport] = useState<{ title: string; help: string; text: string; csv?: string; wants?: CmLine[] } | null>(null)
   const [cmCopied, setCmCopied] = useState(false)
-  const [borrowImportText, setBorrowImportText] = useState('')
-  const [borrowImportOpen, setBorrowImportOpen] = useState(false)
-  const [borrowNotice, setBorrowNotice] = useState<string | null>(null)
-  /** Store tab: display price comparison or the store locator. */
+  /** "Paste a list": where its cards go, null while closed. */
+  const [listAsk, setListAsk] = useState<'collection' | 'sale' | 'deck' | 'borrowed' | null>(null)
+  /** Events & Dates: the events around a place, or Riot's dates. */
   const [storeView, setStoreView] = useState<'stores' | 'roadmap'>('stores')
-  /** Saved home location for the store search (rb.storeHome.v1), searched when the store view opens. */
+  /** The user's home place (rb.storeHome.v1): Local Events opens there, and the home page looks for events around it. */
   const [storeHome, setStoreHome] = useState(() => { try { return localStorage.getItem(STORE_HOME_KEY) || '' } catch { return '' } })
-  const [storeQuery, setStoreQuery] = useState(storeHome)
-  const [storeKm, setStoreKm] = useState(STORE_RADIUS_KM_DEFAULT)
-  const [storeHits, setStoreHits] = useState<StoreHit[]>([])
-  const [storeCenter, setStoreCenter] = useState<MapCenter | null>(null)
-  const [storeFetchedKm, setStoreFetchedKm] = useState(STORE_RADIUS_KM_DEFAULT)
-  const [storeLabel, setStoreLabel] = useState<string | null>(null)
-  const [storeBusy, setStoreBusy] = useState(false)
-  const [storeError, setStoreError] = useState<string | null>(null)
-  const [storeAllGermany, setStoreAllGermany] = useState(false)
-  /** Only stores with an event today, and only today's events. */
-  const [storeWhen, setStoreWhen] = useState<EventWhen>('all')
-  const [storeKind, setStoreKind] = useState<EventKind>('all')
-  /** Store card under the pointer: its pin stands out on the map. */
-  const [storeHoverId, setStoreHoverId] = useState<string | null>(null)
-  /** Event ids whose player list is open, and the loaded lists (kept while a reopen refreshes them). */
+  const [localSearch, setLocalSearch] = useState(() => newSearch(storeHome))
+  /** The event in its own window. */
   const [eventOpen, setEventOpen] = useState<MyEvent | null>(null)
-  const [storeEventsOpen, setStoreEventsOpen] = useState<Record<string, boolean>>({})
-  const [storeTruncated, setStoreTruncated] = useState(false)
-  /** Only the newest store search may show its result; an older, slower one is dropped. */
-  const storeSearchSeq = useRef(0)
   const [q, setQ] = useState('')
   const [setFilter, setSetFilter] = useState('')
   const [ownedOnly, setOwnedOnly] = useState(false)
   const [typeFilter, setTypeFilter] = useState('')
-  const [raritySigned, setRaritySigned] = useState(false)
-  const [rarityOver, setRarityOver] = useState(false)
-  const [rarityPromo, setRarityPromo] = useState(false)
-  const [rarityUltimate, setRarityUltimate] = useState(false)
-  const [rarityPick, setRarityPick] = useState<string[]>([])
-  const [rarityMenuOpen, setRarityMenuOpen] = useState(false)
-  const rarityMenuRef = useRef<HTMLDivElement | null>(null)
-  const [abilityFilter, setAbilityFilter] = useState<string[]>([])
-  const [abilityMenuOpen, setAbilityMenuOpen] = useState(false)
-  const abilityMenuRef = useRef<HTMLDivElement | null>(null)
-  const [bulkText, setBulkText] = useState('')
-  const [quickOpen, setQuickOpen] = useState(false)
-  const [quickMode, setQuickMode] = useState<'codes' | 'list'>('codes')
-  const [bulkReport, setBulkReport] = useState<string | null>(null)
+  /** Rarity, keyword, domain and Energy cost, picked in the row over a list (`CardFilters`). */
+  const [cardFilter, setCardFilter] = useState<CardFilter>(NO_FILTER)
   const [saleList, setSaleList] = useState<Record<string, number>>(loadSales)
   /** Cardmarket listing price per copy of a cart card, as entered by the user. */
   const [saleAsks, setSaleAsks] = useState<Record<string, number>>(loadSaleAsks)
@@ -1055,13 +801,15 @@ export default function App() {
   /** "Traded" in My copies: the window that asks which cards were given. */
   const [tradeAsk, setTradeAsk] = useState<TradeAsk | null>(null)
   const [saleQ, setSaleQ] = useState('')
-  const [salePaste, setSalePaste] = useState('')
-  const [saleReport, setSaleReport] = useState<string | null>(null)
   /** Sales tab: cards for sale, the sold list, or the source review stack (bought or pulled, one card at a time). */
   const [salesView, setSalesView] = useState<'cart' | 'sold' | 'review'>('cart')
-  /** What left a list last, for "Undo" while that list is open: `back` puts it where it was. */
-  const [undo, setUndo] = useState<{ key: string; icon: IconName; title: string; text: string; back: () => void } | null>(null)
-  useEffect(() => () => setUndo(null), [tab, salesView, wishOpen])
+  /** What has just happened: with `back` as long as its view is open, else for a moment. */
+  const [note, setNote] = useState<(Note & { key: string }) | null>(null)
+  useEffect(() => () => setNote(null), [tab, salesView, wishOpen])
+  function say(n: Note) {
+    setHandPromptDeckId(null)
+    setNote({ key: uid(), ...n })
+  }
   /** The hint about copies without a source over the Sales tab: until it is closed, once per start. */
   const [sourceHint, setSourceHint] = useState(true)
   /** The user's Riot ID and the official matches found so far. */
@@ -1113,11 +861,6 @@ export default function App() {
   const [activeDeckId, setActiveDeckId] = useState<string | null>(() => groupDecks(decks, deckGroups).find((s) => !s.group?.closed && s.decks.length)?.decks[0].id ?? null)
   const [deckOwnedOnly, setDeckOwnedOnly] = useState(false)
   const [activeSection, setActiveSection] = useState<DeckSection>('main')
-  const [deckImportText, setDeckImportText] = useState('')
-  const [deckImportOpen, setDeckImportOpen] = useState(false)
-  const [deckImageBusy, setDeckImageBusy] = useState(false)
-  const [deckImageNote, setDeckImageNote] = useState<string | null>(null)
-  const deckImageInput = useRef<HTMLInputElement>(null)
   const [deckExportText, setDeckExportText] = useState<string | null>(null)
   /** i18n key of the export dialog title (deck list or borrowed list). */
   const [exportTitleKey, setExportTitleKey] = useState('decks.exportTitle')
@@ -1137,14 +880,12 @@ export default function App() {
   /** How the open card came: out of its picture on the page, or as the one before / after. */
   const [lbFrom, setLbFrom] = useState<'tile' | 'prev' | 'next' | null>(null)
   const lbTake = useRef<Spot | null>(null)
-  const [clearSec, setClearSec] = useState<DeckSection | null>(null)
   const [deckUndoOn, setDeckUndoOn] = useState(false)
   const [borrowUndoOn, setBorrowUndoOn] = useState(false)
-  const [deckConfirm, setDeckConfirm] = useState<null | { kind: 'all' } | { kind: 'one'; id: string; name: string } | { kind: 'group'; id: string; name: string } | { kind: 'borrow'; id: string; name: string } | { kind: 'borrowAll' } | { kind: 'settle'; id: string; what: string; ids: string[]; from: boolean }>(null)
+  const [ask, setAsk] = useState<Ask | null>(null)
   /** Official errata by lower case "name" or "name, subtitle" (public/card-errata.json). */
   const [errata, setErrata] = useState<Record<string, CardErrata>>({})
   const [appVersion, setAppVersion] = useState('')
-  const [updateInfo, setUpdateInfo] = useState<{ status: string; version?: string; message?: string; percent?: number } | null>(null)
   const [isFullScreen, setIsFullScreen] = useState(false)
   const [rawPriceBook, setPriceBook] = useState<PriceBook | null>(null)
   // null = binder dashboard; set code = that set binder
@@ -1161,9 +902,6 @@ export default function App() {
   const [binderMissing, setBinderMissing] = useState(false)
   const [binderMissingFoil, setBinderMissingFoil] = useState(false)
   const [binderRarity, setBinderRarity] = useState<string | null>(null)
-  const [domainFilter, setDomainFilter] = useState<string[]>([])
-  /** Energy costs to show (`COST_MAX` stands for "7 and more"); empty = all. */
-  const [costFilter, setCostFilter] = useState<number[]>([])
   const [dragOverSection, setDragOverSection] = useState<DeckSection | null>(null)
   const [dragRejectSection, setDragRejectSection] = useState<DeckSection | null>(null)
   const [draggingCardId, setDraggingCardId] = useState<string | null>(null)
@@ -1205,9 +943,6 @@ export default function App() {
   const [dropOver, setDropOver] = useState<DropList | null>(null)
   const [dropReject, setDropReject] = useState<DropList | null>(null)
   const [poolHidden, setPoolHidden] = useState(() => localStorage.getItem('rb.poolHidden') === '1')
-  const [deckNotice, setDeckNotice] = useState<string | null>(null)
-  /** Imported cards other decks already use: the dialog asks whether to move them here. */
-  const [importMove, setImportMove] = useState<null | DeckGift[]>(null)
   const [deckGifts, setDeckGifts] = useState<DeckGift[]>(loadDeckGifts)
   const deckDragged = useRef(false)
 
@@ -1236,31 +971,109 @@ export default function App() {
     }, saved[0])
   }
 
-  function applyDeckConfirm() {
-    const pending = deckConfirm
-    setDeckConfirm(null)
-    if (!pending) return
-    if (pending.kind === 'all') {
-      if (decks.length === 0) return
-      deckListUndo = { decks, versions: deckVersions }
-      setDeckUndoOn(true)
-      unfold(rowList('decks'), () => { setDecks([]); setActiveDeckId(null) })
-      return
-    }
-    if (pending.kind === 'borrowAll') {
-      if (borrowed.length === 0) return
-      borrowedListUndo = borrowed.slice()
-      setBorrowUndoOn(true)
-      unfold(rowList('borrowed'), () => { setBorrowed([]); setActiveBorrowedId(null) })
-      return
-    }
-    if (pending.kind === 'settle') {
-      const { ids, from } = pending
-      const g = borrowed.find((x) => x.id === pending.id)
-      if (!g) return
-      const n = g.cards.reduce((s, c) => s + (ids.includes(c.id) ? c.qty : 0), 0)
-      const one = ids.length === 1 ? byId.get(ids[0]) : undefined
-      takeOut(ids, () => {
+  function deleteAllDecks() {
+    if (decks.length === 1) return deleteDeck(decks[0])
+    setAsk({
+      icon: 'trash',
+      title: t(lang, 'decks.deleteAllConfirm', { n: decks.length }),
+      text: t(lang, 'decks.deleteHint'),
+      yes: t(lang, 'decks.deleteAllYes'),
+      onYes: () => {
+        deckListUndo = { decks, versions: deckVersions }
+        setDeckUndoOn(true)
+        unfold(rowList('decks'), () => { setDecks([]); setActiveDeckId(null) })
+      },
+    })
+  }
+
+  function deleteAllEntries() {
+    if (borrowed.length === 1) return deleteEntry(borrowed[0])
+    setAsk({
+      icon: 'trash',
+      title: t(lang, 'borrowed.deleteAllConfirm', { n: borrowed.length }),
+      text: t(lang, 'decks.deleteHint'),
+      yes: t(lang, 'decks.deleteAllYes'),
+      onYes: () => {
+        borrowedListUndo = borrowed
+        setBorrowUndoOn(true)
+        unfold(rowList('borrowed'), () => { setBorrowed([]); setActiveBorrowedId(null) })
+      },
+    })
+  }
+
+  /** Something with a name goes, at once when it is empty, and can come back to its place in the list. */
+  function deleteWhole(name: string, ask: Pick<Ask, 'art' | 'title' | 'text' | 'yes'> | null, go: () => void, back: () => void) {
+    const onYes = () => { go(); say({ icon: 'trash', title: t(lang, 'sold.deleted', { name }), back }) }
+    if (ask) setAsk({ icon: 'trash', ...ask, onYes })
+    else onYes()
+  }
+
+  /** A deck goes with its history. */
+  function deleteDeck(d: Deck) {
+    const i = decks.indexOf(d)
+    const open = d.id === activeDeckId
+    const legend = deckLegend(d)
+    deleteWhole(d.name, d.cards.length ? {
+      art: legend && <LegendFace card={legend} />,
+      title: t(lang, 'decks.deleteOneConfirm', { name: d.name }),
+      text: t(lang, 'decks.deleteHint'),
+      yes: t(lang, 'decks.delete'),
+    } : null, () => unfold(rowList('decks'), () => {
+      setDecks((prev) => prev.filter((x) => x.id !== d.id))
+      if (open) setActiveDeckId(null)
+    }), () => unfold(rowList('decks'), () => {
+      setDecks((prev) => putIn(prev, i, d))
+      setDeckVersions((prev) => ({ ...prev, [d.id]: deckVersions[d.id] ?? [] }))
+      if (open) activateDeck(d)
+    }, { id: d.id }))
+  }
+
+  /** Its decks stay. */
+  function deleteGroup(group: DeckGroup) {
+    const i = deckGroups.indexOf(group)
+    const own = new Set(decks.filter((d) => d.group === group.id).map((d) => d.id))
+    deleteWhole(group.name, own.size ? {
+      title: t(lang, 'groups.deleteConfirm', { name: group.name }),
+      text: t(lang, 'groups.deleteHint'),
+      yes: t(lang, 'groups.delete'),
+    } : null, () => glideDecks(() => {
+      setDeckGroups((prev) => prev.filter((g) => g.id !== group.id))
+      setDecks((prev) => prev.map((d) => (own.has(d.id) ? withGroup(d, null) : d)))
+    }), () => glideDecks(() => {
+      setDeckGroups((prev) => putIn(prev, i, group))
+      setDecks((prev) => prev.map((d) => (own.has(d.id) ? withGroup(d, group.id) : d)))
+    }))
+  }
+
+  function deleteEntry(g: BorrowedGroup) {
+    const i = borrowed.indexOf(g)
+    const open = g.id === activeBorrowedId
+    deleteWhole(g.name, g.cards.length ? {
+      title: t(lang, 'borrowed.deleteConfirm', { name: g.name }),
+      text: t(lang, g.direction === 'from' ? 'borrowed.deleteFromHint' : 'borrowed.deleteLentHint'),
+      yes: t(lang, 'borrowed.delete'),
+    } : null, () => unfold(rowList('borrowed'), () => {
+      setBorrowed((prev) => prev.filter((x) => x.id !== g.id))
+      if (open) setActiveBorrowedId(null)
+    }), () => unfold(rowList('borrowed'), () => {
+      setBorrowed((prev) => putIn(prev, i, g))
+      if (open) setActiveBorrowedId(g.id)
+    }, g))
+  }
+
+  /** Cards of an entry changed hands for good: borrowed ones join the collection, lent ones leave it. */
+  function settleCards(g: BorrowedGroup, ids = g.cards.map((c) => c.id)) {
+    const from = g.direction === 'from'
+    const n = g.cards.reduce((s, c) => s + (ids.includes(c.id) ? c.qty : 0), 0)
+    const one = ids.length === 1 ? byId.get(ids[0]) : undefined
+    setAsk({
+      icon: from ? 'card-plus' : 'lend',
+      art: one && <ArtImg src={cardThumb(one)} />,
+      title: t(lang, from ? 'borrowed.keepConfirm' : 'borrowed.gaveConfirm', { what: one ? `${n}× ${displayCardName(one)}` : t(lang, 'borrowed.allOf', { n, name: g.name }) }),
+      text: t(lang, from ? 'borrowed.keepHint' : 'borrowed.gaveHint'),
+      yes: t(lang, from ? 'borrowed.keep' : 'borrowed.gave'),
+      harmless: true,
+      onYes: () => takeOut(ids, () => {
         setBorrowed((prev) => settleBorrowed(prev, g.id, ids, {}).groups)
         setCollection((prev) => settleBorrowed([g], g.id, ids, prev).collection)
       }, {
@@ -1272,21 +1085,7 @@ export default function App() {
           setCollection((prev) => takeBack(prev, rawCollection, ids))
           setCopies((prev) => takeBack(prev, copies, ids))
         },
-      }, from ? SETS_SIGN : null)
-      return
-    }
-    const open = (id: string | null) => (id === pending.id ? null : id)
-    if (pending.kind === 'borrow') {
-      unfold(rowList('borrowed'), () => {
-        setBorrowed((prev) => prev.filter((x) => x.id !== pending.id))
-        setActiveBorrowedId(open)
-      })
-      return
-    }
-    if (pending.kind === 'group') return dropGroup(pending.id)
-    unfold(rowList('decks'), () => {
-      setDecks((prev) => prev.filter((x) => x.id !== pending.id))
-      setActiveDeckId(open)
+      }, from ? SETS_SIGN : null),
     })
   }
 
@@ -1339,13 +1138,6 @@ export default function App() {
     })
   }
 
-  function dropGroup(id: string) {
-    glideDecks(() => {
-      setDeckGroups((prev) => prev.filter((g) => g.id !== id))
-      setDecks((prev) => prev.map((d) => (d.group === id ? withGroup(d, null) : d)))
-    })
-  }
-
   /** Deck the hand tester window is open for, and the deck whose "test your hand?" prompt shows. */
   const [handDeckId, setHandDeckId] = useState<string | null>(null)
   const [handPromptDeckId, setHandPromptDeckId] = useState<string | null>(null)
@@ -1361,68 +1153,14 @@ export default function App() {
     window.riftbound?.getVersion().then(setAppVersion).catch(() => {})
     void autoBackup()
     window.riftbound?.windowIsFullScreen?.().then(setIsFullScreen).catch(() => {})
-    const offUpdater = window.riftbound?.onUpdater((p) => setUpdateInfo(p))
-    const offFs = window.riftbound?.onFullscreen?.((v) => setIsFullScreen(v))
-    return () => { offUpdater?.(); offFs?.() }
+    return window.riftbound?.onFullscreen?.((v) => setIsFullScreen(v))
   }, [])
-
-  async function onVersionClick() {
-    const s = updateInfo?.status
-    if (s === 'downloading' || s === 'checking') return
-    if (s === 'available') {
-      setUpdateInfo({ status: 'downloading', percent: 0, version: updateInfo?.version })
-      try {
-        await window.riftbound?.downloadUpdate?.()
-      } catch (e) {
-        setUpdateInfo({ status: 'error', message: String(e) })
-      }
-      return
-    }
-    if (s === 'downloaded') {
-      try {
-        await window.riftbound?.installUpdate?.()
-      } catch (e) {
-        setUpdateInfo({ status: 'error', message: String(e) })
-      }
-      return
-    }
-    setUpdateInfo({ status: 'checking' })
-    try {
-      await window.riftbound?.checkForUpdates?.()
-    } catch (e) {
-      setUpdateInfo({ status: 'error', message: String(e) })
-    }
-  }
 
   async function toggleFullscreen() {
     try {
       const next = await window.riftbound?.windowToggleFullscreen?.()
       if (typeof next === 'boolean') setIsFullScreen(next)
     } catch {}
-  }
-
-  function updateLabel() {
-    const s = updateInfo?.status
-    const ver = updateInfo?.version ? `v${updateInfo.version}` : (appVersion ? `v${appVersion}` : 'v?')
-    if (s === 'checking') return t(lang, 'update.checking')
-    if (s === 'available') return t(lang, 'update.available', { version: ver })
-    if (s === 'downloading') return t(lang, 'update.downloading', { percent: updateInfo?.percent ?? 0 })
-    if (s === 'downloaded') return t(lang, 'update.downloaded')
-    if (s === 'not-available') return appVersion ? `v${appVersion}` : 'v?'
-    if (s === 'error') return t(lang, 'update.error')
-    return appVersion ? `v${appVersion}` : 'v?'
-  }
-
-  function updateTitle() {
-    const s = updateInfo?.status
-    const ver = updateInfo?.version ? `v${updateInfo.version}` : (appVersion ? `v${appVersion}` : 'v?')
-    if (s === 'checking') return t(lang, 'update.titleChecking')
-    if (s === 'available') return t(lang, 'update.titleAvailable', { version: ver })
-    if (s === 'downloading') return t(lang, 'update.titleDownloading')
-    if (s === 'downloaded') return t(lang, 'update.titleDownloaded')
-    if (s === 'not-available') return t(lang, 'update.titleNotAvailable')
-    if (s === 'error') return updateInfo?.message || t(lang, 'update.error')
-    return t(lang, 'update.titleIdle')
   }
 
   useEffect(() => { document.documentElement.lang = lang }, [lang])
@@ -1450,12 +1188,10 @@ export default function App() {
   }
 
   useEffect(() => {
-    if (!langMenuOpen && !rarityMenuOpen && !abilityMenuOpen && !exportMenuOpen) return
+    if (!langMenuOpen && !exportMenuOpen) return
     function onDocPointerDown(e: PointerEvent) {
       const t = e.target as Node
       if (langMenuOpen && langMenuRef.current && !langMenuRef.current.contains(t)) setLangMenuOpen(false)
-      if (rarityMenuOpen && rarityMenuRef.current && !rarityMenuRef.current.contains(t)) setRarityMenuOpen(false)
-      if (abilityMenuOpen && abilityMenuRef.current && !abilityMenuRef.current.contains(t)) setAbilityMenuOpen(false)
       if (exportMenuOpen && exportMenuRef.current && !exportMenuRef.current.contains(t)) {
         setExportMenuOpen(false)
         swallowNextClick()
@@ -1464,8 +1200,6 @@ export default function App() {
     function onKey(e: KeyboardEvent) {
       if (e.key === 'Escape') {
         setLangMenuOpen(false)
-        setRarityMenuOpen(false)
-        setAbilityMenuOpen(false)
         setExportMenuOpen(false)
       }
     }
@@ -1475,19 +1209,20 @@ export default function App() {
       document.removeEventListener('pointerdown', onDocPointerDown)
       document.removeEventListener('keydown', onKey)
     }
-  }, [langMenuOpen, rarityMenuOpen, abilityMenuOpen, exportMenuOpen])
+  }, [langMenuOpen, exportMenuOpen])
 
   useEffect(() => {
     // The thumbnail index must be in before the first grid renders, or every tile would start on the full art.
     Promise.all([
       fetch(new URL('cards.json', window.location.href)).then((r) => {
-        if (!r.ok) throw new Error('cards.json fehlt')
+        if (!r.ok) throw new Error(`cards.json ${r.status}`)
         return r.json()
       }),
       loadThumbIndex(),
     ])
       .then(([data]: [Catalog, void]) => setCatalog(data))
-      .catch((e: Error) => setError(e.message))
+      // Without cards there is no app: thrown while React draws, it ends up in Crash.tsx.
+      .catch((e) => setCatalog(() => { throw e }))
     // Bundled prices.json first, then the live copy from GitHub; newest updatedAt wins.
     const keepNewer = (b: PriceBook | null) => { if (b) setPriceBook((prev) => newerPriceBook(prev, b)) }
     keepNewer(loadCachedPrices())
@@ -1532,11 +1267,11 @@ export default function App() {
       e.preventDefault()
       if (e.repeat) return
       hushPeek()
-      setSpotOpen((open) => !open && !soldAsk && !buyAsk && !tradeAsk && !importMove && !deckConfirm && !clearSec && !sheetFor)
+      setSpotOpen((open) => !open && !soldAsk && !buyAsk && !tradeAsk && !listAsk && !ask && !sheetFor)
     }
     window.addEventListener('keydown', onKey, true)
     return () => window.removeEventListener('keydown', onKey, true)
-  }, [soldAsk, buyAsk, tradeAsk, importMove, deckConfirm, clearSec, sheetFor])
+  }, [soldAsk, buyAsk, tradeAsk, listAsk, ask, sheetFor])
 
   /** Adds new official matches; only the newest request may write its result. */
   async function refreshOfficial(p: OfficialPlayer, prev: OfficialFile | null) {
@@ -1653,33 +1388,14 @@ export default function App() {
     return displayCardName(c)
   }
 
-  function isPromoCard(c: Card) {
-    if ((c.tags || []).includes('promo')) return true
-    return String(c.set || '').endsWith('-NN')
-  }
-
-  /** Domain, signed/over/promo, and search haystack. Set and type stay catalog-only. */
-  function matchesSharedFilters(c: Card, query: string) {
-    if (!cardMatchesDomains(c.domains, domainFilter)) return false
-    if (!costMatches(c.energy, costFilter)) return false
-    if (raritySigned || rarityOver || rarityPromo || rarityUltimate || rarityPick.length) {
-      const hit =
-        rarityPick.includes(c.rarity ?? '') ||
-        (raritySigned && !!c.signed) ||
-        (rarityOver && !!c.overnumbered) ||
-        (rarityPromo && isPromoCard(c)) ||
-        (rarityUltimate && c.rarity === 'Ultimate Rare')
-      if (!hit) return false
-    }
-    if (!abilityFilter.every((id) => ABILITIES.find((a) => a.id === id)?.re.test(c.rulesText || ''))) return false
-    return cardMatchesQuery(c, query)
-  }
-
-  function matchesFilters(c: Card, query: string) {
-    if (setFilter && c.set !== setFilter) return false
-    if (typeFilter && !(c.types || []).includes(typeFilter)) return false
-    return matchesSharedFilters(c, query)
-  }
+  /** The keywords every card has itself, by the wording that counts (errata first). */
+  const keywordsById = useMemo(
+    () => new Map(cards.map((c) => [c.id, ownKeywords(errataFor(c)?.newText || c.rulesText || '')])),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- errataFor only reads the errata
+    [cards, errata],
+  )
+  /** The cards of a view the row over it lets through. */
+  const throughFilter = (list: Card[], filter = cardFilter) => list.filter((c) => passesFilter(c, filter, keywordsById.get(c.id)))
 
   const legendNames = useMemo(() => legendsByPrint(cards), [cards])
   const byId = useMemo(() => {
@@ -1718,21 +1434,21 @@ export default function App() {
     if (!cards.length) return
     setDecks((prev) => {
       let changed = false
-      let notice: string | null = null
+      let notice: Note | null = null
       const next = prev.map((d) => {
         const m = migrateDeck(d, byId)
         const s = sanitizeDeckCards(m.cards, byId)
         const cardsChanged = s.trimmed > 0 || s.copyRemoved > 0 || s.battlefieldRemoved > 0 || s.domainRemoved > 0 || m !== d
         if (cardsChanged) {
           changed = true
-          if (d.id === activeDeckId && s.notice) notice = s.notice
+          if (d.id === activeDeckId && s.notice) notice = { icon: 'alert', title: d.name, text: s.notice }
           return { ...m, cards: s.cards }
         }
         return m
       })
       if (notice) {
         // Defer so we don't call setState of another hook inside this updater
-        queueMicrotask(() => setDeckNotice(notice))
+        queueMicrotask(() => say(notice!))
       }
       return changed ? next : prev
     })
@@ -1742,10 +1458,6 @@ export default function App() {
 
   // Filter on a deferred copy so typing stays responsive while 1600+ tiles re-render.
   const deferredQ = useDeferredValue(q)
-  const filtered = useMemo(() => {
-    const query = deferredQ.trim().toLowerCase()
-    return cards.filter((c) => matchesFilters(c, query))
-  }, [cards, deferredQ, setFilter, typeFilter, domainFilter, costFilter, raritySigned, rarityOver, rarityPromo, rarityUltimate, rarityPick, abilityFilter])
 
   const ownedCards = useMemo(
     () => cards.filter((c) => ownedQty(collection[c.id]) > 0),
@@ -1952,22 +1664,18 @@ export default function App() {
     return Math.max(0, availableForDecks(id) - need)
   }
 
-  /** Sidebar tab change: every search and filter starts clean in the new tab (they are shared between tabs). */
+  /** Something is searched or filtered in the catalogue, a set or the search of the wishlist. */
+  const filtering = !!q.trim() || !!setFilter || !!typeFilter || Object.values(cardFilter).some((x) => x.length)
+    || ownedOnly || ownedBorrowedOnly || ownedNotInDeck || binderRarity != null || binderOwnedOnly || binderMissing || binderMissingFoil
   /** Searches and filters are shared by the tabs, so another tab or another set starts without them. */
   function resetFilters() {
     setQ('')
     setSetFilter('')
     setTypeFilter('')
     setOwnedOnly(false)
-    setRaritySigned(false)
-    setRarityOver(false)
-    setRarityPromo(false)
-    setRarityUltimate(false)
-    setRarityPick([])
-    setAbilityFilter([])
-    setDomainFilter([])
-    setCostFilter([])
+    setCardFilter(NO_FILTER)
     setBinderRarity(null)
+    setBinderOwnedOnly(false)
     setBinderMissing(false)
     setBinderMissingFoil(false)
     setOwnedBorrowedOnly(false)
@@ -2060,7 +1768,6 @@ export default function App() {
     setBinderView(id)
     // Also when another set was open with its filters on (quick search).
     resetFilters()
-    setBinderOwnedOnly(false)
   }
 
   /** A set's binder from its tile, at one rarity when that was clicked. */
@@ -2111,6 +1818,7 @@ export default function App() {
     return [
       ...SIDEBAR.flatMap(([id, key, icon, words]) => (key === undefined ? [] : [{ id: `tab-${id}`, label: t(lang, key), icon, words: `${t(lang === 'de' ? 'en' : 'de', key)} ${words}`, run: () => switchTab(id) }])),
       { id: 'buy', label: t(lang, 'buy.open'), icon: 'card-plus', words: 'einkauf kaufen kauf purchase buy order', run: () => openBuyAsk([]) },
+      { id: 'list', label: t(lang, 'list.title'), icon: 'list-plus', words: 'liste codes schnellimport importieren sammlung paste import bulk add collection', run: () => { switchTab('collection'); setListAsk('collection') } },
       { id: 'deck', label: t(lang, 'decks.new'), icon: 'plus', words: 'neues deck bauen erstellen new build create', run: () => { switchTab('decks'); newDeck() } },
       { id: 'wish', label: t(lang, 'wish.title'), icon: 'heart', words: 'wunschliste wishlist wish list preisalarm alert', run: openWish },
       { id: 'value', label: t(lang, 'value.open'), icon: 'trending-up', words: 'wert verlauf value history preise prices', run: () => openValue() },
@@ -2167,10 +1875,8 @@ export default function App() {
     closeSetup()
     if (place !== storeHome) {
       saveStoreHome(place)
-      setStoreQuery(place)
       // Local Events searches the new place when it opens next.
-      setStoreLabel(null)
-      setStoreError(null)
+      setLocalSearch(newSearch(place))
     }
     if (id.name !== player?.name || id.tag !== player.tag) linkPlayer({ ...id })
   }
@@ -2257,33 +1963,50 @@ export default function App() {
     return out
   }, [cards, sets, collection, copies, priceBook, hideNexusNight])
 
+  /** The catalogue opens with its first rows; the other tiles follow in the background, so the click never waits. */
+  const catalogAll = useDeferredValue(tab === 'catalog')
+  /** What is picked over the catalogue. The cards follow it in the background, so a chip lights up at once, however many
+   *  tiles come back. */
+  const picked = useMemo(
+    () => ({ q, setFilter, typeFilter, cardFilter, ownedOnly, ownedBorrowedOnly, ownedNotInDeck, ownedSort }),
+    [q, setFilter, typeFilter, cardFilter, ownedOnly, ownedBorrowedOnly, ownedNotInDeck, ownedSort],
+  )
+  const latePick = useDeferredValue(picked)
+  const shown = catalogAll ? latePick : picked
+  /** The catalogue behind its search, its two lists and the owned filters (borrowed cards count as there). */
+  const catalogPool = useMemo(() => {
+    if (tab !== 'catalog') return NO_CARDS
+    const query = shown.q.trim().toLowerCase()
+    return cards.filter((c) => (!shown.setFilter || c.set === shown.setFilter)
+      && (!shown.typeFilter || c.types.includes(shown.typeFilter))
+      && (!shown.ownedOnly || ownedQty(collection[c.id]) > 0 || borrowedInTotals.has(c.id))
+      && (!shown.ownedBorrowedOnly || borrowedInTotals.has(c.id))
+      && (!shown.ownedNotInDeck || (!isPlainRune(c) && spareCopies(c.id) > 0))
+      && cardMatchesQuery(c, query))
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- spareCopies reads the decks and the borrowed copies listed here
+  }, [tab, cards, shown, collection, borrowedInTotals, borrowedTotals, decksByCard])
   // Rebuilt only when what the tiles show changes, not on every keystroke.
   // bump and openCardLightbox only call state setters, so the captured versions stay correct.
-  /** The catalogue behind its owned filters (borrowed cards count as there) and its order. */
   const catalogCards = useMemo(() => {
-    const list = filtered.filter((c) => (!ownedOnly || ownedQty(collection[c.id]) > 0 || borrowedInTotals.has(c.id))
-      && (!ownedBorrowedOnly || borrowedInTotals.has(c.id))
-      && (!ownedNotInDeck || (!isPlainRune(c) && spareCopies(c.id) > 0)))
-    if (ownedSort === 'set') return list
+    const list = throughFilter(catalogPool, shown.cardFilter)
+    if (shown.ownedSort === 'set') return list
     // Price of one copy: the foil price when you only have foils or the card only exists as foil.
     const price = new Map(list.map((c) => {
       const o = collection[c.id]
       return [c.id, unitEur(priceBook?.cards[c.id], isFoilOnly(c) || (!o?.qty && !!o?.foil))]
     }))
-    const dir = ownedSort === 'price-asc' ? 1 : -1
+    const dir = shown.ownedSort === 'price-asc' ? 1 : -1
     return list.sort((a, b) => {
       const pa = price.get(a.id), pb = price.get(b.id)
       return pa == null || pb == null ? (pa == null ? 1 : 0) - (pb == null ? 1 : 0) : dir * (pa - pb)
     })
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- spareCopies reads the decks and the borrowed copies listed here
-  }, [filtered, ownedOnly, ownedBorrowedOnly, ownedNotInDeck, ownedSort, collection, borrowedInTotals, borrowedTotals, decksByCard, priceBook])
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- throughFilter reads the filter and the keywords listed here
+  }, [catalogPool, shown, keywordsById, collection, priceBook])
 
   const openTile = useStable(openCardLightbox)
   const bumpTile = useStable((id: string, field: 'qty' | 'foil', delta: number) => bump(id, field, delta))
   const openTileDeck = useStable(openDeck)
-  /** The catalogue opens with its first rows; the other tiles follow in the background, so the click never waits. */
-  const catalogAll = useDeferredValue(tab === 'catalog')
-  const catalogGrid = useMemo(() => catalogCards.map((c) => (
+  const catalogGrid = useMemo(() => (catalogAll ? catalogCards : catalogCards.slice(0, 36)).map((c) => (
     <CardTile
       key={c.id}
       c={c}
@@ -2295,16 +2018,16 @@ export default function App() {
       inDecks={decksByCard.get(c.id)}
       onOpenDeck={openTileDeck}
       // With Borrowed only, only borrowed copies can go back: never more than you borrowed.
-      spare={ownedNotInDeck ? (ownedBorrowedOnly ? Math.min(spareCopies(c.id), borrowedInTotals.get(c.id) || 0) : spareCopies(c.id)) : undefined}
+      spare={shown.ownedNotInDeck ? (shown.ownedBorrowedOnly ? Math.min(spareCopies(c.id), borrowedInTotals.get(c.id) || 0) : spareCopies(c.id)) : undefined}
       borrowedFrom={borrowedInFrom.get(c.id)}
       onOpen={openTile}
       onBump={bumpTile}
     />
     // eslint-disable-next-line react-hooks/exhaustive-deps -- catalogCards already follows the owned filters
-  )), [catalogCards, collection, lang, priceBook, errata, decksByCard, borrowedInFrom])
+  )), [catalogAll, catalogCards, collection, lang, priceBook, errata, decksByCard, borrowedInFrom])
 
-  const binderCards = useMemo(() => {
-    if (binderView == null) return [] as Card[]
+  const binderPool = useMemo(() => {
+    if (binderView == null) return []
     const query = deferredQ.trim().toLowerCase()
     return cards.filter((c) => {
       if (c.set !== binderView || isPlainRune(c)) return false
@@ -2313,9 +2036,11 @@ export default function App() {
       if (binderMissing && n > 0) return false
       if (binderMissingFoil && hasFoilCopy(c, collection[c.id])) return false
       if (binderRarity && (c.rarity || 'Other') !== binderRarity) return false
-      return matchesSharedFilters(c, query)
+      return cardMatchesQuery(c, query)
     }).sort((a, b) => a.cn - b.cn || a.code.localeCompare(b.code))
-  }, [binderView, cards, collection, deferredQ, binderOwnedOnly, binderMissing, binderMissingFoil, binderRarity, domainFilter, costFilter, raritySigned, rarityOver, rarityPromo, rarityUltimate, rarityPick, abilityFilter])
+  }, [binderView, cards, collection, deferredQ, binderOwnedOnly, binderMissing, binderMissingFoil, binderRarity])
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- throughFilter reads the filter and the keywords listed here
+  const binderCards = useMemo(() => throughFilter(binderPool), [binderPool, cardFilter, keywordsById])
   /** The binder whose cards are all on the page: it opens with its first screens, the others follow once it is there. */
   const [binderAll, setBinderAll] = useState<string | null>(null)
   useEffect(() => {
@@ -2442,10 +2167,10 @@ export default function App() {
 
   /** Cards leave one of the lists: their rows go, the others close the gap, and as long as the list is open they can come
    *  back. `to`: the sign of the tab they go to. */
-  function takeOut(ids: string[], out: () => void, note: Omit<NonNullable<typeof undo>, 'key'>, to?: string | null) {
+  function takeOut(ids: string[], out: () => void, { back, ...what }: Note & { back: () => void }, to?: string | null) {
     const rows = ids.flatMap((id) => document.querySelector<HTMLElement>(`.art-row[data-row="${CSS.escape(id)}"]`) ?? [])
     if (to) sendOff(rows[0]?.querySelector('img'), document.querySelector(to))
-    void leaveList(rows, () => { out(); setUndo({ key: crypto.randomUUID(), ...note }) })
+    void leaveList(rows, () => { out(); say({ ...what, back: () => changeList(back) }) })
   }
 
   /** A wish leaves the list. `got`: its copies go into the collection. */
@@ -2478,60 +2203,184 @@ export default function App() {
     })
   }
 
-  function addCollectionQty(entries: { id: string; qty: number }[]) {
-    if (!entries.length) return
-    setCollection((prev) => {
-      const next = { ...prev }
-      for (const { id, qty } of entries) {
-        if (qty <= 0) continue
-        const cur = next[id] || { qty: 0, foil: 0 }
-        next[id] = { ...cur, qty: cur.qty + qty }
-      }
-      return next
+  /** Where a pasted list goes (ListWindow.tsx): what the place makes of its cards, and how they get there. Afterwards a
+   *  notification says what came in, and can take it back. */
+  function listPlace(to: NonNullable<typeof listAsk>): ListPlace | null {
+    const close = () => setListAsk(null)
+    /** A list without parts: what gets in, and what does not. */
+    const flat = (cards: ListCard[], worth: (c: ListCard) => number | null, out: ListCard[] = [], why = ''): ListPlan => ({
+      parts: cards.length ? [{ id: 'all', cards }] : [],
+      out: out.length ? [{ id: 'out', title: t(lang, why), cards: out }] : [],
+      eur: cards.reduce((sum, c) => sum + (worth(c) ?? 0), 0),
     })
-  }
-
-  function runQuickImport() {
-    const text = bulkText.trim()
-    if (!text) return
-    if (quickMode === 'codes') {
-      const tokens = parseBulkTokens(text)
-      const missing: string[] = []
-      const tally = new Map<string, number>()
-      for (const token of tokens) {
-        const card = resolveToken(token, cards)
-        if (!card) {
-          missing.push(token)
-          continue
-        }
-        tally.set(card.id, (tally.get(card.id) || 0) + 1)
+    /** What came in, as a notification. */
+    const told = (items: ListItem[], plan: ListPlan, title = 'list.added'): Note => {
+      const all = plan.parts.flatMap((p) => p.cards)
+      const n = all.reduce((sum, c) => sum + c.n, 0)
+      const kinds = new Set(all.map((c) => c.card.id)).size
+      const lost = items.filter((i) => !i.card).length
+      return {
+        icon: 'check',
+        title: t(lang, title, { n, cardWord: cardWord(lang, n) }),
+        text: [
+          kinds < n && t(lang, 'list.kinds', { n: kinds }),
+          plan.eur && `~${fmtEur(lang, plan.eur)}`,
+          lost && t(lang, 'list.lost', { n: lost }),
+        ].filter(Boolean).join(' · '),
       }
-      addCollectionQty([...tally.entries()].map(([id, qty]) => ({ id, qty })))
-      setBulkReport(
-        t(lang, 'bulk.found', { ok: tokens.length - missing.length }) +
-          (missing.length
-            ? t(lang, 'bulk.missing', {
-                miss: missing.length,
-                list: `${missing.slice(0, 12).join(', ')}${missing.length > 12 ? '...' : ''}`,
-              })
-            : ''),
-      )
-      return
     }
-    const result = parseDeckImport(text, cards)
-    const flat = flattenImportCards(result.cards)
-    addCollectionQty(flat)
-    const copies = flat.reduce((sum, c) => sum + c.qty, 0)
-    const parts = [t(lang, 'borrowed.importDone', { cards: flat.length, copies })]
-    if (result.unmatched.length) {
-      const shown = result.unmatched.slice(0, 8)
-      const names = shown.map((u) => t(lang, 'decks.notFoundPrefix', { name: u })).join('; ')
-      const more = result.unmatched.length > 8
-        ? ` ${t(lang, 'decks.andMore', { n: result.unmatched.length - 8 })}`
-        : ''
-      parts.push(names + more)
+    const rowPic = ({ id }: Pic) => document.querySelector<HTMLElement>(`.art-row[data-row="${CSS.escape(id)}"] img`)
+
+    if (to === 'collection') {
+      const plan = (items: ListItem[]) => {
+        const all = copiesOf(items)
+        return flat(
+          all.filter((c) => !isPlainRune(c.card)).flatMap(({ card, qty, foil }) => (isFoilOnly(card) ? [{ card, n: qty + foil }] : [{ card, n: qty }, { card, n: foil, foil: true }]).filter((c) => c.n > 0)),
+          ({ card, n, foil }) => (unitEur(priceBook?.cards[card.id], !!foil || isFoilOnly(card)) ?? 0) * n,
+          all.filter((c) => isPlainRune(c.card)).map(({ card, qty, foil }) => ({ card, n: qty + foil })),
+          'list.outRunes',
+        )
+      }
+      return {
+        name: t(lang, 'list.toCollection'),
+        example: LIST_EXAMPLE,
+        plan,
+        take: (items, _text, pics) => {
+          const made = plan(items)
+          const came = made.parts.flatMap((p) => p.cards)
+          const ids = came.map((c) => c.card.id)
+          flushSync(() => {
+            close()
+            setCollection((prev) => {
+              const next = { ...prev }
+              for (const { card, n, foil } of came) {
+                const o = next[card.id] || { qty: 0, foil: 0 }
+                next[card.id] = foil || isFoilOnly(card) ? { ...o, foil: (o.foil || 0) + n } : { ...o, qty: (o.qty || 0) + n }
+              }
+              return next
+            })
+          })
+          void dealAll(pics, ({ id }) => document.querySelector(`[data-set="${CSS.escape(byId.get(id)?.set ?? '')}"] :is(.binder-set-art, .set-fan)`), true)
+          say({ ...told(items, made), back: () => setCollection((prev) => takeBack(prev, rawCollection, ids)) })
+        },
+      }
     }
-    setBulkReport(parts.join(' · '))
+
+    if (to === 'sale') {
+      const plan = (items: ListItem[]) => {
+        const all = copiesOf(items).map(({ card, qty, foil }) => ({ card, n: qty + foil, room: saleRemaining(card.id) }))
+        return flat(
+          all.filter((c) => c.room > 0).map(({ card, n, room }) => ({ card, n: Math.min(n, room) })),
+          ({ card, n }) => saleLineEur(card.id, (saleList[card.id] || 0) + n) - saleLineEur(card.id, saleList[card.id] || 0),
+          all.filter((c) => c.n > c.room).map(({ card, n, room }) => ({ card, n: n - room })),
+          'list.outSale',
+        )
+      }
+      return {
+        name: t(lang, 'list.toSale'),
+        example: LIST_EXAMPLE,
+        plan,
+        take: (items, _text, pics) => {
+          const made = plan(items)
+          const came = made.parts.flatMap((p) => p.cards)
+          // The newest stand on top, and the first line of the list is the first of them.
+          document.querySelector('.sale-split .list')?.scrollTo(0, 0)
+          changeList(() => {
+            close()
+            setSaleList((prev) => ({ ...prev, ...Object.fromEntries([...came].reverse().map(({ card, n }) => [card.id, (prev[card.id] || 0) + n])) }))
+          })
+          void dealAll(pics, rowPic)
+          say({ ...told(items, made), back: () => changeList(() => setSaleList((prev) => takeBack(prev, saleList, came.map((c) => c.card.id)))) })
+        },
+      }
+    }
+
+    if (to === 'borrowed') {
+      const g = activeBorrowed
+      if (!g) return null
+      const plan = (items: ListItem[]) => flat(copiesOf(items).map(({ card, qty, foil }) => ({ card, n: qty + foil })), ({ card, n }) => (lentEur(card.id) ?? 0) * n)
+      return {
+        name: g.name,
+        example: LIST_EXAMPLE,
+        plan,
+        take: (items, text, pics) => {
+          const made = plan(items)
+          const came = made.parts.flatMap((p) => p.cards)
+          // Someone else's lent list pasted into an empty entry: these are cards borrowed from them.
+          const direction = isLentList(text) && !g.cards.length ? 'from' : g.direction
+          const change = (way: () => void) => unfold(rowList('borrowed'), way, g)
+          change(() => {
+            close()
+            updateBorrowed((x) => {
+              const all = new Map(x.cards.map((c) => [c.id, c.qty]))
+              for (const { card, n } of [...came].reverse()) all.set(card.id, (all.get(card.id) || 0) + n)
+              return { ...x, direction, cards: [...all].map(([id, qty]) => ({ id, qty })) }
+            })
+          })
+          void dealAll(pics, rowPic)
+          say({
+            ...told(items, made),
+            back: () => change(() => {
+              putCards(g, came.map((c) => c.card.id))
+              setBorrowed((prev) => prev.map((x) => (x.id === g.id ? { ...x, direction: g.direction } : x)))
+            }),
+          })
+        },
+      }
+    }
+
+    const deck = activeDeck
+    if (!deck) return null
+    const had = deckCount(deck)
+    const plan = (items: ListItem[]): ListPlan => {
+      const { cards: fits, out } = planDeck(items, byId)
+      const why = [...new Set(out.map((c) => c.why))]
+      return {
+        parts: fits.length ? LIST_SECTIONS.map((sec) => ({
+          id: sec,
+          title: SECTION_LABEL[sec],
+          of: SECTION_CAPS[sec],
+          cards: fits.filter((c) => sectionOf(c) === sec).map((c) => ({ card: byId.get(c.id)!, n: c.qty })),
+        })) : [],
+        out: why.map((w) => ({
+          id: `out-${w}`,
+          title: w === 'token' || w === 'domain' || w === 'copies' ? t(lang, `list.out.${w}`) : t(lang, 'list.out.full', { section: SECTION_LABEL[w] }),
+          cards: out.filter((c) => c.why === w),
+        })),
+      }
+    }
+    return {
+      name: deck.name,
+      example: DECK_EXAMPLE,
+      plan,
+      deck: { cards: had, read: (picture) => deckFromImage(picture, cards, cardThumb, (id) => ownedQty(rawCollection[id]) > 0) },
+      take: (items, _text, pics) => {
+        const next = planDeck(items, byId).cards
+        // A list that replaces another one is offered back, so the hand tester does not ask as well.
+        if (had && isDeckComplete(next)) completeSeen.current = { id: deck.id, done: true }
+        unfold(rowList('decks'), () => {
+          close()
+          updateDeck((d) => ({ ...d, cards: next }))
+          setActiveSection(startSection(next))
+        }, { id: deck.id, top: true })
+        const move = copiesToMove(decks, deck.id, next)
+        let undone = false
+        void dealAll(pics, ({ id, part }) => rowList('decks')?.querySelector<HTMLElement>(`.deck-sec[data-sec="${part}"] [data-card-id="${CSS.escape(id)}"]`) ?? null)
+          // The question waits until the cards lie in the deck.
+          .then(() => { if (move.length && !undone) askMove(move) })
+        if (had) {
+          say({
+            ...told(items, plan(items), 'list.deckDone'),
+            icon: 'deck',
+            back: () => {
+              undone = true
+              setDeckGifts((prev) => prev.filter((g) => !move.includes(g)))
+              deckBack(deck, () => deck.cards, true)
+            },
+          })
+        }
+      },
+    }
   }
 
   /** Value of n cart copies: your own price per copy when set (e.g. the cheapest German offer), else Cardmarket. */
@@ -2557,7 +2406,6 @@ export default function App() {
       if (nextQty <= 0) return prev
       return { ...prev, [id]: nextQty }
     })
-    setSaleReport(null)
   }
 
   function bumpSale(id: string, delta: number) {
@@ -2605,47 +2453,6 @@ export default function App() {
     })
   }
   const saleHits = saleMatches.slice(0, 80)
-
-  function applySalePaste() {
-    const lines = salePaste.split(/\r?\n/).map((l) => l.trim()).filter(Boolean)
-    let added = 0
-    let copies = 0
-    const problems: string[] = []
-    const next = { ...saleList }
-    for (const line of lines) {
-      const m = line.match(/^(\d+)\s*[xX]?\s+(.+)$/)
-      const qty = m ? Math.max(1, Number(m[1]) || 1) : 1
-      const token = (m ? m[2] : line).trim()
-      const card = resolveToken(token, cards) || matchCardByName(cards, token)
-      if (!card) {
-        problems.push(t(lang, 'sales.notFound', { line }))
-        continue
-      }
-      const have = ownedQty(collection[card.id])
-      if (have <= 0) {
-        problems.push(t(lang, 'sales.notOwned', { name: displayName(card) }))
-        continue
-      }
-      const cur = next[card.id] || 0
-      const room = Math.max(0, have - cur)
-      if (room <= 0) {
-        problems.push(t(lang, 'sales.limitReached', { name: displayName(card) }))
-        continue
-      }
-      const take = Math.min(qty, room)
-      next[card.id] = cur + take
-      added += 1
-      copies += take
-      if (take < qty) problems.push(t(lang, 'sales.onlyPartial', { take, qty, name: displayName(card) }))
-    }
-    setSaleList(next)
-    const ok = t(lang, 'sales.added', { copies, cards: added, copyWord: copyWord(lang, copies), cardWord: cardWord(lang, added) })
-    setSaleReport(
-      problems.length
-        ? `${ok}. ${problems.slice(0, 8).join(' · ')}${problems.length > 8 ? '…' : ''}`
-        : ok,
-    )
-  }
 
   /** Walks the items in order and takes each one's picked copies, so two items of one card (two Cardmarket
    *  orders) never take the same copy. `step` sees every item with what it took. */
@@ -2697,6 +2504,18 @@ export default function App() {
     }
     setCollection(next)
     setCopies(nextCopies)
+    const n = made.reduce((s, { lot }) => s + lot.n, 0)
+    const ids = made.map((m) => m.cardId)
+    const paid = ask.lines.reduce((s, l) => s + (l.price ?? 0) * l.n, 0) + (ask.ship || 0)
+    say({
+      icon: 'card-plus',
+      title: t(lang, 'buy.done', { n, cardWord: cardWord(lang, n) }),
+      text: paid ? t(lang, 'buy.doneText', { eur: fmtEur(lang, paid) ?? '' }) : undefined,
+      back: () => {
+        setCollection((prev) => takeBack(prev, rawCollection, ids))
+        setCopies((prev) => takeBack(prev, copies, ids))
+      },
+    })
   }
 
   /** Cards for the search of a purchase or a trade: owned ones first, a handful at most. */
@@ -2784,8 +2603,20 @@ export default function App() {
         return copy
       })
     })
-    const cards = used.size
-    setSaleReport(t(lang, 'sales.sold', { cards, copies: soldCopies, cardWord: cardWord(lang, cards), copyWord: copyWord(lang, soldCopies) }))
+    const ids = [...used.keys()]
+    const { revenue, fees, postage } = soldTotals(logged)
+    say({
+      icon: 'sold',
+      title: t(lang, 'sales.soldDone', { n: soldCopies, cardWord: cardWord(lang, soldCopies) }),
+      text: revenue ? t(lang, 'sales.soldDoneText', { eur: fmtEur(lang, revenue - fees - postage) ?? '' }) : undefined,
+      back: () => changeList(() => {
+        setCollection((prev) => takeBack(prev, rawCollection, ids))
+        setCopies((prev) => takeBack(prev, copies, ids))
+        setSaleList((prev) => takeBack(prev, saleList, ids))
+        setSaleAsks((prev) => takeBack(prev, saleAsks, ids))
+        setSoldLog((prev) => prev.filter((e) => !logged.includes(e)))
+      }),
+    })
   }
 
   function openWantsExport() {
@@ -2905,7 +2736,6 @@ export default function App() {
     unfold(rowList('decks'), () => {
       setDecks((prev) => [d, ...prev])
       activateDeck(d)
-      setDeckNotice(null)
     }, { id: d.id, top: true })
     // Without a category it comes after those that have one.
     if (tab !== 'decks') scrollDeckToTop(d.id)
@@ -2913,6 +2743,8 @@ export default function App() {
   }
 
   const activeDeck = decks.find((d) => d.id === activeDeckId) || null
+  /** What the cards in the open deck ask of its Legend. */
+  const legendNeeds = useMemo(() => (activeDeck ? requiredDomainsFromDeck(activeDeck.cards, byId) : []), [activeDeck, byId])
 
   // Scrolling the open deck picks the section in front (sectionSpy.ts).
   const sectionSpy = useRef<ReturnType<typeof watchSections> | null>(null)
@@ -2944,7 +2776,9 @@ export default function App() {
   useEffect(() => {
     const prev = completeSeen.current
     completeSeen.current = { id: activeDeckId, done: activeComplete }
-    if (prev.id === activeDeckId && !prev.done && activeComplete) setHandPromptDeckId(activeDeckId)
+    if (prev.id !== activeDeckId || prev.done || !activeComplete) return
+    setNote(null)
+    setHandPromptDeckId(activeDeckId)
   }, [activeDeckId, activeComplete])
   const activeBorrowed = borrowed.find((g) => g.id === activeBorrowedId) || null
 
@@ -2967,9 +2801,6 @@ export default function App() {
     unfold(rowList('borrowed'), () => {
       setBorrowed((prev) => [g, ...prev])
       setActiveBorrowedId(g.id)
-      setBorrowNotice(null)
-      setBorrowImportOpen(false)
-      setBorrowImportText('')
     }, g)
     nameIt()
   }
@@ -3041,40 +2872,6 @@ export default function App() {
     })
   }
 
-  function runBorrowImport(text: string) {
-    if (!activeBorrowedId) return
-    const result = parseBorrowList(text, cards)
-    const flat = result.cards
-    // Someone else's lent list pasted into an empty entry: these are cards borrowed from them.
-    const fromList = isLentList(text)
-    const copies = flat.reduce((s, c) => s + c.qty, 0)
-    const parts: string[] = [
-      t(lang, 'borrowed.importDone', { cards: flat.length, copies }),
-    ]
-    if (result.unmatched.length) {
-      const shown = result.unmatched.slice(0, 8)
-      const names = shown.map((u) => t(lang, 'decks.notFoundPrefix', { name: u })).join('; ')
-      const more = result.unmatched.length > 8
-        ? ` ${t(lang, 'decks.andMore', { n: result.unmatched.length - 8 })}`
-        : ''
-      parts.push(names + more + t(lang, 'borrowed.namesNotFound'))
-    }
-    unfold(rowList('borrowed'), () => {
-      updateBorrowed((g) => {
-        const m = new Map(g.cards.map((c) => [c.id, c.qty]))
-        for (const c of flat) {
-          m.set(c.id, (m.get(c.id) || 0) + c.qty)
-        }
-        const direction = fromList && g.cards.length === 0 ? 'from' : g.direction
-        return { ...g, direction, cards: [...m.entries()].map(([id, qty]) => ({ id, qty })) }
-      })
-      setBorrowNotice(parts.join(' · '))
-      setBorrowImportOpen(false)
-      setBorrowImportText('')
-    })
-  }
-
-
   useEffect(() => {
     setHand(null)
     // The same list again would draw the whole app a second time, in the middle of the movement.
@@ -3088,12 +2885,35 @@ export default function App() {
     setDecks((prev) => prev.map((d) => (d.id === activeDeckId ? { ...mut(d), updatedAt: new Date().toISOString() } : d)))
   }
 
+  /** What waits for a Legend leads to it: its place in the deck and the search for one. */
+  function toLegend() {
+    setActiveSection('legend')
+    hushPeek()
+    const slot = document.querySelector('.deck-sec-legend')
+    // While the search slides in, the list keeps its place by itself, so it has to be there before.
+    if (slot) sectionSpy.current?.lead(slot, poolHidden || calm() ? 'auto' : 'smooth')
+    showPool(true)
+  }
+
+  /** Says why a card does not go into the deck. */
+  const refuse = (check: { message: string }) => say({ icon: 'alert', title: check.message })
+
+  /** Takes a step back in a deck as if it had never been: its history forgets it, and the hand tester does not ask. */
+  function deckBack(deck: Deck, cards: (now: Deck['cards']) => Deck['cards'], top = false) {
+    if (isDeckComplete(deck.cards)) completeSeen.current = { id: deck.id, done: true }
+    unfold(rowList('decks'), () => {
+      setDecks((prev) => prev.map((d) => (d.id === deck.id ? { ...d, cards: cards(d.cards), updatedAt: new Date().toISOString() } : d)))
+      setDeckVersions((prev) => ({ ...prev, [deck.id]: deckVersions[deck.id] ?? [] }))
+      if (top) setActiveSection(startSection(deck.cards))
+    }, top ? { id: deck.id, top } : undefined)
+  }
+
   /** Back to an earlier list. The current one stays in the history, so nothing is lost. */
-  function restoreVersion(deckId: string, v: DeckVersion) {
+  function restoreVersion(deck: Deck, v: DeckVersion) {
     const s = sanitizeDeckCards(unpackList(v.cards), byId)
-    setDeckVersions((prev) => keepCurrent(prev, deckId))
-    setDecks((prev) => prev.map((d) => (d.id === deckId ? { ...d, cards: s.cards, updatedAt: new Date().toISOString() } : d)))
-    if (s.notice) setDeckNotice(s.notice)
+    setDeckVersions((prev) => keepCurrent(prev, deck.id))
+    setDecks((prev) => prev.map((d) => (d.id === deck.id ? { ...d, cards: s.cards, updatedAt: new Date().toISOString() } : d)))
+    if (s.notice) say({ icon: 'alert', title: deck.name, text: s.notice })
   }
 
   /** An earlier list as a deck of its own. */
@@ -3161,29 +2981,13 @@ export default function App() {
     const deck = decks.find((d) => d.id === activeDeckId)
     if (!deck) return
     const check = canAddToSection(deck.cards, c, sec, byId, 1)
-    if (!check.ok) {
-      setDeckNotice(check.message)
-      if (check.reason === 'legend') setActiveSection('legend')
-      return
-    }
-    const legendChanging = sec === 'legend'
-    updateDeck((d) => {
-      const existing = d.cards.find((x) => x.id === cardId && sectionOf(x) === sec)
-      let cards: typeof d.cards
-      if (existing) {
-        cards = d.cards.map((x) =>
-          x.id === cardId && sectionOf(x) === sec ? { ...x, qty: x.qty + 1, section: sec } : x,
-        )
-      } else {
-        cards = [...d.cards, { id: cardId, qty: 1, section: sec }]
-      }
-      if (legendChanging) {
-        const s = sanitizeDeckCards(cards, byId)
-        if (s.notice) setDeckNotice(s.notice)
-        return { ...d, cards: s.cards }
-      }
-      return { ...d, cards }
-    })
+    if (!check.ok) return refuse(check)
+    updateDeck((d) => ({
+      ...d,
+      cards: d.cards.some((x) => x.id === cardId && sectionOf(x) === sec)
+        ? d.cards.map((x) => (x.id === cardId && sectionOf(x) === sec ? { ...x, qty: x.qty + 1, section: sec } : x))
+        : [...d.cards, { id: cardId, qty: 1, section: sec }],
+    }))
   }
 
   function onPickerDragStart(e: ReactDragEvent, cardId: string) {
@@ -3375,8 +3179,7 @@ export default function App() {
     }
     const check = canAddToSection(deck.cards, c, sec, byId, 1)
     if (!check.ok) {
-      setDeckNotice(check.message)
-      if (check.reason === 'legend') setActiveSection('legend')
+      refuse(check)
       setDragRejectSection(sec)
       window.setTimeout(() => setDragRejectSection((cur) => (cur === sec ? null : cur)), 450)
       return
@@ -3442,7 +3245,7 @@ export default function App() {
               aria-label={t(lang, 'decks.clearSection')}
               onClick={(e) => {
                 e.stopPropagation()
-                setClearSec(sec)
+                clearDeckSection(deck, sec)
               }}
             >
               <Icon name="list-x" />{t(lang, 'decks.clearSection')}
@@ -3654,21 +3457,17 @@ export default function App() {
             key="add"
             type="button"
             className={`deck-add${listed.length ? '' : ' first'}`}
-            disabled={locked}
-            title={locked ? t(lang, 'decks.legendLocked') : undefined}
             onClick={(e) => {
               e.stopPropagation()
-              if (locked) {
-                setDeckNotice(t(lang, 'decks.legendLocked'))
-                setActiveSection('legend')
-                return
-              }
+              if (locked) return toLegend()
               setActiveSection(sec)
               // Adding needs the card search: bring it back when it was hidden.
               showPool(true)
             }}
           >
-            {locked ? t(lang, 'decks.legendLocked') : t(lang, 'decks.addSection', { section: SECTION_LABEL[sec] })}
+            {locked ? t(lang, 'decks.legendLocked')
+              : sec === 'legend' && legendNeeds.length ? <AddLegend lang={lang} domains={legendNeeds} />
+              : t(lang, 'decks.addSection', { section: SECTION_LABEL[sec] })}
           </button>
           )]}
         </Glide>
@@ -3684,31 +3483,14 @@ export default function App() {
     if (delta > 0) {
       if (!c) return
       const check = canAddToSection(deck.cards, c, section, byId, delta)
-      if (!check.ok) {
-        setDeckNotice(check.message)
-        return
-      }
+      if (!check.ok) return refuse(check)
     }
-    const legendLeaving = section === 'legend' && delta < 0
-    updateDeck((d) => {
-      let cards = d.cards
-        .map((x) => {
-          if (x.id !== cardId || sectionOf(x) !== section) return x
-          return { ...x, qty: x.qty + delta, section }
-        })
-        .filter((x) => x.qty > 0)
-      // Removing Legend keeps existing cards; only sanitize when a Legend is (re)set
-      if (section === 'legend' && !legendLeaving) {
-        const s = sanitizeDeckCards(cards, byId)
-        if (s.notice) setDeckNotice(s.notice)
-        cards = s.cards
-      }
-      return { ...d, cards }
-    })
-    if (legendLeaving) {
-      setActiveSection('legend')
-      setDeckNotice(null)
-    }
+    updateDeck((d) => ({
+      ...d,
+      cards: d.cards.map((x) => (x.id === cardId && sectionOf(x) === section ? { ...x, qty: x.qty + delta, section } : x)).filter((x) => x.qty > 0),
+    }))
+    // The deck keeps its cards, the next Legend has to fit them.
+    if (section === 'legend' && delta < 0) setActiveSection('legend')
   }
 
   function removeDeckCard(cardId: string, section: DeckSection) {
@@ -3719,12 +3501,15 @@ export default function App() {
     bumpDeckCard(cardId, section, -entry.qty)
   }
 
-  function clearDeckSection(section: DeckSection) {
-    updateDeck((d) => ({ ...d, cards: d.cards.filter((x) => sectionOf(x) !== section) }))
-    if (section === 'legend') {
-      setActiveSection('legend')
-      setDeckNotice(null)
-    }
+  function clearDeckSection(deck: Deck, section: DeckSection) {
+    const n = sectionCount(deck.cards, section)
+    unfold(rowList('decks'), () => updateDeck((d) => ({ ...d, cards: d.cards.filter((x) => sectionOf(x) !== section) })))
+    say({
+      icon: 'trash',
+      title: t(lang, 'decks.cleared', { section: SECTION_LABEL[section] }),
+      text: `${n} ${cardWord(lang, n)}`,
+      back: () => deckBack(deck, (now) => [...now.filter((x) => sectionOf(x) !== section), ...deck.cards.filter((x) => sectionOf(x) === section)]),
+    })
   }
 
   function deckCount(d: Deck) {
@@ -3960,22 +3745,20 @@ export default function App() {
     setDeckShotBusy(true)
     try {
       const res = await renderDeckShareCanvas(deck, byId)
-      if (!res.ok) {
-        window.alert(t(lang, 'decks.shareFail'))
-        return
-      }
+      if (!res.ok) return shareFailed()
       setSharePreview({ dataUrl: res.dataUrl, fileName: res.fileName, exportText: formatDeckList(deck), copied: await copyShareImage(res.dataUrl) })
     } catch {
-      window.alert(t(lang, 'decks.shareFail'))
+      shareFailed()
     } finally {
       setDeckShotBusy(false)
     }
   }
+  const shareFailed = () => say({ icon: 'alert', title: t(lang, 'decks.shareFail'), text: t(lang, 'decks.shareFailText') })
 
   /** An event's player list in the same preview as a deck: picture in the clipboard, text one click away. */
   async function shareEvent(s: EventSheet) {
     const dataUrl = await renderEventSheet(lang, s).catch(() => null)
-    if (!dataUrl) return window.alert(t(lang, 'decks.shareFail'))
+    if (!dataUrl) return shareFailed()
     setSharePreview({ dataUrl, fileName: `${safeFileName(s.title)}.png`, exportText: sheetText(lang, s), copied: await copyShareImage(dataUrl), event: true })
   }
 
@@ -4003,159 +3786,45 @@ export default function App() {
     }
   }
 
-  /** A deck share image (file or pasted): the read list goes into the import box to check, nothing is imported yet. */
-  async function readDeckImage(file: Blob) {
-    setDeckImageBusy(true)
-    setDeckImageNote(null)
-    try {
-      const res = await deckFromImage(file, cards, cardThumb, (id) => (collection[id]?.qty || 0) + (collection[id]?.foil || 0) > 0)
-      if (res) setDeckImportText(res.text)
-      setDeckImageNote(
-        res
-          ? t(lang, 'decks.imageDone', { n: res.count }) + (res.unsure.length ? ' ' + t(lang, 'decks.imageUnsure', { names: [...new Set(res.unsure)].join(', ') }) : '')
-          : t(lang, 'decks.imageFail'),
-      )
-    } catch {
-      setDeckImageNote(t(lang, 'decks.imageFail'))
-    } finally {
-      setDeckImageBusy(false)
-    }
-  }
-
-  function runDeckImport(text: string) {
-    if (!activeDeckId) return
-    const result = parseDeckImport(text, cards)
-    const sanitized = sanitizeDeckCards(result.cards, byId)
-    const parts: string[] = []
-    if (sanitized.notice) parts.push(t(lang, 'decks.importAdjusted', { notice: sanitized.notice }))
-    if (result.unmatched.length) {
-      const shown = result.unmatched.slice(0, 8)
-      const names = shown.map((u) => t(lang, 'decks.notFoundPrefix', { name: u })).join('; ')
-      const more = result.unmatched.length > 8
-        ? ` ${t(lang, 'decks.andMore', { n: result.unmatched.length - 8 })}`
-        : ''
-      parts.push(names + more)
-    }
-    unfold(rowList('decks'), () => {
-      updateDeck((d) => ({ ...d, cards: sanitized.cards }))
-      setDeckNotice(parts.length ? parts.join(' · ') : null)
-      setDeckImportOpen(false)
+  /** Imported cards other decks use already: do their copies come from there? */
+  function askMove(move: DeckGift[]) {
+    const n = move.reduce((s, g) => s + g.qty, 0)
+    setAsk({
+      icon: 'swap',
+      title: t(lang, 'decks.moveAsk', { n, cardWord: cardWord(lang, n) }),
+      text: t(lang, 'decks.moveHint'),
+      more: (
+        <ul className="ask-list">
+          {[...new Set(move.map((g) => g.id))].map((id) => {
+            const c = byId.get(id)
+            return (
+              <li key={id}>
+                <ArtImg src={cardThumb(c)} />
+                <b>{c ? displayCardName(c) : id}</b>
+                <span className="card-tags">
+                  {move.filter((g) => g.id === id).map((g) => (
+                    <span key={g.from} className="ban-badge other-deck-badge">{t(lang, 'decks.moveFrom', { deck: decks.find((x) => x.id === g.from)?.name ?? '', n: g.qty })}</span>
+                  ))}
+                </span>
+              </li>
+            )
+          })}
+        </ul>
+      ),
+      yes: t(lang, 'decks.moveYes'),
+      no: t(lang, 'decks.moveNo'),
+      harmless: true,
+      onYes: () => {
+        // A newer move of the same copies replaces an older one.
+        const key = (g: DeckGift) => `${g.from}|${g.id}`
+        const fresh = new Set(move.map(key))
+        setDeckGifts((prev) => [...prev.filter((g) => !fresh.has(key(g))), ...move])
+      },
     })
-    if (isDeckComplete(sanitized.cards)) setHandPromptDeckId(activeDeckId)
-    const move = copiesToMove(decks, activeDeckId, sanitized.cards)
-    if (move.length) setImportMove(move)
   }
 
-  function confirmImportMove() {
-    if (!importMove) return
-    // A newer move of the same copies replaces an older one.
-    const key = (g: DeckGift) => `${g.from}|${g.id}`
-    const fresh = new Set(importMove.map(key))
-    setDeckGifts((prev) => [...prev.filter((g) => !fresh.has(key(g))), ...importMove])
-    setImportMove(null)
-  }
-
-
-  async function runGermanySearch() {
-    const seq = ++storeSearchSeq.current
-    setStoreBusy(true)
-    setStoreError(null)
-    try {
-      // Radius stays ignored; typed city (if any) is only the distance sort origin.
-      let sortOrigin: { lat: number; lng: number } | undefined
-      const q = storeQuery.trim()
-      if (q) {
-        const geo = await geocodeQuery(q, 'de')
-        if (seq !== storeSearchSeq.current) return
-        if (!geo) {
-          failStoreSearch(t(lang, 'stores.geoFail'))
-          return
-        }
-        sortOrigin = { lat: geo.lat, lng: geo.lng }
-      }
-      const res = await searchStoresInGermany(sortOrigin)
-      if (seq !== storeSearchSeq.current) return
-      showStoreResult(res, sortOrigin ?? GERMANY_CENTER, t(lang, 'stores.allGermany'), storeKm)
-    } catch (e) {
-      if (seq === storeSearchSeq.current) failStoreSearch(storeErrorText(e))
-    } finally {
-      if (seq === storeSearchSeq.current) setStoreBusy(false)
-    }
-  }
-
-  function showStoreResult(res: StoreSearch, center: { lat: number; lng: number }, label: string, km: number) {
-    setStoreHits(res.hits)
-    setStoreTruncated(res.truncated)
-    setStoreEventsOpen({})
-    setStoreCenter(center)
-    setStoreFetchedKm(km)
-    setStoreLabel(label)
-  }
-
-  /** Riot's event search is the only store source, so name it (and the usual blocker) when it is unreachable. */
-  function storeErrorText(e: unknown) {
-    const message = (e instanceof Error ? e.message : String(e)).replace(/^Error:\s*/, '')
-    return t(lang, e instanceof EventSearchError ? 'stores.unreachable' : 'stores.error', { message })
-  }
-
-  function failStoreSearch(message: string) {
-    setStoreHits([])
-    setStoreCenter(null)
-    setStoreLabel(null)
-    setStoreError(message)
-  }
-
-  async function runStoreSearchAt(lat: number, lng: number, label: string, radiusKm = storeKm) {
-    if (storeAllGermany) return runGermanySearch()
-    const km = clampStoreRadiusKm(radiusKm)
-    const seq = ++storeSearchSeq.current
-    setStoreBusy(true)
-    setStoreError(null)
-    try {
-      const res = await searchStoresNear(lat, lng, km)
-      if (seq !== storeSearchSeq.current) return
-      showStoreResult(res, { lat, lng }, label, km)
-    } catch (e) {
-      if (seq === storeSearchSeq.current) failStoreSearch(storeErrorText(e))
-    } finally {
-      if (seq === storeSearchSeq.current) setStoreBusy(false)
-    }
-  }
-
-  async function runStoreSearch(query = storeQuery) {
-    if (storeAllGermany) return runGermanySearch()
-    const q = query.trim()
-    if (!q) {
-      setStoreError(t(lang, 'stores.needQuery'))
-      return
-    }
-    const km = clampStoreRadiusKm(storeKm)
-    const seq = ++storeSearchSeq.current
-    setStoreBusy(true)
-    setStoreError(null)
-    try {
-      const geo = await geocodeQuery(q, 'de')
-      if (seq !== storeSearchSeq.current) return
-      if (!geo) {
-        failStoreSearch(t(lang, 'stores.geoFail'))
-        return
-      }
-      const res = await searchStoresNear(geo.lat, geo.lng, km)
-      if (seq !== storeSearchSeq.current) return
-      showStoreResult(res, { lat: geo.lat, lng: geo.lng }, geo.label, km)
-    } catch (e) {
-      if (seq === storeSearchSeq.current) failStoreSearch(storeErrorText(e))
-    } finally {
-      if (seq === storeSearchSeq.current) setStoreBusy(false)
-    }
-  }
-
-  function setStoreKmFromUi(raw: number) {
-    setStoreKm(clampStoreRadiusKm(raw))
-  }
-
-  /** Saves a place as home location (or clears it when it is empty). */
-  function saveStoreHome(place = storeQuery) {
+  /** Saves a place as home (or clears it when it is empty). */
+  function saveStoreHome(place: string) {
     const q = place.trim()
     try {
       if (q) localStorage.setItem(STORE_HOME_KEY, q)
@@ -4166,62 +3835,15 @@ export default function App() {
     setStoreHome(q)
   }
 
-  // Opening the store view with a home location and no results yet searches the home location right away.
-  useEffect(() => {
-    if (tab === 'stores' && storeView === 'stores' && storeHome && !storeLabel && !storeBusy && !storeError) {
-      setStoreQuery(storeHome)
-      void runStoreSearch(storeHome)
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- only when the view opens
-  }, [tab, storeView])
-
-  // Memoized: the map rebuilds its markers whenever this array changes, which would close an open tooltip.
-  const visibleStoreHits = useMemo(() => {
-    const now = new Date()
-    return storeHits.flatMap((h) => {
-      if (!storeAllGermany && h.distanceKm != null && h.distanceKm > storeKm + 0.05) return []
-      if (storeWhen === 'all' && storeKind === 'all') return [h]
-      const events = h.events.filter((ev) => inEventWindow(ev.startsAt, storeWhen, now) && eventKindMatches(ev.type, storeKind))
-      return events.length ? [{ ...h, events }] : []
-    })
-  }, [storeHits, storeAllGermany, storeKm, storeWhen, storeKind])
-
-  /** An event of the store list in its own window. */
-  function openStoreEvent(h: StoreHit, ev: StoreEvent) {
-    setEventOpen({ id: ev.id, name: ev.name || prettyEventType(ev.type), store: h.name, city: h.city, address: h.address, startsAt: ev.startsAt, registered: ev.registered, capacity: ev.capacity, waitlist: null, checkedIn: false })
+  /** Another home place, picked in Local Events. */
+  function moveHome(place: string) {
+    const was = storeHome
+    saveStoreHome(place)
+    if (was) say({ icon: 'map-pin', title: t(lang, 'stores.homeSet', { place }), back: () => saveStoreHome(was) })
   }
 
-  /** Map tooltip under the store name: its next events with day, time and type. */
-  const storeTooltipLines = useCallback((h: StoreHit) => {
-    const locale = lang === 'de' ? 'de-DE' : 'en-GB'
-    const MAX = 4
-    const lines = h.events.slice(0, MAX).map((ev) => {
-      const at = ev.startsAt ? new Date(ev.startsAt) : null
-      const when = at && [
-        at.toLocaleDateString(locale, { weekday: 'short' }),
-        at.toLocaleDateString(locale, { day: '2-digit', month: '2-digit' }),
-        at.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' }),
-      ].join(' ')
-      return `${when ?? '–'} · ${ev.name || prettyEventType(ev.type)}`
-    })
-    if (h.events.length > MAX) lines.push(t(lang, 'stores.moreEvents', { n: h.events.length - MAX }))
-    return lines
-  }, [lang])
-
-  // After slider/input settles: search again if the radius changed (circle already updates live).
   useEffect(() => {
-    if (storeAllGermany) return
-    if (!storeCenter) return
-    if (Math.abs(storeKm - storeFetchedKm) < 0.5) return
-    const handle = window.setTimeout(() => {
-      void runStoreSearchAt(storeCenter.lat, storeCenter.lng, storeLabel || storeQuery.trim() || '…', storeKm)
-    }, 850)
-    return () => window.clearTimeout(handle)
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional: only when km changes
-  }, [storeKm, storeCenter, storeAllGermany])
-
-  useEffect(() => {
-    if (spotOpen || tradeAsk || (!cardLightbox && !clearSec && !deckConfirm && !importMove && deckExportText == null && !sharePreview && !cmExport && !handDeckId)) return
+    if (spotOpen || tradeAsk || ask || (!cardLightbox && deckExportText == null && !sharePreview && !cmExport && !handDeckId)) return
     const onKey = (e: KeyboardEvent) => {
       // ← → or A D; never while typing or with a modifier (Ctrl+A selects all).
       const dir = { ArrowLeft: 'prev', ArrowRight: 'next', a: 'prev', d: 'next' }[e.key.length === 1 ? e.key.toLowerCase() : e.key] as 'prev' | 'next' | undefined
@@ -4233,11 +3855,8 @@ export default function App() {
         return
       }
       if (e.key !== 'Escape') return
-      // The questions open above nothing, the card detail (also from the quick search) above every window.
-      if (deckConfirm) setDeckConfirm(null)
-      else if (importMove) setImportMove(null)
-      else if (clearSec) setClearSec(null)
-      else if (cardLightbox) closeCardLightbox()
+      // The card detail (also from the quick search) opens above every window.
+      if (cardLightbox) closeCardLightbox()
       else if (cmExport) setCmExport(null)
       else if (sharePreview) setSharePreview(null)
       else if (deckExportText != null) setDeckExportText(null)
@@ -4245,13 +3864,7 @@ export default function App() {
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [spotOpen, tradeAsk, cardLightbox, clearSec, deckConfirm, importMove, deckExportText, sharePreview, cmExport, lbNav, handDeckId])
-
-  useEffect(() => {
-    if (!handPromptDeckId) return
-    const timer = window.setTimeout(() => setHandPromptDeckId(null), 12000)
-    return () => window.clearTimeout(timer)
-  }, [handPromptDeckId])
+  }, [spotOpen, tradeAsk, ask, cardLightbox, deckExportText, sharePreview, cmExport, lbNav, handDeckId])
 
   const statsDeck = statsDeckId ? decks.find((d) => d.id === statsDeckId) : undefined
   const deckLegend = (d: Deck) => byId.get(d.cards.find((c) => sectionOf(c) === 'legend')?.id ?? '')
@@ -4416,49 +4029,12 @@ export default function App() {
     setCardLightbox(null)
   }
 
-  if (error) return <div className="main err">{t(lang, 'load.error', { message: error })}</div>
   if (!catalog) return <div className="boot" role="status">{t(lang, 'load.catalog')}</div>
 
   function renderOpenDeck() {
     if (!activeDeck) return null
     return (
       <>
-                  {deckImportOpen && (
-                    <div className="deck-import-box">
-                      <textarea
-                        className="field"
-                        placeholder={"Legend:\n1 Kennen, Heart of the Tempest\nChampion:\n1 Kennen, Storm of Shuriken\nMainDeck:\n3 Traveling Merchant\n..."}
-                        value={deckImportText}
-                        onChange={(e) => setDeckImportText(e.target.value)}
-                        onPaste={(e) => {
-                          const image = [...e.clipboardData.files].find((f) => f.type.startsWith('image/'))
-                          if (!image) return
-                          e.preventDefault()
-                          void readDeckImage(image)
-                        }}
-                        rows={10}
-                      />
-                      <div className="toolbar" style={{ marginBottom: 0 }}>
-                        <button className="btn primary" disabled={!deckImportText.trim()} onClick={() => runDeckImport(deckImportText)}><Icon name="download" />{t(lang, 'decks.importBtn')}</button>
-                        <button className="btn" disabled={deckImageBusy} title={t(lang, 'decks.imageHint')} onClick={() => deckImageInput.current?.click()}>
-                          {deckImageBusy ? t(lang, 'decks.imageBusy') : t(lang, 'decks.imageBtn')}
-                        </button>
-                        <input
-                          ref={deckImageInput}
-                          type="file"
-                          accept="image/*"
-                          hidden
-                          onChange={(e) => {
-                            const file = e.target.files?.[0]
-                            e.target.value = ''
-                            if (file) void readDeckImage(file)
-                          }}
-                        />
-                      </div>
-                      {deckImageNote && <p className="muted" style={{ margin: '8px 0 0' }}>{deckImageNote}</p>}
-                    </div>
-                  )}
-
                   {(() => {
                     // Opened from the "Still missing" tile in the deck header.
                     if (!missingExpanded) return null
@@ -4546,27 +4122,6 @@ export default function App() {
                     )
                   })()}
 
-                  {deckNotice && (
-                    <div className="deck-notice" role="status">
-                      <span>{deckNotice}</span>
-                      <button type="button" className="btn small" onClick={() => unfold(rowList('decks'), () => setDeckNotice(null))}><Icon name="check" />OK</button>
-                    </div>
-                  )}
-
-                  {isLegendSwapState(activeDeck.cards) && (() => {
-                    const req = requiredDomainsFromDeck(activeDeck.cards, byId)
-                    return (
-                      <div className="deck-legend-swap" role="status">
-                        <b>{t(lang, 'decks.legendRemoved')}</b>
-                        {': '}
-                        {req.length > 0
-                          ? <>{t(lang, 'decks.legendCover', { domains: req.join(', ') })}</>
-                          : <>{t(lang, 'decks.legendAny')}</>}
-                        {t(lang, 'decks.legendGateExtra')}
-                      </div>
-                    )
-                  })()}
-
                   <div className="deck-sections">
                     <div className="deck-sec-row">
                       {(['legend', 'champion'] as DeckSection[]).map((sec) => renderDeckSection(sec, activeDeck))}
@@ -4613,8 +4168,10 @@ export default function App() {
                 onClick={() => openValue()}
               >~<RollingSum value={collectionValue.sum} format={(n) => fmtEur(lang, n) ?? ''} /></button>
             )}
-            <div>{t(lang, 'stats.line1', { unique: totals.unique, copies: totals.copies })}</div>
-            <div>{t(lang, 'stats.line2', { catalog: totals.catalog })}</div>
+            <div className="side-counts">
+              <span><RollingSum value={totals.unique} format={(n) => Math.round(n).toLocaleString(lang)} /> {t(lang, 'stats.ofCards', { all: totals.catalog.toLocaleString(lang) })}</span>
+              <span><RollingSum value={totals.copies} format={(n) => Math.round(n).toLocaleString(lang)} /> {copyWord(lang, totals.copies)}</span>
+            </div>
           </div>
           <div className="side-actions">
             <div className={`lang-menu${langMenuOpen ? ' open' : ''}`} ref={langMenuRef}>
@@ -4655,18 +4212,7 @@ export default function App() {
                 </div>
               )}
             </div>
-            <button
-              type="button"
-              className={`version-btn${updateInfo?.status ? ` status-${updateInfo.status}` : ' status-not-available'}`}
-              title={updateTitle()}
-              onClick={onVersionClick}
-              disabled={updateInfo?.status === 'downloading' || updateInfo?.status === 'checking'}
-            >
-              {updateInfo?.status === 'downloading' && (
-                <span className="dl-bar" style={{ width: `${Math.min(100, Math.max(0, updateInfo.percent ?? 0))}%` }} />
-              )}
-              <span className="dl-label">{updateLabel()}</span>
-            </button>
+            <UpdateButton lang={lang} version={appVersion} />
           </div>
           <div className="maker-credit">
             <button type="button" className="link-btn" onClick={() => setNotesOpen(true)}>{t(lang, 'notes.title')}</button>
@@ -4749,8 +4295,8 @@ export default function App() {
               >
                 <Icon name="eye-off" />{t(lang, 'collection.hideNexusNight')}
               </button>
-              <button type="button" className="btn" onClick={() => setQuickOpen((v) => !v)}>
-                <Icon name="zap" />{t(lang, 'collection.quickImport')}
+              <button type="button" className="btn" onClick={() => setListAsk('collection')}>
+                <Icon name="list-plus" />{t(lang, 'list.title')}
               </button>
               <button type="button" className="btn" onClick={() => { setWishOpen(true); setQ(''); setSetFilter('') }}>
                 <Icon name="heart" />{t(lang, 'wish.title')}
@@ -4759,26 +4305,9 @@ export default function App() {
                 <Icon name="trending-up" />{t(lang, 'value.open')}
               </button>
             </div>
-            <Glide grow style={{ display: 'grid' }}>{quickOpen && (
-              <div key="quick" className="quick-import">
-                <span className="quick-import-label">{t(lang, 'collection.quickImport')}</span>
-                <button type="button" className={`chip ${quickMode === 'codes' ? 'active' : ''}`} onClick={() => setQuickMode('codes')}>{t(lang, 'collection.quickCodes')}</button>
-                <button type="button" className={`chip ${quickMode === 'list' ? 'active' : ''}`} onClick={() => setQuickMode('list')}>{t(lang, 'collection.quickList')}</button>
-                <textarea
-                  className="field"
-                  rows={2}
-                  value={bulkText}
-                  onChange={(e) => setBulkText(e.target.value)}
-                  placeholder={t(lang, quickMode === 'codes' ? 'collection.quickPhCodes' : 'collection.quickPhList')}
-                />
-                <button className="btn primary small" disabled={!bulkText.trim()} onClick={runQuickImport}><Icon name="download" />{t(lang, 'decks.importBtn')}</button>
-                <button type="button" className="btn small" onClick={() => setQuickOpen(false)}><Icon name="x" />{t(lang, 'decks.exportClose')}</button>
-                {bulkReport && <p className="help">{bulkReport}</p>}
-              </div>
-            )}</Glide>
             {newWishHits.length > 0 && (
               <div className="deck-notice alert-notice" role="status">
-                <span><Icon name="bell" /> {t(lang, newWishHits.length === 1 ? 'alert.bannerOne' : 'alert.bannerMany', { n: newWishHits.length })}</span>
+                <span><Icon name="bell" /> {t(lang, 'alert.banner', { n: newWishHits.length })}</span>
                 <button type="button" className="btn small" onClick={() => { setWishOpen(true); setQ(''); setSetFilter('') }}>{t(lang, 'alert.show')}</button>
               </div>
             )}
@@ -4814,7 +4343,8 @@ export default function App() {
           const copies = ids.reduce((s, id) => s + ownedQty(wish[id]), 0)
           const total = ids.reduce((s, id) => s + ownedLineEur(wish[id], priceBook?.cards[id]), 0)
           const query = q.trim().toLowerCase()
-          const pick = cards.filter((c) => !isPlainRune(c) && (!setFilter || c.set === setFilter) && matchesSharedFilters(c, query)).slice(0, 120)
+          const pool = cards.filter((c) => !isPlainRune(c) && (!setFilter || c.set === setFilter) && cardMatchesQuery(c, query))
+          const hits = throughFilter(pool)
           return (
             <div className={`split deck-split sub-view${poolHidden ? ' pool-hidden' : ''}`}>
               <section className={`panel col-fill${wishDrop.className}`} data-remove-src="wish" {...wishDrop.on}>
@@ -4859,12 +4389,7 @@ export default function App() {
               <section className="panel col-fill">
                 <div className="toolbar">
                   <SearchInput wrapClassName="grow" lang={lang} placeholder={t(lang, 'decks.search')} value={q} onChange={setQ} />
-                  <select className="select" style={{ maxWidth: 160 }} value={setFilter} onChange={(e) => setSetFilter(e.target.value)}>
-                    <option value="">{t(lang, 'catalog.allSets')}</option>
-                    {Object.entries(sets).map(([sid, name]) => (
-                      <option key={sid} value={sid}>{name}</option>
-                    ))}
-                  </select>
+                  <FilterHits lang={lang} n={hits.length} on={filtering} reset={resetFilters} />
                   <button
                     type="button"
                     className="btn icon ghost"
@@ -4873,28 +4398,18 @@ export default function App() {
                     onClick={() => showPool(false)}
                   ><Icon name="x" /></button>
                 </div>
-                <div className="toolbar">
-                  <RarityMenu
-                    lang={lang}
-                    open={rarityMenuOpen}
-                    setOpen={setRarityMenuOpen}
-                    signed={raritySigned}
-                    setSigned={setRaritySigned}
-                    over={rarityOver}
-                    setOver={setRarityOver}
-                    promo={rarityPromo}
-                    setPromo={setRarityPromo}
-                    ultimate={rarityUltimate}
-                    setUltimate={setRarityUltimate}
-                    rarities={rarityPick}
-                    setRarities={setRarityPick}
-                    menuRef={rarityMenuRef}
-                  />
-                  <AbilityMenu lang={lang} open={abilityMenuOpen} setOpen={setAbilityMenuOpen} value={abilityFilter} onChange={setAbilityFilter} menuRef={abilityMenuRef} />
-                  <DomainFilterRow value={domainFilter} onChange={setDomainFilter} lang={lang} />
+                <div className="toolbar filter-bar">
+                  <select className="select" aria-label={t(lang, 'catalog.allSets')} value={setFilter} onChange={(e) => setSetFilter(e.target.value)}>
+                    <option value="">{t(lang, 'catalog.allSets')}</option>
+                    {Object.entries(sets).map(([sid, name]) => (
+                      <option key={sid} value={sid}>{name}</option>
+                    ))}
+                  </select>
+                  <CardFilters lang={lang} value={cardFilter} onChange={setCardFilter} cards={pool} keywords={keywordsById} />
                 </div>
+                {hits.length === 0 && <NoHits lang={lang} text={t(lang, 'collection.emptyFilter')} reset={resetFilters} />}
                 <Glide className="list">
-                  {pick.map((c) => pickerCard(c, {
+                  {hits.slice(0, 120).map((c) => pickerCard(c, {
                     owns: ownedQty(collection[c.id]),
                     draggable: true,
                     add: { onClick: () => bumpWish(c.id, 'qty', 1) },
@@ -4915,6 +4430,7 @@ export default function App() {
                 <h2>{sets[binderView] || binderView}<small>{binderView}</small></h2>
                 {activeBinderProgress && <p><SetCounts lang={lang} s={activeBinderProgress} /><span>{setRest(lang, activeBinderProgress)}</span></p>}
               </div>
+              <FilterHits lang={lang} n={binderCards.length} on={filtering} reset={resetFilters} />
               <SearchInput
                 wrapClassName="binder-search"
                 lang={lang}
@@ -4967,34 +4483,11 @@ export default function App() {
               <button type="button" className="btn" onClick={openMissingExport} title={t(lang, 'missing.btnTitle')}>
                 <Icon name="external-link" />{t(lang, binderMissingFoil ? 'missing.btnFoil' : 'missing.btn')}
               </button>
-              <RarityMenu
-                lang={lang}
-                open={rarityMenuOpen}
-                setOpen={setRarityMenuOpen}
-                signed={raritySigned}
-                setSigned={setRaritySigned}
-                over={rarityOver}
-                setOver={setRarityOver}
-                promo={rarityPromo}
-                setPromo={setRarityPromo}
-                ultimate={rarityUltimate}
-                setUltimate={setRarityUltimate}
-                rarities={rarityPick}
-                setRarities={setRarityPick}
-                menuRef={rarityMenuRef}
-              />
-              <AbilityMenu lang={lang} open={abilityMenuOpen} setOpen={setAbilityMenuOpen} value={abilityFilter} onChange={setAbilityFilter} menuRef={abilityMenuRef} />
-              <DomainFilterRow value={domainFilter} onChange={setDomainFilter} lang={lang} />
-              <CostFilterRow value={costFilter} onChange={setCostFilter} lang={lang} />
+              <CardFilters lang={lang} value={cardFilter} onChange={setCardFilter} cards={binderPool} keywords={keywordsById} costs />
             </div>
 
             <div className="binder-scroll">
-            {binderCards.length === 0 && (
-              <div className="empty">
-                {t(lang, 'collection.emptyFilter')}
-              </div>
-            )}
-
+            {binderCards.length === 0 && <NoHits lang={lang} text={t(lang, 'collection.emptyFilter')} reset={resetFilters} />}
             <Glide className="grid" view={binderView}>
               {(binderAll === binderView ? binderCards : binderCards.slice(0, Math.max(60, Math.ceil((innerWidth * innerHeight) / 60000)))).map((c) => {
                 const o = collection[c.id] || NONE
@@ -5029,19 +4522,20 @@ export default function App() {
                 value={q}
                 onChange={setQ}
               />
-              <select className="select" style={{ maxWidth: 180 }} value={setFilter} onChange={(e) => setSetFilter(e.target.value)}>
+              <FilterHits lang={lang} n={catalogCards.length} on={filtering} reset={resetFilters} />
+              <select className="select" style={{ maxWidth: 165 }} value={setFilter} onChange={(e) => setSetFilter(e.target.value)}>
                 <option value="">{t(lang, 'catalog.allSets')}</option>
                 {Object.entries(sets).map(([id, name]) => (
                   <option key={id} value={id}>{id} - {name}</option>
                 ))}
               </select>
-              <select className="select" style={{ maxWidth: 150 }} value={typeFilter} onChange={(e) => setTypeFilter(e.target.value)}>
+              <select className="select" style={{ maxWidth: 140 }} value={typeFilter} onChange={(e) => setTypeFilter(e.target.value)}>
                 <option value="">{t(lang, 'catalog.allTypes')}</option>
                 {allTypes.map((ty) => (
                   <option key={ty} value={ty}>{ty}</option>
                 ))}
               </select>
-              <select className="select" style={{ maxWidth: 190 }} aria-label={t(lang, 'owned.sort')} value={ownedSort} onChange={(e) => setOwnedSort(e.target.value as typeof ownedSort)}>
+              <select className="select" style={{ maxWidth: 175 }} aria-label={t(lang, 'owned.sort')} value={ownedSort} onChange={(e) => setOwnedSort(e.target.value as typeof ownedSort)}>
                 <option value="set">{t(lang, 'owned.sortSet')}</option>
                 <option value="price-desc">{t(lang, 'owned.sortPriceDesc')}</option>
                 <option value="price-asc">{t(lang, 'owned.sortPriceAsc')}</option>
@@ -5051,38 +4545,21 @@ export default function App() {
               </button>
             </div>
             <div className="toolbar filter-bar">
-              <RarityMenu
-                lang={lang}
-                open={rarityMenuOpen}
-                setOpen={setRarityMenuOpen}
-                signed={raritySigned}
-                setSigned={setRaritySigned}
-                over={rarityOver}
-                setOver={setRarityOver}
-                promo={rarityPromo}
-                setPromo={setRarityPromo}
-                ultimate={rarityUltimate}
-                setUltimate={setRarityUltimate}
-                rarities={rarityPick}
-                setRarities={setRarityPick}
-                menuRef={rarityMenuRef}
-              />
-              <AbilityMenu lang={lang} open={abilityMenuOpen} setOpen={setAbilityMenuOpen} value={abilityFilter} onChange={setAbilityFilter} menuRef={abilityMenuRef} />
-              <button type="button" className={`chip ${ownedOnly ? 'active' : ''}`} aria-pressed={ownedOnly} onClick={() => setOwnedOnly((v) => !v)}>
-                <Icon name="check" />{t(lang, 'catalog.ownedOnly')}
-              </button>
-              <button type="button" className={`chip ${ownedBorrowedOnly ? 'active' : ''}`} aria-pressed={ownedBorrowedOnly} onClick={() => setOwnedBorrowedOnly((v) => !v)}>
-                <Icon name="lend" />{t(lang, 'owned.borrowedOnly')}
-              </button>
-              <button type="button" className={`chip ${ownedNotInDeck ? 'active' : ''}`} aria-pressed={ownedNotInDeck} title={t(lang, 'owned.notInDeckHint')} onClick={() => setOwnedNotInDeck((v) => !v)}>
-                <Icon name="deck" />{t(lang, 'owned.notInDeck')}
-              </button>
-              <DomainFilterRow value={domainFilter} onChange={setDomainFilter} lang={lang} />
-              <CostFilterRow value={costFilter} onChange={setCostFilter} lang={lang} />
+              <CardFilters lang={lang} value={cardFilter} onChange={setCardFilter} cards={catalogPool} keywords={keywordsById} costs>
+                <button type="button" className={`chip ${ownedOnly ? 'active' : ''}`} aria-pressed={ownedOnly} onClick={() => setOwnedOnly((v) => !v)}>
+                  <Icon name="check" />{t(lang, 'catalog.ownedOnly')}
+                </button>
+                <button type="button" className={`chip ${ownedBorrowedOnly ? 'active' : ''}`} aria-pressed={ownedBorrowedOnly} onClick={() => setOwnedBorrowedOnly((v) => !v)}>
+                  <Icon name="lend" />{t(lang, 'owned.borrowedOnly')}
+                </button>
+                <button type="button" className={`chip ${ownedNotInDeck ? 'active' : ''}`} aria-pressed={ownedNotInDeck} title={t(lang, 'owned.notInDeckHint')} onClick={() => setOwnedNotInDeck((v) => !v)}>
+                  <Icon name="deck" />{t(lang, 'owned.notInDeck')}
+                </button>
+              </CardFilters>
             </div>
 
-            {catalogCards.length === 0 && <div className="empty">{t(lang, ownedOnly && !totals.unique ? 'collection.emptyNone' : 'collection.emptyFilter')}</div>}
-            <Glide className="grid">{catalogAll ? catalogGrid : catalogGrid.slice(0, 36)}</Glide>
+            {catalogCards.length === 0 && <NoHits lang={lang} text={t(lang, shown.ownedOnly && !totals.unique ? 'collection.emptyNone' : 'collection.emptyFilter')} reset={resetFilters} />}
+            <Glide className="grid">{catalogGrid}</Glide>
           </>
         )}
 
@@ -5156,12 +4633,12 @@ export default function App() {
                   <h2>{t(lang, 'sales.viewCart')}</h2>
                   {ids.length > 0 && <p>{copyCount} {cardWord(lang, copyCount)}{total > 0 && ` · ~${fmtEur(lang, total)}`}</p>}
                 </div>
+                <button type="button" className="btn" title={t(lang, 'list.title')} aria-label={t(lang, 'list.title')} onClick={() => setListAsk('sale')}><Icon name="list-plus" /><span>{t(lang, 'list.title')}</span></button>
                 {ids.length > 0 && (
                   <button type="button" className="btn" title={t(lang, 'sales.exportHint')} aria-label={t(lang, 'cm.sellBtn')} onClick={openSellExport}><Icon name="file-down" /><span>{t(lang, 'cm.sellBtn')}</span></button>
                 )}
                 {poolToggle()}
               </div>
-              {saleReport && <p className="help" role="status">{saleReport}</p>}
               <div className="list">
                 {ids.length === 0 && <div className="empty">{t(lang, 'sales.emptyCart')}</div>}
                 <div className="art-rows" data-glide="">
@@ -5260,28 +4737,13 @@ export default function App() {
                     ),
                   })
                 }), (
-                  <div className="empty">
-                    {ownedCards.length === 0 && saleOwnedOnly ? t(lang, 'sales.noOwned') : t(lang, 'sales.noHits', { q: saleQ.trim() })}
-                    {saleOwnedOnly && <p><button type="button" className="btn small" onClick={() => setSaleOwnedOnly(false)}>{t(lang, 'sales.searchAll')}</button></p>}
-                  </div>
+                  <NoHits
+                    lang={lang}
+                    text={ownedCards.length === 0 && saleOwnedOnly ? t(lang, 'sales.noOwned') : t(lang, 'sales.noHits', { q: saleQ.trim() })}
+                    all={saleOwnedOnly ? () => setSaleOwnedOnly(false) : undefined}
+                  />
                 ))}
               </Glide>
-              <details className="sale-paste">
-                <summary><Icon name="chevron-right" size={14} />{t(lang, 'sales.pasteTitle')}</summary>
-                <div className="quick-import">
-                  <textarea
-                    className="field"
-                    rows={2}
-                    aria-label={t(lang, 'sales.pasteTitle')}
-                    value={salePaste}
-                    onChange={(e) => setSalePaste(e.target.value)}
-                    placeholder={t(lang, 'sales.pastePh')}
-                  />
-                  <button className="btn primary small" disabled={!salePaste.trim()} onClick={applySalePaste}>
-                    <Icon name="plus" />{t(lang, 'sales.toCart')}
-                  </button>
-                </div>
-              </details>
             </section>
           </div>
           )
@@ -5296,7 +4758,7 @@ export default function App() {
             onDelete={(entry) => {
               const i = soldLog.indexOf(entry)
               setSoldLog((log) => log.filter((x) => x.id !== entry.id))
-              setUndo({ key: entry.id, icon: 'trash', title: t(lang, 'sold.deleted', { name: entry.name }), text: t(lang, 'sold.deletedHint'), back: () => setSoldLog((log) => [...log.slice(0, i), entry, ...log.slice(i)]) })
+              say({ icon: 'trash', title: t(lang, 'sold.deleted', { name: entry.name }), text: t(lang, 'sold.deletedHint'), back: () => changeList(() => setSoldLog((log) => [...log.slice(0, i), entry, ...log.slice(i)])) })
             }}
             onSell={() => setSalesView('cart')}
           />
@@ -5312,7 +4774,7 @@ export default function App() {
                 {deckUndoOn && (
                   <button type="button" className="btn" onClick={restoreDecks}><Icon name="undo" />{t(lang, 'decks.restore')}</button>
                 )}
-                <button type="button" className="btn icon ghost wipe" disabled={decks.length === 0} title={t(lang, 'decks.deleteAll')} aria-label={t(lang, 'decks.deleteAll')} onClick={() => setDeckConfirm({ kind: 'all' })}>
+                <button type="button" className="btn icon ghost wipe" disabled={decks.length === 0} title={t(lang, 'decks.deleteAll')} aria-label={t(lang, 'decks.deleteAll')} onClick={deleteAllDecks}>
                   <Icon name="trash" />
                 </button>
                 <button className="btn primary" onClick={newDeck}><Icon name="plus" />{t(lang, 'decks.new')}</button>
@@ -5329,7 +4791,7 @@ export default function App() {
                         count={s.decks.length}
                         onToggle={() => { if (s.group && !deckDragged.current) toggleGroup(s.group) }}
                         onRename={(name) => setDeckGroups((prev) => prev.map((g) => (g.id === s.group?.id ? { ...g, name } : g)))}
-                        onDelete={() => { if (s.group) { if (s.decks.length) setDeckConfirm({ kind: 'group', id: s.group.id, name: s.group.name }); else dropGroup(s.group.id) } }}
+                        onDelete={() => { if (s.group) deleteGroup(s.group) }}
                         onGrab={(e) => { if (s.group) sortByHand(e, s.group.id, 'group') }}
                       />
                     )}
@@ -5423,7 +4885,7 @@ export default function App() {
                                       type="button"
                                       className="btn small ghost"
                                       aria-label={t(lang, 'decks.import')}
-                                      onClick={() => unfold(rowList('decks'), () => { setDeckImportOpen((v) => !v); setDeckImportText('') })}
+                                      onClick={() => setListAsk('deck')}
                                     >
                                       <Icon name="download" /><span>{t(lang, 'decks.import')}</span>
                                     </button>
@@ -5432,7 +4894,7 @@ export default function App() {
                                       className="btn small icon danger deck-trash"
                                       title={t(lang, 'decks.delete')}
                                       aria-label={t(lang, 'decks.delete')}
-                                      onClick={() => setDeckConfirm({ kind: 'one', id: d.id, name: d.name })}
+                                      onClick={() => deleteDeck(d)}
                                     >
                                       <Icon name="trash" size={16} />
                                     </button>
@@ -5495,7 +4957,7 @@ export default function App() {
                                     aria-label={t(lang, 'decks.delete')}
                                     onClick={(e) => {
                                       e.stopPropagation()
-                                      setDeckConfirm({ kind: 'one', id: d.id, name: d.name })
+                                      deleteDeck(d)
                                     }}
                                   >
                                     <Icon name="trash" size={16} />
@@ -5539,7 +5001,7 @@ export default function App() {
               </div>
               <Glide className="list" box={deckPool} view={`${activeDeckId}|${activeSection}`} onScroll={(e) => { poolPlaces.current.top[activeSection] = e.currentTarget.scrollTop }}>
                 {!activeDeck ? <div className="empty">{t(lang, 'decks.pickFirst')}</div>
-                : sectionNeedsLegend(activeSection) && !hasLegend(activeDeck.cards) ? <div className="empty deck-gate">{t(lang, 'decks.legendLocked')}</div>
+                : sectionNeedsLegend(activeSection) && !hasLegend(activeDeck.cards) ? <div className="empty"><Icon name="card-missing" size={30} /><button type="button" className="btn small" onClick={toLegend}>{t(lang, 'decks.legendLocked')}</button></div>
                 : orElse(cards
                   .filter((c) => {
                     if (!cardFitsSection(c, activeSection)) return false
@@ -5551,10 +5013,7 @@ export default function App() {
                       const domains = getLegendDomains(activeDeck.cards, byId)
                       if (domains && !cardMatchesLegendDomains(c, domains)) return false
                     }
-                    if (activeSection === 'legend') {
-                      const required = requiredDomainsFromDeck(activeDeck.cards, byId)
-                      if (!legendCoversRequiredDomains(c, required)) return false
-                    }
+                    if (activeSection === 'legend' && !legendCoversRequiredDomains(c, legendNeeds)) return false
                     return cardMatchesQuery(c, q)
                   })
                   .slice(0, 100)
@@ -5574,7 +5033,15 @@ export default function App() {
                         title: locked ? t(lang, 'decks.legendLocked') : full ? t(lang, 'decks.limitReached', { cap: SECTION_CAPS[activeSection] }) : undefined,
                       },
                     })
-                  }), <div className="empty">{q.trim() ? t(lang, 'decks.noHits', { q: q.trim(), section: SECTION_LABEL[activeSection] }) : t(lang, 'invest.none')}</div>)}
+                  }), (
+                    <NoHits
+                      lang={lang}
+                      text={activeSection === 'legend' && legendNeeds.length && (q.trim() || !deckOwnedOnly)
+                        ? t(lang, q.trim() ? 'decks.noLegendFor' : 'decks.noLegend', { q: q.trim(), domains: listed(lang, legendNeeds) })
+                        : q.trim() ? t(lang, 'decks.noHits', { q: q.trim(), section: SECTION_LABEL[activeSection] }) : t(lang, deckOwnedOnly ? 'decks.noneOwned' : 'invest.none')}
+                      all={deckOwnedOnly ? () => setDeckOwnedOnly(false) : undefined}
+                    />
+                  ))}
               </Glide>
             </section>
           </div>
@@ -5598,7 +5065,7 @@ export default function App() {
                   <button type="button" className="btn" onClick={restoreBorrowed}><Icon name="undo" />{t(lang, 'decks.restore')}</button>
                 )}
                 {borrowed.length > 0 && (
-                  <button type="button" className="btn icon ghost wipe" title={t(lang, 'borrowed.deleteAll')} aria-label={t(lang, 'borrowed.deleteAll')} onClick={() => setDeckConfirm({ kind: 'borrowAll' })}>
+                  <button type="button" className="btn icon ghost wipe" title={t(lang, 'borrowed.deleteAll')} aria-label={t(lang, 'borrowed.deleteAll')} onClick={deleteAllEntries}>
                     <Icon name="trash" />
                   </button>
                 )}
@@ -5661,14 +5128,14 @@ export default function App() {
                                   type="button"
                                   className="btn small ghost"
                                   aria-label={t(lang, 'borrowed.import')}
-                                  onClick={() => unfold(rowList('borrowed'), () => { setBorrowImportOpen((v) => !v); setBorrowImportText('') })}
+                                  onClick={() => setListAsk('borrowed')}
                                 ><Icon name="download" /><span>{t(lang, 'borrowed.import')}</span></button>
                                 <button
                                   type="button"
                                   className="btn small icon danger deck-trash"
                                   title={t(lang, 'borrowed.delete')}
                                   aria-label={t(lang, 'borrowed.delete')}
-                                  onClick={() => setDeckConfirm({ kind: 'borrow', id: g.id, name: g.name })}
+                                  onClick={() => deleteEntry(g)}
                                 ><Icon name="trash" size={16} /></button>
                               </div>
                             </div>
@@ -5693,7 +5160,7 @@ export default function App() {
                                   type="button"
                                   className="btn small"
                                   title={t(lang, from ? 'borrowed.keepTitle' : 'borrowed.gaveTitle')}
-                                  onClick={() => setDeckConfirm({ kind: 'settle', id: g.id, what: t(lang, 'borrowed.allOf', { n: count, name: g.name }), ids: g.cards.map((c) => c.id), from })}
+                                  onClick={() => settleCards(g)}
                                 ><Icon name={from ? 'card-plus' : 'lend'} />{t(lang, from ? 'borrowed.keepAll' : 'borrowed.gaveAll')}</button>
                               )}
                             </div>
@@ -5710,7 +5177,7 @@ export default function App() {
                               aria-label={t(lang, 'borrowed.delete')}
                               onClick={(e) => {
                                 e.stopPropagation()
-                                setDeckConfirm({ kind: 'borrow', id: g.id, name: g.name })
+                                deleteEntry(g)
                               }}
                             >
                               <Icon name="trash" size={16} />
@@ -5721,33 +5188,6 @@ export default function App() {
                       </div>
                       {expanded && (
                         <div className="deck-acc-body">
-                          {borrowImportOpen && (
-                            <div className="deck-import-box">
-                              <p className="help" style={{ margin: 0 }}>{t(lang, 'borrowed.importHint')}</p>
-                              <textarea
-                                className="field"
-                                placeholder={"Champion:\n1 Rengar, Trophy Hunter\n\nCards:\n1 Darius, Trifarian\n2 Ferrous Forerunner\n\nBattlefields:\n1 Emperor's Dais"}
-                                value={borrowImportText}
-                                onChange={(e) => setBorrowImportText(e.target.value)}
-                                rows={10}
-                              />
-                              <div className="toolbar" style={{ marginBottom: 0 }}>
-                                <button
-                                  className="btn primary"
-                                  disabled={!borrowImportText.trim()}
-                                  onClick={() => runBorrowImport(borrowImportText)}
-                                ><Icon name="download" />{t(lang, 'borrowed.importBtn')}</button>
-                              </div>
-                            </div>
-                          )}
-
-                          {borrowNotice && (
-                            <div className="deck-notice" role="status">
-                              <span>{borrowNotice}</span>
-                              <button type="button" className="btn small" onClick={() => unfold(rowList('borrowed'), () => setBorrowNotice(null))}><Icon name="check" />OK</button>
-                            </div>
-                          )}
-
                           {!g.cards.length && <div className="empty">{t(lang, 'borrowed.emptyCards')}</div>}
                           <div className="art-rows" data-glide="">
                             {[...g.cards].reverse().map((bc) => {
@@ -5764,7 +5204,7 @@ export default function App() {
                                   eur={lentEur(bc.id)}
                                   onBump={(delta) => (bc.qty + delta < 1 ? returnCard(g, bc.id) : bumpBorrowedCard(bc.id, delta))}
                                   onBack={() => returnCard(g, bc.id)}
-                                  onSettle={() => setDeckConfirm({ kind: 'settle', id: g.id, what: `${bc.qty}× ${displayCardName(c)}`, ids: [bc.id], from })}
+                                  onSettle={() => settleCards(g, [bc.id])}
                                   {...removeDragProps('borrow', () => (bc.qty > 1 ? bumpBorrowedCard(bc.id, -1) : returnCard(g, bc.id)))}
                                 />
                               )
@@ -5812,7 +5252,7 @@ export default function App() {
                     return cardMatchesQuery(c, query)
                   })
                   if (owned.length === 0) {
-                    return <div className="empty">{t(lang, 'borrowed.noneOwned')}</div>
+                    return <NoHits lang={lang} text={t(lang, from ? 'collection.emptyFilter' : 'borrowed.noneOwned')} reset={filtering ? resetFilters : undefined} />
                   }
                   return owned.slice(0, 120).map((c) => {
                     const room = remainingToLend(c.id)
@@ -5854,216 +5294,7 @@ export default function App() {
         {tab === 'stores' && storeView === 'roadmap' && <RoadmapView lang={lang} cards={cards} sets={sets} openLink={openLink} />}
 
         {tab === 'stores' && storeView === 'stores' && (
-          <div className="stores-page sub-view">
-            <div className="stores-search">
-              <div className="stores-search-row">
-              <SearchInput
-                className="field stores-query"
-                wrapClassName="stores-query-wrap"
-                lang={lang}
-                value={storeQuery}
-                onChange={setStoreQuery}
-                onKeyDown={(e) => { if (e.key === 'Enter') void runStoreSearch() }}
-                placeholder={t(lang, 'stores.queryPh')}
-                aria-label={t(lang, 'stores.query')}
-              />
-              <button
-                type="button"
-                className={`btn icon${storeHome && storeHome === storeQuery.trim() ? ' on' : ''}`}
-                title={storeHome ? t(lang, 'stores.homeIs', { place: storeHome }) : t(lang, 'stores.homeHint')}
-                aria-label={storeHome ? t(lang, 'stores.homeIs', { place: storeHome }) : t(lang, 'stores.homeHint')}
-                onClick={() => saveStoreHome()}
-              >
-                <Icon name="map-pin" size={16} />
-              </button>
-              <div className="stores-radius-row" title={t(lang, 'stores.radius')}>
-                <input
-                  type="range"
-                  className="stores-km-slider"
-                  min={STORE_RADIUS_KM_MIN}
-                  max={STORE_RADIUS_KM_MAX}
-                  step={1}
-                  value={storeKm}
-                  disabled={storeAllGermany}
-                  onChange={(e) => setStoreKmFromUi(Number(e.target.value))}
-                  aria-label={t(lang, 'stores.radius')}
-                />
-                <input
-                  type="number"
-                  className="field stores-km-input"
-                  min={STORE_RADIUS_KM_MIN}
-                  max={STORE_RADIUS_KM_MAX}
-                  value={storeKm}
-                  disabled={storeAllGermany}
-                  onChange={(e) => {
-                    const n = Number(e.target.value)
-                    if (!Number.isFinite(n)) return
-                    setStoreKmFromUi(n)
-                  }}
-                  onBlur={() => setStoreKmFromUi(storeKm)}
-                  onKeyDown={(e) => { if (e.key === 'Enter') void runStoreSearch() }}
-                />
-                <span className="sub stores-km-unit">{t(lang, 'stores.kmUnit')}</span>
-              </div>
-              <button
-                type="button"
-                className={`btn${storeAllGermany ? ' on' : ''}`}
-                aria-pressed={storeAllGermany}
-                disabled={storeBusy}
-                onClick={() => {
-                  if (storeAllGermany) {
-                    setStoreAllGermany(false)
-                    setStoreHits([])
-                    setStoreCenter(null)
-                    setStoreLabel(null)
-                    return
-                  }
-                  setStoreAllGermany(true)
-                  void runGermanySearch()
-                }}
-              ><Icon name="globe" />{t(lang, 'stores.allGermany')}</button>
-              <button className="btn primary stores-search-go" disabled={storeBusy} onClick={() => void runStoreSearch()}>
-                <Icon name="search" />{storeBusy ? t(lang, 'stores.searching') : t(lang, 'stores.search')}
-              </button>
-              </div>
-              {!storeHome && <p className="sub" style={{ margin: '-4px 12px 10px' }}>{t(lang, 'myev.homeHint')}</p>}
-              <div className="stores-search-row stores-filter-row">
-              <span className="stores-filter-label"><Icon name="calendar" size={14} />{t(lang, 'stores.filter')}</span>
-              <select
-                className="select stores-filter-select"
-                value={storeWhen}
-                aria-label={t(lang, 'stores.whenHint')}
-                title={t(lang, 'stores.whenHint')}
-                onChange={(e) => setStoreWhen(e.target.value as EventWhen)}
-              >
-                <option value="all">{t(lang, 'stores.whenAll')}</option>
-                <option value="today">{t(lang, 'stores.today')}</option>
-                <option value="tomorrow">{t(lang, 'stores.tomorrow')}</option>
-                <option value="week">{t(lang, 'stores.week')}</option>
-              </select>
-              <select
-                className="select stores-filter-select"
-                value={storeKind}
-                aria-label={t(lang, 'stores.kindHint')}
-                title={t(lang, 'stores.kindHint')}
-                onChange={(e) => setStoreKind(e.target.value as EventKind)}
-              >
-                <option value="all">{t(lang, 'stores.kindAll')}</option>
-                <option value="nexus">Nexus Night</option>
-                <option value="skirmish">Summoner Skirmish</option>
-                <option value="other">{t(lang, 'stores.kindOther')}</option>
-              </select>
-              <button
-                type="button"
-                className="btn ghost stores-official"
-                onClick={() => openLink(STORE_LOCATOR_URL)}
-              ><Icon name="external-link" />{t(lang, 'stores.openOfficial')}</button>
-              </div>
-            </div>
-            {!storeLabel && !storeError && <p className="help stores-help">{t(lang, 'stores.help')}</p>}
-            {storeError && <p className="help" style={{ color: 'var(--danger)' }}>{storeError}</p>}
-            {storeLabel && !storeError && (
-              <p className="help stores-help">{storeAllGermany ? t(lang, 'stores.allGermany') : t(lang, 'stores.near', { label: storeLabel })} · {t(lang, 'stores.results', { n: visibleStoreHits.length })}
-                {!storeAllGermany && storeKm > storeFetchedKm + 0.5 ? ` · ${t(lang, 'stores.enlargeHint')}` : ''}
-                {storeTruncated ? ` · ${t(lang, 'stores.truncated')}` : ''}
-              </p>
-            )}
-            <div className="stores-body">
-              <section className="panel stores-map-panel">
-                <StoresMap
-                  center={storeCenter}
-                  radiusKm={storeKm}
-                  hits={visibleStoreHits}
-                  fitHits={storeAllGermany}
-                  highlightId={storeHoverId}
-                  tooltipLines={storeTooltipLines}
-                  emptyHint={t(lang, 'stores.mapHint')}
-                  onPoint={setStoreHoverId}
-                  onPick={(id) => document.getElementById(`store-${id}`)?.scrollIntoView({ block: 'nearest', behavior: canFly() ? 'smooth' : 'auto' })}
-                />
-              </section>
-              <section className="panel stores-list-panel">
-                <div className="stores-results">
-                  {!storeLabel && <div className="empty">{t(lang, 'stores.listHint')}</div>}
-                  {!storeBusy && storeLabel && visibleStoreHits.length === 0 && (
-                    <div className="empty">{storeWhen !== 'all' || storeKind !== 'all' ? t(lang, 'stores.emptyWhen') : storeAllGermany ? t(lang, 'stores.emptyGermany') : t(lang, 'stores.empty')}</div>
-                  )}
-                  <Glide className="store-cards">{visibleStoreHits.map((h) => {
-                    return (
-                      <article
-                        key={h.id}
-                        id={`store-${h.id}`}
-                        className={`store-card${storeHoverId === h.id ? ' hovered' : ''}`}
-                        onMouseEnter={() => setStoreHoverId(h.id)}
-                        onMouseLeave={() => setStoreHoverId((id) => (id === h.id ? null : id))}
-                      >
-                        <div className="store-card-top">
-                          <div className="name">{h.name}</div>
-                          {h.distanceKm != null && (
-                            <div className="store-dist">{t(lang, 'stores.distance', { km: h.distanceKm.toLocaleString(lang === 'de' ? 'de-DE' : 'en-GB', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) })}</div>
-                          )}
-                        </div>
-                        <div className="store-contact">
-                          <button type="button" title={t(lang, 'stores.mapsHint')} onClick={() => openLink(mapsUrl(h))}>
-                            <Icon name="map-pinned" size={14} />{h.address?.replace(/,\s*(Germany|Deutschland)$/, '') || t(lang, 'stores.maps')}
-                          </button>
-                          {h.website && <button type="button" onClick={() => openLink(websiteUrl(h.website!))}><Icon name="external-link" size={14} />{t(lang, 'stores.website')}</button>}
-                          {h.email && <button type="button" onClick={() => openLink(`mailto:${h.email}`)}>{h.email}</button>}
-                          {h.phone && <span>{h.phone}</span>}
-                        </div>
-                        {h.events.length > 0 && (() => {
-                          const EVENT_PREVIEW = 3
-                          const eventsOpen = !!storeEventsOpen[h.id]
-                          const list = eventsOpen ? h.events : h.events.slice(0, EVENT_PREVIEW)
-                          const locale = lang === 'de' ? 'de-DE' : 'en-GB'
-                          return (
-                            <Glide as="ul" grow className="store-events">
-                              {[...list.map((ev) => {
-                                const when = ev.startsAt ? new Date(ev.startsAt) : null
-                                const fee = formatEntryFee(ev.feeMinor, ev.currency, locale) ?? t(lang, 'stores.eventFree')
-                                const kind = ev.type ? prettyEventType(ev.type) : ''
-                                const name = ev.name || kind
-                                return (
-                                  <li key={ev.id}>
-                                    <button type="button" className="store-event" onClick={() => openStoreEvent(h, ev)} title={t(lang, 'ev.openHint')}>
-                                      {when ? <DayLeaf lang={lang} at={when} month /> : <span />}
-                                      <span className="store-event-name">{name}</span>
-                                      <span className="store-event-meta">
-                                        {[
-                                          when ? `${when.toLocaleDateString(locale, { weekday: 'short' })} ${when.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' })}` : '',
-                                          name.toLowerCase().includes(kind.toLowerCase()) ? '' : kind,
-                                          fee,
-                                        ].filter(Boolean).join(' · ')}
-                                      </span>
-                                      <span className={`store-event-players${ev.registered > 0 ? ' some' : ''}`} aria-label={t(lang, 'ev.playersBtn', { n: ev.registered })}>
-                                        <Icon name="users" size={14} />{ev.capacity ? `${ev.registered} / ${ev.capacity}` : ev.registered}
-                                      </span>
-                                      <Icon name="chevron-right" size={14} />
-                                    </button>
-                                  </li>
-                                )
-                              }), h.events.length > EVENT_PREVIEW && (
-                                <li key="more">
-                                  <button
-                                    type="button"
-                                    className="store-stock-more"
-                                    onClick={() => setStoreEventsOpen((prev) => ({ ...prev, [h.id]: !eventsOpen }))}
-                                  >
-                                    <Icon name={eventsOpen ? 'chevron-up' : 'chevron-down'} size={13} />
-                                    {eventsOpen ? t(lang, 'stores.showLess') : t(lang, 'stores.moreEvents', { n: h.events.length - EVENT_PREVIEW })}
-                                  </button>
-                                </li>
-                              )]}
-                            </Glide>
-                          )
-                        })()}
-                      </article>
-                    )
-                  })}</Glide>
-                </div>
-              </section>
-            </div>
-          </div>
+          <LocalEvents lang={lang} s={localSearch} set={setLocalSearch} home={storeHome} onHome={moveHome} onOpen={setEventOpen} openLink={openLink} />
         )}
 
         {tab === 'rules' && (
@@ -6148,7 +5379,7 @@ export default function App() {
           deck={historyDeck}
           versions={deckVersions[historyDeck.id] ?? []}
           byId={byId}
-          onRestore={(v) => restoreVersion(historyDeck.id, v)}
+          onRestore={(v) => restoreVersion(historyDeck, v)}
           onCopy={(v) => copyVersion(historyDeck, v)}
           onLabel={(v, label) => setDeckVersions((prev) => labelVersion(prev, historyDeck.id, v.from, label))}
           onOpenCard={openCardLightbox}
@@ -6599,94 +5830,7 @@ export default function App() {
           </EntryWindow>
         )
       })()}
-      {deckConfirm && (
-        <div
-          className="card-lightbox"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="deck-del-title"
-          onClick={() => setDeckConfirm(null)}
-        >
-          <div className="panel confirm-box" onClick={(e) => e.stopPropagation()}>
-            <p id="deck-del-title" className="help" style={{ margin: 0 }}>
-              {deckConfirm.kind === 'all'
-                ? t(lang, 'decks.deleteAllConfirm')
-                : deckConfirm.kind === 'borrowAll'
-                  ? t(lang, 'borrowed.deleteAllConfirm')
-                  : deckConfirm.kind === 'borrow' || deckConfirm.kind === 'group'
-                    ? t(lang, deckConfirm.kind === 'group' ? 'groups.deleteConfirm' : 'borrowed.deleteConfirm', { name: deckConfirm.name })
-                    : deckConfirm.kind === 'settle'
-                    ? t(lang, deckConfirm.from ? 'borrowed.keepConfirm' : 'borrowed.gaveConfirm', { what: deckConfirm.what })
-                    : t(lang, 'decks.deleteOneConfirm', { name: deckConfirm.name })}
-            </p>
-            <div className="confirm-actions">
-              <button type="button" className="btn small" onClick={() => setDeckConfirm(null)}><Icon name="x" />{t(lang, 'decks.clearCancel')}</button>
-              {deckConfirm.kind === 'settle' ? (
-                <button type="button" className="btn small primary" onClick={applyDeckConfirm}><Icon name={deckConfirm.from ? 'card-plus' : 'lend'} />{t(lang, deckConfirm.from ? 'borrowed.keep' : 'borrowed.gave')}</button>
-              ) : (
-                <button type="button" className="btn small deck-trash" onClick={applyDeckConfirm}><Icon name="trash" />{t(lang, 'decks.clearConfirm')}</button>
-              )}
-            </div>
-          </div>
-        </div>
-      )}
-      {importMove && (
-        <div
-          className="card-lightbox"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="import-move-title"
-          onClick={() => setImportMove(null)}
-        >
-          <div className="panel confirm-box" onClick={(e) => e.stopPropagation()}>
-            <p id="import-move-title" className="help" style={{ margin: 0 }}>{t(lang, 'decks.moveAsk')}</p>
-            <div className="import-move-list">
-              {[...new Set(importMove.map((g) => g.id))].map((id) => {
-                const c = byId.get(id)
-                return (
-                  <div key={id} className="import-move-row">
-                    <span>{c ? displayCardName(c) : id}</span>
-                    <span className="card-tags">
-                      {importMove.filter((g) => g.id === id).map((g) => (
-                        <span key={g.from} className="ban-badge other-deck-badge">{t(lang, 'decks.moveFrom', { deck: decks.find((x) => x.id === g.from)?.name ?? '', n: g.qty })}</span>
-                      ))}
-                    </span>
-                  </div>
-                )
-              })}
-            </div>
-            <div className="confirm-actions">
-              <button type="button" className="btn small" onClick={() => setImportMove(null)}><Icon name="x" />{t(lang, 'decks.moveNo')}</button>
-              <button type="button" className="btn small primary" onClick={confirmImportMove}><Icon name="check" />{t(lang, 'decks.moveYes')}</button>
-            </div>
-          </div>
-        </div>
-      )}
-      {clearSec && (
-        <div
-          className="card-lightbox"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="clear-sec-title"
-          onClick={() => setClearSec(null)}
-        >
-          <div className="panel confirm-box" onClick={(e) => e.stopPropagation()}>
-            <p id="clear-sec-title" className="help" style={{ margin: 0 }}>{t(lang, 'decks.clearSectionConfirm', { section: SECTION_LABEL[clearSec] })}</p>
-            <div className="confirm-actions">
-              <button type="button" className="btn small" onClick={() => setClearSec(null)}><Icon name="x" />{t(lang, 'decks.clearCancel')}</button>
-              <button
-                type="button"
-                className="btn small deck-trash"
-                onClick={() => {
-                  const sec = clearSec
-                  setClearSec(null)
-                  clearDeckSection(sec)
-                }}
-              ><Icon name="trash" />{t(lang, 'decks.clearConfirm')}</button>
-            </div>
-          </div>
-        </div>
-      )}
+      {ask && <AskWindow lang={lang} ask={ask} onClose={() => setAsk(null)} />}
       {removing && (
         <div className="remove-hint" role="status"><Icon name="minus" size={14} />{t(lang, 'drag.removeHint')}</div>
       )}
@@ -6860,16 +6004,16 @@ export default function App() {
                   })()}
 
       {handPrompt ? (
-        <Toast key={handPrompt.id} lang={lang} icon="hand" title={t(lang, 'hand.promptTitle')} text={t(lang, 'hand.prompt', { deck: handPrompt.name })} onClose={() => setHandPromptDeckId(null)}>
+        <Toast key={handPrompt.id} lang={lang} icon="hand" title={t(lang, 'hand.promptTitle')} text={t(lang, 'hand.prompt', { deck: handPrompt.name })} ms={12000} onClose={() => setHandPromptDeckId(null)}>
           <button type="button" className="btn small primary" onClick={() => openHandTester(handPrompt)}><Icon name="hand" />{t(lang, 'hand.open')}</button>
           <button type="button" className="btn small" onClick={() => setHandPromptDeckId(null)}>{t(lang, 'hand.later')}</button>
         </Toast>
-      ) : undo ? (
-        <Toast key={undo.key} lang={lang} icon={undo.icon} title={undo.title} text={undo.text} onClose={() => setUndo(null)}>
-          <button type="button" className="btn small primary" onClick={() => changeList(() => { undo.back(); setUndo(null) })}><Icon name="undo" />{t(lang, 'sold.undo')}</button>
+      ) : note ? (
+        <Toast key={note.key} lang={lang} icon={note.icon} title={note.title} text={note.text} ms={note.back ? undefined : 5000} onClose={() => setNote(null)}>
+          {note.back && <button type="button" className="btn small primary" onClick={() => { setNote(null); note.back!() }}><Icon name="undo" />{t(lang, 'sold.undo')}</button>}
         </Toast>
       ) : tab === 'sales' && salesView !== 'review' && sourceHint && reviewStack.length > 0 && (
-        <Toast lang={lang} icon="tag" title={t(lang, reviewStack.length === 1 ? 'review.hintTitle.1' : 'review.hintTitle', { n: reviewStack.length })} text={t(lang, 'review.hint')} onClose={() => setSourceHint(false)}>
+        <Toast lang={lang} icon="tag" title={t(lang, 'review.hintTitle', { n: reviewStack.length })} text={t(lang, 'review.hint')} onClose={() => setSourceHint(false)}>
           <button type="button" className="btn small primary" onClick={() => { setSourceHint(false); setSalesView('review') }}><Icon name="tag" />{t(lang, 'sales.viewReview')}</button>
           <button type="button" className="btn small" onClick={() => setSourceHint(false)}>{t(lang, 'hand.later')}</button>
         </Toast>
@@ -6959,7 +6103,7 @@ export default function App() {
                   !foilOnly && pl?.avg30 && { k: 'card.priceAvg', v: pl.avg30 },
                   pl?.foil && { k: 'card.priceFoil', v: pl.foil },
                 ].filter(Boolean) as { k: string; v: string }[]
-                if (!tiles.length) return isPlainRune(cardLightbox) ? null : <p className="card-ocr-status muted">{t(lang, 'card.noPrice')}</p>
+                if (!tiles.length) return isPlainRune(cardLightbox) ? null : <p className="card-no-price">{t(lang, 'card.noPrice')}</p>
                 return (
                   <div className="card-price-tiles">
                     {tiles.map((x) => (
@@ -7031,6 +6175,10 @@ export default function App() {
           </div>
         </div>
       )}
+      {listAsk && (() => {
+        const place = listPlace(listAsk)
+        return place && <ListWindow lang={lang} cards={cards} place={place} onClose={() => setListAsk(null)} />
+      })()}
       {/* After the card detail, because it opens on top of it. */}
       {tradeAsk && (
         <TradeDialog

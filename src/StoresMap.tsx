@@ -1,228 +1,170 @@
 import { useEffect, useRef } from 'react'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
+import { calm } from './motion'
 import type { StoreHit } from './stores'
 
-export type MapCenter = { lat: number; lng: number }
+type Pin = { mark: L.Marker; h: StoreHit }
 
-type Props = {
-  center: MapCenter | null
+const GERMANY = L.latLngBounds([47.27, 5.87], [55.06, 15.04])
+/** Farther out than this the pins are smaller, so hundreds of them do not hide the country. */
+const FAR = 7
+/** Room around what the map shows, and how close it goes at most. */
+const FIT = { padding: [28, 28] as L.PointTuple, maxZoom: 12 }
+const around = (at: { lat: number; lng: number }, km: number) => L.latLng(at.lat, at.lng).toBounds(km * 2000)
+const icon = (size: number, className: string, html: string) => L.divIcon({ className: `stores-marker ${className}`, html, iconSize: [size, size], iconAnchor: [size / 2, size / 2] })
+const escapeHtml = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+
+/** A tooltip near the edge of the map moves over, or under its pin, instead of being cut off. Its tip stays at the pin. */
+function keepInside(tip: L.Tooltip, box: HTMLElement) {
+  const el = tip.getElement()
+  if (!el) return
+  const turn = (direction: L.Direction) => { tip.options.direction = direction; tip.options.offset = [0, direction === 'top' ? -10 : 10]; tip.update() }
+  el.style.setProperty('--over', '0px')
+  turn('top')
+  const edge = box.getBoundingClientRect()
+  if (el.getBoundingClientRect().top < edge.top + 6) turn('bottom')
+  const { left, right } = el.getBoundingClientRect()
+  el.style.setProperty('--over', `${Math.min(0, edge.right - 8 - right) + Math.max(0, edge.left + 8 - left)}px`)
+}
+
+/** The stores on a map: around a place with its radius, or all over Germany. New pins pop up, the others stay. */
+export function StoresMap({ label, center, radiusKm, hits, busy, litId, linesOf, onPoint, onPick }: {
+  label: string
+  /** null: all of Germany. */
+  center: { lat: number; lng: number } | null
   radiusKm: number
   hits: StoreHit[]
-  emptyHint: string
-  /** Fit markers and skip the radius circle (Ganz Deutschland). */
-  fitHits?: boolean
+  /** A search is running: waves go out from the place. */
+  busy: boolean
   /** Store whose pin stands out (pointer over its card in the list). */
-  highlightId?: string | null
-  /** Lines under the store name in the hover tooltip (its next events). */
-  tooltipLines?: (h: StoreHit) => string[]
+  litId: string | null
+  /** Lines under the store's name in the tooltip. */
+  linesOf: (h: StoreHit) => string[]
   /** The store under the pointer, null when it leaves the pin. */
   onPoint: (id: string | null) => void
   /** A click on a pin. */
   onPick: (id: string) => void
-}
+}) {
+  // A pin lives longer than one render, so it always calls the newest functions.
+  const calls = useRef({ linesOf, onPoint, onPick })
+  calls.current = { linesOf, onPoint, onPick }
+  const box = useRef<HTMLDivElement>(null)
+  const map = useRef<L.Map>(null)
+  const ring = useRef<L.SVGOverlay>(null)
+  const pins = useRef(new Map<string, Pin>())
+  /** The map has been somewhere: from now on it flies. */
+  const been = useRef(false)
 
-const DE_CENTER: [number, number] = [51.1657, 10.4515]
-const DE_ZOOM = 6
-
-function storeDivIcon() {
-  return L.divIcon({
-    className: 'stores-marker',
-    html: '<span class="stores-marker-dot"></span>',
-    iconSize: [18, 18],
-    iconAnchor: [9, 9],
-  })
-}
-
-function centerDivIcon() {
-  return L.divIcon({
-    className: 'stores-marker stores-marker-center',
-    html: '<span class="stores-marker-pin"></span>',
-    iconSize: [22, 22],
-    iconAnchor: [11, 11],
-  })
-}
-
-export function StoresMap({ center, radiusKm, hits, emptyHint, fitHits = false, highlightId = null, tooltipLines, onPoint, onPick }: Props) {
-  // The markers are only built for new results, so they always call the newest functions.
-  const calls = useRef({ onPoint, onPick })
-  calls.current = { onPoint, onPick }
-  const containerRef = useRef<HTMLDivElement | null>(null)
-  const mapRef = useRef<L.Map | null>(null)
-  const circleRef = useRef<L.Circle | null>(null)
-  const centerMarkerRef = useRef<L.Marker | null>(null)
-  const markersLayerRef = useRef<L.LayerGroup | null>(null)
-  const lastFitKey = useRef<string>('')
-  const markerById = useRef(new Map<string, L.Marker>())
+  function show(part: L.LatLngBounds) {
+    const m = map.current!
+    if (been.current && !calm()) {
+      // New pins wait until it has arrived.
+      const wrap = box.current!.parentElement!
+      m.flyToBounds(part, { ...FIT, duration: 0.9 })
+      wrap.dataset.flying = ''
+      m.once('moveend', () => { delete wrap.dataset.flying })
+    } else m.fitBounds(part, { ...FIT, animate: false })
+    been.current = true
+  }
 
   useEffect(() => {
-    if (!containerRef.current || mapRef.current) return
-    const map = L.map(containerRef.current, {
-      zoomControl: true,
-      attributionControl: true,
-      scrollWheelZoom: true,
-    }).setView(DE_CENTER, DE_ZOOM)
-
+    // Half steps, so Germany fills the map. Its pictures are only ever made smaller, so they stay sharp.
+    const m = L.map(box.current!, { zoomSnap: 0.5 })
+    map.current = m
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
       maxZoom: 19,
       attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
-    }).addTo(map)
-
-    markersLayerRef.current = L.layerGroup().addTo(map)
-    mapRef.current = map
-
-    const ro = new ResizeObserver(() => {
-      map.invalidateSize({ animate: false })
-    })
-    ro.observe(containerRef.current)
-
-    const t = window.setTimeout(() => map.invalidateSize({ animate: false }), 80)
-
+    }).addTo(m)
+    m.on('zoomend', () => box.current!.toggleAttribute('data-far', m.getZoom() < FAR))
+    const sized = new ResizeObserver(() => m.invalidateSize({ animate: false }))
+    sized.observe(box.current!)
     return () => {
-      window.clearTimeout(t)
-      ro.disconnect()
-      map.remove()
-      mapRef.current = null
-      circleRef.current = null
-      centerMarkerRef.current = null
-      markersLayerRef.current = null
-      lastFitKey.current = ''
+      sized.disconnect()
+      m.remove()
+      map.current = null
+      pins.current.clear()
+      been.current = false
     }
   }, [])
 
+  // The place with its radius.
   useEffect(() => {
-    const map = mapRef.current
-    const layer = markersLayerRef.current
-    if (!map || !layer) return
-
-    layer.clearLayers()
-    markerById.current.clear()
-
-    if (!center) {
-      if (circleRef.current) {
-        map.removeLayer(circleRef.current)
-        circleRef.current = null
-      }
-      if (centerMarkerRef.current) {
-        map.removeLayer(centerMarkerRef.current)
-        centerMarkerRef.current = null
-      }
-      map.setView(DE_CENTER, DE_ZOOM)
-      lastFitKey.current = ''
-      return
+    if (!center) return show(GERMANY)
+    const part = around(center, radiusKm)
+    // Leaflet stretches its own circles while it flies, lines and all. Laid over the map like a picture it stays sharp.
+    const el = document.createElement('div')
+    el.className = 'stores-ring'
+    const circle = L.svgOverlay(el as unknown as SVGElement, part).addTo(map.current!)
+    const mark = L.marker([center.lat, center.lng], { icon: icon(22, 'stores-marker-center', '<span class="stores-marker-pin"></span>'), zIndexOffset: 600, interactive: false, keyboard: false }).addTo(map.current!)
+    ring.current = circle
+    show(part)
+    return () => {
+      circle.remove()
+      mark.remove()
+      ring.current = null
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the radius has its own effect
+  }, [center])
 
-    const { lat, lng } = center
-    const meters = Math.max(500, radiusKm * 1000)
+  // The circle follows the slider. The map only follows when it does not fit any more, or has become small in it.
+  useEffect(() => {
+    const m = map.current!
+    if (!center || !ring.current) return
+    const part = around(center, radiusKm)
+    ring.current.setBounds(part)
+    if (!m.getBounds().contains(part)) return show(part)
+    const timer = window.setTimeout(() => { if (Math.min(m.getBoundsZoom(part, false, L.point(FIT.padding)), FIT.maxZoom) - m.getZoom() >= 1) show(part) }, 500)
+    return () => window.clearTimeout(timer)
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- a new place brings its own circle
+  }, [radiusKm])
 
-    if (!circleRef.current) {
-      circleRef.current = L.circle([lat, lng], {
-        radius: meters,
-        color: '#e0a33a',
-        weight: 2,
-        fillColor: '#e0a33a',
-        fillOpacity: 0.12,
-      }).addTo(map)
-    } else {
-      circleRef.current.setLatLng([lat, lng])
-      circleRef.current.setRadius(meters)
-    }
-
-    if (!centerMarkerRef.current) {
-      centerMarkerRef.current = L.marker([lat, lng], { icon: centerDivIcon(), zIndexOffset: 600 }).addTo(map)
-    } else {
-      centerMarkerRef.current.setLatLng([lat, lng])
-    }
-
-    const placed: L.LatLngTuple[] = []
+  useEffect(() => {
+    const m = map.current!
+    const gone = new Map(pins.current)
+    let fresh = 0
     for (const h of hits) {
       if (h.lat == null || h.lng == null) continue
-      placed.push([h.lat, h.lng])
-      const m = L.marker([h.lat, h.lng], { icon: storeDivIcon() })
-      m.on('mouseover', () => calls.current.onPoint(h.id))
-      m.on('mouseout', () => calls.current.onPoint(null))
-      m.on('click', () => calls.current.onPick(h.id))
-      const lines = tooltipLines?.(h) || []
-      m.bindTooltip(
-        `<strong>${escapeHtml(h.name)}</strong>` + lines.map((l) => `<br/>${escapeHtml(l)}`).join(''),
-        { direction: 'top', offset: [0, -10], className: 'stores-tooltip' },
-      )
-      markerById.current.set(h.id, m)
-      layer.addLayer(m)
+      const had = pins.current.get(h.id)
+      if (had) {
+        gone.delete(h.id)
+        if (had.h.lat !== h.lat || had.h.lng !== h.lng) had.mark.setLatLng([h.lat, h.lng])
+        had.h = h
+        continue
+      }
+      // The nearest first, one after the other.
+      const mark = L.marker([h.lat, h.lng], { icon: icon(18, '', `<span class="stores-marker-dot" style="animation-delay:${Math.min(fresh++ * 22, 440)}ms"></span>`) })
+      const pin: Pin = { mark, h }
+      pins.current.set(h.id, pin)
+      mark.on('mouseover', () => calls.current.onPoint(h.id))
+        .on('mouseout', () => calls.current.onPoint(null))
+        .on('click', () => calls.current.onPick(h.id))
+        // What it says is only put together when somebody wants to read it.
+        .bindTooltip(() => `<strong>${escapeHtml(pin.h.name)}</strong>${calls.current.linesOf(pin.h).map((l) => `<br/>${escapeHtml(l)}`).join('')}`, { direction: 'top', offset: [0, -10], className: 'stores-tooltip' })
+        .on('tooltipopen', (e) => keepInside(e.tooltip, box.current!))
+        .addTo(m)
     }
-
-    if (fitHits) {
-      if (circleRef.current) {
-        map.removeLayer(circleRef.current)
-        circleRef.current = null
-      }
-      if (centerMarkerRef.current) {
-        map.removeLayer(centerMarkerRef.current)
-        centerMarkerRef.current = null
-      }
-      const fitKey = `hits:${placed.map((pt) => pt.join(',')).join('|')}`
-      if (fitKey !== lastFitKey.current) {
-        lastFitKey.current = fitKey
-        if (placed.length) {
-          try {
-            map.fitBounds(L.latLngBounds(placed), { padding: [28, 28], maxZoom: 8 })
-          } catch {
-            map.setView(DE_CENTER, DE_ZOOM)
-          }
-        } else {
-          map.setView(DE_CENTER, DE_ZOOM)
-        }
-      }
-      map.invalidateSize({ animate: false })
-      return
+    for (const [id, { mark }] of gone) {
+      pins.current.delete(id)
+      const el = mark.getElement()
+      if (!el || calm()) { mark.remove(); continue }
+      el.classList.add('going')
+      window.setTimeout(() => mark.remove(), 170)
     }
+  }, [hits])
 
-    // Fit to circle when center changes or radius jumps a lot; avoid fighting live drag.
-    const fitKey = `${lat.toFixed(4)},${lng.toFixed(4)}`
-    if (fitKey !== lastFitKey.current) {
-      lastFitKey.current = fitKey
-      try {
-        map.fitBounds(circleRef.current.getBounds(), { padding: [28, 28], maxZoom: 12 })
-      } catch {
-        map.setView([lat, lng], 10)
-      }
-    } else if (circleRef.current) {
-      // Keep circle in view when radius grows beyond current viewport
-      const b = circleRef.current.getBounds()
-      if (!map.getBounds().contains(b)) {
-        map.fitBounds(b, { padding: [28, 28], maxZoom: 12 })
-      }
-    }
-
-    map.invalidateSize({ animate: false })
-  }, [center, radiusKm, hits, fitHits, tooltipLines])
-
-  // Only a class on the pin that stands out: rebuilding the markers would close an open tooltip. It runs after every
-  // rebuild, so the new pin gets it too.
+  // Only a class on the pin that stands out: its tooltip stays open.
   useEffect(() => {
-    const m = highlightId ? markerById.current.get(highlightId) : undefined
-    const pin = m?.getElement()
-    if (!m || !pin) return
-    pin.classList.add('stores-marker-sel')
-    m.setZIndexOffset(1000)
+    const mark = litId == null ? undefined : pins.current.get(litId)?.mark
+    const el = mark?.getElement()
+    if (!mark || !el) return
+    el.classList.add('stores-marker-sel')
+    mark.setZIndexOffset(1000)
     return () => {
-      pin.classList.remove('stores-marker-sel')
-      m.setZIndexOffset(0)
+      el.classList.remove('stores-marker-sel')
+      mark.setZIndexOffset(0)
     }
-  }, [highlightId, center, radiusKm, hits, fitHits, tooltipLines])
+  }, [litId, hits])
 
-  return (
-    <div className="stores-map-wrap">
-      <div ref={containerRef} className="stores-map" role="img" aria-label="map" />
-      {!center && <div className="stores-map-empty">{emptyHint}</div>}
-    </div>
-  )
-}
-
-function escapeHtml(s: string) {
-  return s
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
+  return <div className={`stores-map-wrap${busy ? ' searching' : ''}`}><div ref={box} className="stores-map" role="img" aria-label={label} /></div>
 }

@@ -14,11 +14,6 @@ export const OPENING_HAND_SIZE = 4
 /** Max cards set aside in the mulligan (Core Rules 117.1). */
 export const MULLIGAN_MAX = 2
 
-/** Sections that form the draw library (Main Deck only).
- * Champion starts face-up on the board and is never in the opening/draw pile.
- * Legend / Battlefield / Rune / Sideboard stay excluded. */
-export const DRAW_POOL_SECTIONS = new Set(['main'] as const)
-
 /** Expand one deck section by qty into a multiset of card ids. */
 function expandSection(cards: DeckCard[], section: 'main' | 'rune'): string[] {
   const pool: string[] = []
@@ -30,7 +25,7 @@ function expandSection(cards: DeckCard[], section: 'main' | 'rune'): string[] {
   return pool
 }
 
-/** Expand Main Deck by qty into a multiset of card ids (Champion excluded). */
+/** The Main Deck as card ids, one per copy. The Champion is not in it: it starts face up on the board. */
 export function buildDrawPool(cards: DeckCard[]): string[] {
   return expandSection(cards, 'main')
 }

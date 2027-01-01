@@ -40,6 +40,9 @@ jobs:
           node --experimental-strip-types scripts/check_stores.mjs
           node --experimental-strip-types scripts/check_playerrecords.mjs
           node --experimental-strip-types scripts/check_eventsheet.mjs
+          node --experimental-strip-types scripts/check_cardlist.mjs
+          node --experimental-strip-types scripts/check_cardfilter.mjs
+          node --experimental-strip-types scripts/check_i18n.mjs
           node --experimental-strip-types scripts/check_decks.mjs
           node --experimental-strip-types scripts/check_matchups.mjs
           node --experimental-strip-types scripts/check_sideboard.mjs
