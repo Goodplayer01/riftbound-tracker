@@ -8,8 +8,7 @@ import type { Card } from './types'
 
 /** The art of a card as the ground of a strip, and its kind for the colour of the edge. */
 export function stripLook(card: Card) {
-  // The Promos' Battlefields come as upright files.
-  const kind = card.types.includes('Battlefield') ? `field${card.set === 'PROMO' ? ' upright' : ''}` : curveType(card).toLowerCase()
+  const kind = card.types.includes('Battlefield') ? 'field' : curveType(card).toLowerCase()
   return { className: `strip kind-${kind}`, style: { backgroundImage: `url("${cardThumb(card)}")` } }
 }
 

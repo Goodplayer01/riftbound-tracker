@@ -6,6 +6,22 @@ export const RELEASES_URL = 'https://github.com/Goodplayer01/riftbound-tracker/r
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '3.0.11',
+    date: '2027-01-02',
+    de: [
+      'Deck Curve ist komplett neu: Die Kurve besteht jetzt aus den Karten deines Decks, nach Energy oder Might. Klick an, was du ziehen willst, und du siehst, wie sicher du es bis zu welchem Zug hast. Daneben steht, wie oft deine Runes rechtzeitig passen und ob eine andere Aufteilung besser wäre',
+      'Matchup auch: Du siehst auf einen Blick, gegen welche Legends du es schwer hast und gegen welche leicht. Je größer das Gesicht, desto öfter wird sie gespielt. Deinen Plan stellst du zusammen, indem du die Karten anklickst, und alle Pläne stehen in der Übersicht',
+      'Neu unter Events & Termine: „Meta“ zeigt, was auf Turnieren in Deutschland und Europa gespielt wird, welche Legends gewinnen und welches deiner Decks dagegen am besten steht',
+      'Alle Zahlen und Listen dafür kommen direkt von Riot und nur aus der Zeit seit dem Ban am 23. November. Ältere Ergebnisse zählen nicht mehr mit, neue kommen jeden Tag dazu',
+    ],
+    en: [
+      'Deck Curve is all new: the curve is now made of your deck\'s own cards, by Energy or Might. Click what you want to draw and you see how likely you have it by which turn. Beside it you see how often your runes are there in time and whether another split would be better',
+      'So is Matchup: one look shows which Legends are hard for you and which are easy. The bigger the face, the more people play it. You put your plan together by clicking the cards, and all your plans are in the overview',
+      'New under Events & Dates: "Meta" shows what is played at tournaments in Germany and Europe, which Legends win and which of your decks stands best against that',
+      'All numbers and lists for this come straight from Riot and only from the time since the bans of 23 November. Older results no longer count, and new ones come in every day',
+    ],
+  },
+  {
     version: '3.0.10',
     date: '2027-01-02',
     de: [

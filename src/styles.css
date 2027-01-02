@@ -3332,7 +3332,6 @@ circle.rec-go { stroke: var(--accent); }
   transition: opacity .2s var(--ease), filter .2s var(--ease);
 }
 .strip.kind-field { background-position-y: 44%; background-size: 112%; }
-.strip.upright { background-size: 172%; }
 .strip::before { content: ""; position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(90deg, rgb(13 13 15 / .9), rgb(13 13 15 / .72) 46%, rgb(13 13 15 / .24) 82%, rgb(13 13 15 / .52)); box-shadow: inset 4px 0 0 var(--type), inset 0 0 0 1px rgb(255 255 255 / .09); transition: box-shadow .18s var(--ease); }
 .strip > * { position: relative; flex: none; text-shadow: 0 1px 3px rgb(0 0 0 / .9); }
 .strip > span { flex: 1; min-width: 0; overflow: hidden; line-height: 1.25; text-overflow: ellipsis; white-space: nowrap; }
@@ -3523,10 +3522,11 @@ textarea.field.vs-note { width: calc(100% - 12px); min-height: 64px; margin: 6px
 .meta-one > header > .legend-art { width: min(46%, 270px); }
 .meta-one h3 { margin: 0; font-size: 22px; letter-spacing: -.025em; line-height: 1.2; }
 .meta-one h3 > small { display: block; color: rgb(255 255 255 / .74); font-size: 13px; font-weight: 500; letter-spacing: 0; }
-.meta-one > header > p { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 6px; margin: 0; color: rgb(255 255 255 / .74); font-size: 13px; }
+.meta-one > header > p { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 6px; margin: 0; color: rgb(255 255 255 / .78); font-size: 13px; text-shadow: 0 1px 8px rgb(0 0 0 / .75); }
 .meta-one > header > p > b { min-width: 0; margin-right: 4px; font-size: 26px; letter-spacing: -.04em; line-height: 1.1; }
 .meta-tools { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
-.meta-tools > .btn { max-width: 190px; overflow: hidden; }
+.meta-tools > .btn { max-width: 190px; }
+.meta-tools > .btn > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .meta-one > .cf { flex: none; margin-bottom: 36px; }
 @keyframes meta-art { from { opacity: 0; transform: translateX(26px); } }
 @media (prefers-reduced-motion: no-preference) { .meta-one > header > :is(.ambient, .legend-art), .meta-tile > .legend-art { animation: meta-art .5s var(--spring) backwards; } }

@@ -161,9 +161,11 @@ export function MetaView({ lang, cards, decks, textOf, onOpenCard, onMatchup, op
           </header>
           <div className="meta-tools">
             <div className="hand-seg" role="group">
-              {(['matchups', 'deck'] as const).map((x) => <button key={x} type="button" className={part === x ? 'active' : ''} aria-pressed={part === x} onClick={() => setPart(x)}>{x === 'deck' ? 'Deck' : 'Matchups'}</button>)}
+              {/* Germany's own matches are too few for single pairs (chances), so these are always from all of Europe. */}
+              <button type="button" className={part === 'matchups' ? 'active' : ''} aria-pressed={part === 'matchups'} title={t(lang, 'mu.expectedHint')} onClick={() => setPart('matchups')}>{area === 'de' ? t(lang, 'meta.matchups') : 'Matchups'}</button>
+              <button type="button" className={part === 'deck' ? 'active' : ''} aria-pressed={part === 'deck'} onClick={() => setPart('deck')}>Deck</button>
             </div>
-            {own.filter((d) => d.full === shown.name).slice(0, 2).map((d) => <button key={d.id} type="button" className="btn small" title={t(lang, 'decks.matchupTitle')} onClick={() => onMatchup(d.id)}><Icon name="swords" />{d.name}</button>)}
+            {own.filter((d) => d.full === shown.name).slice(0, 2).map((d) => <button key={d.id} type="button" className="btn small" title={t(lang, 'decks.matchupTitle')} onClick={() => onMatchup(d.id)}><Icon name="swords" /><span>{d.name}</span></button>)}
           </div>
           {part === 'deck'
             ? <div key={shown.name} className="meta-deck"><TopList lang={lang} legend={shown.card} name={shown.name} lists={lists} failed={noLists} cardOf={cardOf} textOf={textOf} onOpenCard={onOpenCard} openLink={openLink} /></div>

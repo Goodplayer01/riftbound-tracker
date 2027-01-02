@@ -211,11 +211,15 @@ export function MatchupView({ lang, deck, legend, champion, cards, main, side, b
             return (
               <li key={s.name}>
                 <CardStrip card={s.card} n={s.qty} cost onClick={() => onOpenCard(s.card)} />
-                <Icon name="swap" size={16} />
-                <div>
-                  {s.instead.map((i) => { const c = byName(i.name); return c && <CardStrip key={i.name} card={c} n={i.qty} cost className="gone" onClick={() => onOpenCard(c)} /> })}
-                  {ownTop && s.instead.reduce((n, i) => n + i.qty, 0) < s.qty && <span className="vs-room">{t(lang, 'mu.sugRoom')}</span>}
-                </div>
+                {ownTop && (
+                  <>
+                    <Icon name="swap" size={16} />
+                    <div>
+                      {s.instead.map((i) => { const c = byName(i.name); return c && <CardStrip key={i.name} card={c} n={i.qty} cost className="gone" onClick={() => onOpenCard(c)} /> })}
+                      {s.instead.reduce((n, i) => n + i.qty, 0) < s.qty && <span className="vs-room">{t(lang, 'mu.sugRoom')}</span>}
+                    </div>
+                  </>
+                )}
                 <small>{s.advice && <>{why(s.advice)}<br /></>}{where(s)} · <span className={have >= s.qty ? 'have' : ''}>{t(lang, 'mu.sugOwns', { n: have })}</span></small>
               </li>
             )
@@ -236,8 +240,7 @@ export function MatchupView({ lang, deck, legend, champion, cards, main, side, b
           <h2>{legend.name}<small>{legend.subtitle}</small></h2>
           {meta ? (
             <p className="vs-odds" title={t(lang, 'mu.expectedHint')}>
-              <b className={wr(name)}>{p == null ? '—' : <RollingSum value={p} format={pct} />}</b>
-              {p != null && <span className="vs-bar"><i style={{ width: `${100 * p}%` }} /></span>}
+              {p != null && <><b className={wr(name)}><RollingSum value={p} format={pct} /></b><span className="vs-bar"><i style={{ width: `${100 * p}%` }} /></span></>}
               <small>{name === own ? 'Mirror' : met?.n ? t(lang, 'mu.direct', { record: recordText(met), n: met.n }) : t(lang, 'mu.directNone')}</small>
             </p>
           ) : <span />}
