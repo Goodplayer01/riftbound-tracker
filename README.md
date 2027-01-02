@@ -14,7 +14,7 @@ Download the setup from the [latest release](https://github.com/Goodplayer01/rif
 
 ## What's in it
 
-- **Collection:** a binder for each set with normal and foil counts and what the missing cards would cost. You can note what you paid for a copy, or that you pulled it.
+- **Collection:** a binder for each set with normal and foil counts and what the missing cards would cost. You can note what you paid for a copy, or that you pulled it. If your cards are already in another app or a spreadsheet, import them.
 - **Prices:** Cardmarket prices, updated daily, and a chart of what your collection was worth over time.
 - **Decks:** a deck builder that knows which cards you own. You can test opening hands and print the deck list for a tournament.
 - **Matches:** enter your Riot ID and the app finds your results from official events. This only covers Germany, from the end of September 2026 on.

@@ -1,4 +1,5 @@
-import { cardFitsSection, cardMatchesLegendDomains, copyName, displayCardName, getLegendDomains, inferSection, printScore, sanitizeDeckCards, sectionOf, SPLIT_SECTIONS } from './deckHelpers.ts'
+import { cardFitsSection, cardKey, cardMatchesLegendDomains, copyName, displayCardName, getLegendDomains, inferSection, printScore, sanitizeDeckCards, sectionOf, SPLIT_SECTIONS } from './deckHelpers.ts'
+import type { CardLang, Condition } from './copies.ts'
 import type { Card, DeckCard, DeckSection } from './types'
 
 /**
@@ -19,6 +20,13 @@ export type ListItem = {
   section?: DeckSection
   /** Missing: no card of that name or code. */
   card?: Card
+  /** What only tables know (cardTable.ts): language, condition, and what one copy cost. */
+  lang?: CardLang
+  cond?: Condition
+  buy?: number
+  /** In a table: the code beside the name, and the place of the name alone. */
+  code?: string
+  cell?: [from: number, to: number]
 }
 
 const HEADINGS: Record<string, DeckSection> = {
@@ -36,11 +44,25 @@ const plain = (s: string) => s.toLowerCase().replace(/['’‘`´]/g, '').replac
 /** The same for a printed code: "OGN-007a/298", "ogn 7a" and "OGN7A". No two cards share such a key. */
 const codeKey = (s: string) => s.toUpperCase().replace(/★/g, '*').replace(/[\\/]\d+/, '').replace(/[^A-Z0-9*]+/g, '-').replace(/(^|\D)0+(?=\d)/g, '$1').replace(/-/g, '')
 
+/** A printed code in its parts: set, kind (R for runes, T for tokens, SP), number, letter, star, size of the set, and what
+ *  promos have behind it ("-RELEASE"). Some write the star of a signed card as "-STAR" or S. */
+function codeParts(code: string) {
+  const m = code.toUpperCase().replace(/★|-STAR\b/g, '*').replace(/-([A-D])$/, '$1').match(/^\W*(?:([A-Z]{3}|T1[AS])[\s_#-]*)?(SP|R|T)?0*(\d{1,3})([A-Z]?)(\*?)(?:\s*[\\/]\s*0*(\d+))?(.*)$/)
+  if (!m) return null
+  const signed = !!m[5] || m[4] === 'S' || m[7].includes('*')
+  return { set: m[1], number: `${m[2] ?? ''}${m[3]}`, letter: m[4] === 'S' ? '' : m[4], signed, total: m[6], rest: m[7] }
+}
+
 type Index = {
   names: { card: Card; name: string; title: string; full: string }[]
   codes: Map<string, Card>
   /** What codes start with: OGN, UNL, T1A, ... */
   sets: Set<string>
+  /** The 298 behind a number means Origins. */
+  totals: Map<string, string>
+  /** All prints of one card, and all with the same number in a set: promos share it with the ordinary print. */
+  prints: Map<string, Card[]>
+  numbers: Map<string, Card[]>
 }
 const indexes = new WeakMap<Card[], Index>()
 /** Worked out once per catalogue, because lists are read again with every letter typed. */
@@ -51,18 +73,109 @@ function indexOf(cards: Card[]): Index {
       names: cards.map((card) => ({ card, name: plain(card.name), title: plain(card.subtitle || ''), full: plain(displayCardName(card)) })),
       codes: new Map(cards.map((card) => [codeKey(card.code), card])),
       sets: new Set(cards.map((card) => card.code.slice(0, 3).toUpperCase())),
+      // Radiance does without the size of the set in our codes.
+      totals: new Map([['167', 'RAD']]),
+      prints: new Map(),
+      numbers: new Map(),
+    }
+    const put = (map: Map<string, Card[]>, key: string, card: Card) => map.set(key, [...(map.get(key) ?? []), card])
+    for (const card of cards) {
+      const p = codeParts(card.code)
+      put(index.prints, cardKey(card), card)
+      if (p?.set) put(index.numbers, p.set + p.number, card)
+      if (p?.set && p.total && !index.totals.has(p.total)) index.totals.set(p.total, p.set)
     }
     indexes.set(cards, index)
   }
   return index
 }
 
-/** A card by its printed code. The number lists for Tabletop Simulator put behind it ("OGN-214-1") does not count, and a
- *  letter nobody printed ("OGN-056z") stands for the ordinary print. */
-export function resolveToken(token: string, cards: Card[]): Card | undefined {
-  const { codes } = indexOf(cards)
-  const key = codeKey(token.replace(/(\d[a-z]?)-\d$/i, '$1'))
-  return codes.get(key) ?? codes.get(key.replace(/^(...\d{1,3})[A-Z]$/, '$1'))
+/** Whether a text is a printed code with its set in front: 2 when there is just that card, 1 when it only looks like one. */
+export function likeCode(cards: Card[], text: string) {
+  const { codes, sets } = indexOf(cards)
+  return !sets.has(text.slice(0, 3).toUpperCase()) || !NUMBER.test(text.slice(3)) ? 0 : codes.has(codeKey(text)) ? 2 : 1
+}
+
+/** A card by its printed code alone. */
+export const resolveToken = (code: string, cards: Card[]) => findPrint(cards, { code })
+
+/** What tells the promos of a card apart, the common ones first: how lists put it, and how it stands in our codes and sets. */
+const KINDS: [said: RegExp, has: RegExp][] = [
+  [/nexus/i, /-NN$/],
+  [/skirmish/i, /-(SKIRMISH|SKIRMISHTOP|TOP8|CHAMPION) /i],
+  [/participa/i, /-SKIRMISH /i],
+  [/release|launch|pre-?rift/i, /-(RELEASE|LAUNCH) /],
+  [/top ?-?8/i, /-(TOP8|SKIRMISHTOP|T8-P) /i],
+  [/\bchampion\b/i, /-CHAMPION /i],
+  [/judge/i, /-JUDGE /],
+  [/regional/i, /-(REGIONALS|T\d+-P|W-P) /],
+  [/metal|plated/i, /-(MB|MP|M|RC)-P /],
+  [/best of/i, /-MB-P /],
+  [/prize wall/i, /-MP?-P /],
+  [/\bt1\b/i, /^T1/],
+  [/worlds/i, /-W26-P |^T1/],
+  [/k\/?da\b|\*\/5\b/i, /^KDA/],
+  [/arcane/i, /^ARC/],
+  [/secret garden/i, /^SGN/],
+  [/demo/i, /-DEMO /],
+  [/gen ?con/i, /-GENCON /],
+  [/lunar/i, /-LUNAR /],
+  [/gift of the rift/i, /-R\d+C-P /],
+  [/project k/i, /-K-P /],
+  [/korea/i, /-KR-P /],
+  [/chin[ae]/i, /-CN-/],
+]
+const ALT = /\balt(ernate)?\W?(art)?\b/i
+const OVER = /over-?numbered/i
+const SIGNED = /\bsign(ed|ature)\b/i
+const saysPromo = (s: string) => /promo|organi[sz]ed play/i.test(s) || KINDS.some(([said]) => said.test(s))
+/** Not in the boxes: an own set, or something behind the number. A few promos only have a letter more than the card. */
+const isPromo = (c: Card) => /-NN$|^PROMO$/.test(c.set) || !!codeParts(c.code)?.rest || (/\d[A-C]$/i.test(c.code) && !c.altArt && !c.types.includes('Rune'))
+
+/** Whether a name can be this card's: lists shorten them, and Legends go by their title alone. */
+function agrees(c: Card, name: string) {
+  const [said, own] = [plain(name), plain(displayCardName(c))]
+  return said.includes(plain(c.name)) || own.includes(said) || own.includes(plain(name.replace(/[([].*$/, '')))
+}
+
+/**
+ * The print a list means. The code names it exactly, unless the name beside it is another card's: a number goes wrong more
+ * easily. Lists that give a promo the code of the ordinary print say so in words (`said`), and every site has its own: then
+ * it is the print of this card that fits best. `set` is for lists that only have the number, and a letter nobody printed
+ * stands for the ordinary print.
+ */
+export function findPrint(cards: Card[], { code = '', set = '', name = '', said = '' }: { code?: string; set?: string; name?: string; said?: string }): Card | undefined {
+  const { codes, numbers, prints, totals } = indexOf(cards)
+  // Lists for Tabletop Simulator: behind the code stands the number of the artwork, and the second one is the alt art.
+  const art = code.match(/\d[a-z]?-(\d)$/i)?.[1]
+  const own = art ? code.slice(0, -2) : code
+  const p = codeParts(own)
+  const from = p?.set ?? totals.get(p?.total ?? '') ?? set
+  const exact = p ? codes.get(codeKey(p.set ? own : `${from}-${own}`)) : undefined
+  const words = `${said} ${name.match(/[([].*/)?.[0] ?? ''} ${Number(art) > 1 ? 'alt art' : ''}`
+  const fine = exact && agrees(exact, name)
+  if (fine && ![ALT, OVER, SIGNED].some((r) => r.test(words)) && !saysPromo(words)) return exact
+  const same = numbers.get(`${from}${p?.number}`) ?? []
+  // Tokens with two sides are known by the front.
+  const card = fine ? exact : (name ? matchCardByName(cards, name) ?? matchCardByName(cards, name.replace(/\s*(\/\/|[([]).*$/, '')) : undefined) ?? exact
+  const all = (card && prints.get(cardKey(card))) ?? same
+  const notes = `${p?.rest ?? ''} ${words} ${p?.signed ? '*' : ''}/${p?.total ?? ''}`
+  const [promo, alt, over, signed] = [saysPromo(notes) || /^-[PK]/.test(p?.rest ?? ''), ALT.test(notes), OVER.test(notes), SIGNED.test(notes) || !!p?.signed]
+  // Where there is a print for the Top 8 already, a second one is the Champion's.
+  const second = all.some((c) => /-(TOP8|SKIRMISHTOP)$/i.test(c.code)) ? '-CHAMPION ' : '-TOP8 '
+  const fits = (c: Card) => {
+    const q = codeParts(c.code)
+    const line = `${c.code} ${c.set}`.replace('-P2 ', second)
+    const kinds = KINDS.reduce((s, [says, has], i) => s + (!has.test(line) ? 0 : says.test(notes) ? 20 : -i / 2), 0)
+    return (same.includes(c) ? 60 : q?.number === p?.number ? 15 : 0) + (c === exact ? 25 : 0) + (q?.letter === p?.letter ? 8 : 0) + (q?.set === from ? 4 : 0)
+      + (isPromo(c) === promo ? 40 : 0) + (signed === !!c.signed ? 40 : 0) + (alt && c.altArt ? 40 : 0) + (over && (c.overnumbered || /-RC-P$/.test(c.code)) ? 20 : 0)
+      + kinds + printScore(c) / 50
+  }
+  let best: Card | undefined
+  let top = -Infinity
+  for (const c of all) { const s = fits(c); if (s > top) { top = s; best = c } }
+  // A number the app does not know, in a set it does: the card of that name in another set is not what is meant.
+  return best && p && from && codeParts(best.code)?.set !== from ? undefined : best
 }
 
 /** A card by its name, the ordinary print first and one that fits the section before all others. Old lists name a Legend
@@ -137,7 +250,7 @@ export function nearestCard(cards: Card[], rawName: string, section?: DeckSectio
 /** 3, 3x, x3, (3), [3] */
 const COUNT = /^[([]?[x×]?(\d{1,3})[x×]?[)\]]?$/i
 /** What follows the set in a code: 056, 056a, R01, SP3, 299*, and for promos more parts behind it. */
-const NUMBER = /^[-_#]?(?:sp|r|t)?\d{1,3}[a-z]?[*★]?(?:[\\/]\d+)?(?:-[a-z0-9]+)*$/i
+const NUMBER = /^[-_#\s]?(?:sp|r|t)?\d{1,3}[a-z]?[*★]?(?:[\\/]\d+)?(?:-[a-z0-9]+)*$/i
 const FOIL = /\s*(?:\*f\*|[([]\s*foil\s*[)\]]|\bfoil)\s*$/i
 
 /** The codes of a line with their counts, null when it has none. `said`: what else stands there, usually the name. */
@@ -150,10 +263,12 @@ function readCodes(line: string, cards: Card[]) {
   let behind = false
   for (let i = 0; i < words.length; i++) {
     const { text, bare, at } = words[i]
-    const apart = sets.has(bare.toUpperCase()) && NUMBER.test(words[i + 1]?.bare ?? '')
+    // CardNexus puts an X behind the set for promos: "(SFDX) #R01b".
+    const set = bare.toUpperCase().replace(/^(...)X$/, '$1')
+    const apart = sets.has(set) && NUMBER.test(words[i + 1]?.bare ?? '')
     if (apart || (sets.has(bare.slice(0, 3).toUpperCase()) && NUMBER.test(bare.slice(3)))) {
       const last = words[apart ? ++i : i]
-      codes.push({ text: apart ? `${bare}-${last.bare}` : bare, at, end: last.at + last.text.length, qty: ahead })
+      codes.push({ text: apart ? `${set}-${last.bare.replace('#', '')}${bare.length > 3 ? '-P' : ''}` : bare, at, end: last.at + last.text.length, qty: ahead })
       // Without a count in front of the first code, the counts stand behind them all.
       if (codes.length === 1) behind = ahead == null
       ahead = undefined
@@ -176,7 +291,7 @@ function readName(line: string, cards: Card[], section?: DeckSection) {
   const back = text.match(/^(.+?)\s*(?:\s|[([])\s*[x×]?\s*(\d{1,3})\s*[x×]?\s*[)\]]?$/i)
   const [qty, name] = front ? [Number(front[1]), front[2]] : back ? [Number(back[2]), back[1]] : [1, text]
   // What stands in brackets behind the name is the set or the rarity on some sites.
-  const card = matchCardByName(cards, name, section) ?? matchCardByName(cards, name.replace(/\s*[([][^()[\]]*[)\]]\s*$/, ''), section)
+  const card = matchCardByName(cards, name, section) ?? matchCardByName(cards, name.replace(/\s*[([][^()[\]]*[)\]]\s*(#\w+)?$/, ''), section)
   return { name: name.trim(), qty, card }
 }
 
@@ -220,10 +335,10 @@ export function readList(text: string, cards: Card[]): ListItem[] {
     }
     const { codes, said } = found
     for (const code of codes) {
-      let card = resolveToken(code.text, cards)
-      // The code names the exact print, so it counts more than the name beside it. Unless it is wrong.
       const named = codes.length === 1 && said
-      if (named && (!card || (section && !cardFitsSection(card, section)))) card = matchCardByName(cards, said, section) ?? card
+      let card = findPrint(cards, { code: code.text, name: named || '' })
+      // A code of another kind of card than the heading above it is wrong.
+      if (named && card && section && !cardFitsSection(card, section)) card = matchCardByName(cards, said, section) ?? card
       const place = codes.length === 1 ? { from, to } : { from: from + code.at, to: from + code.end }
       items.push({ ...place, name: named ? `${said} ${code.text}` : code.text, qty: code.qty ?? 1, foil, section, card })
     }

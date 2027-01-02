@@ -45,6 +45,15 @@ async function currentJson() {
   return JSON.stringify(makeBackup(localStorage, version))
 }
 
+/** The state before something replaces it goes to a file of its own. Throws when that does not work, then nothing may be
+ *  replaced. An empty app has nothing to lose, and an empty file would become the newest one. */
+export async function backupBefore() {
+  const text = await currentJson()
+  if (!window.riftbound?.backupWrite || isEmptyBackup(JSON.parse(text))) return
+  const saved = await window.riftbound.backupWrite('before-import', text)
+  if (!saved.ok) throw new Error(saved.error)
+}
+
 /** Once a day at startup; the main process skips it when today's file exists. */
 export async function autoBackup() {
   if (!window.riftbound?.backupWrite) return
@@ -189,12 +198,7 @@ export function BackupView({ lang, skip }: { lang: Lang; skip: (id: string) => b
   /** The current state goes to a before-import file first; if that fails nothing is overwritten. */
   const applyRestore = () => run(async () => {
     if (!confirm || picked.size === 0) return
-    const pre = makeBackup(localStorage, (await api!.getVersion().catch(() => '')) || '')
-    // An empty app (fresh install) has nothing to lose, and an empty file would become the newest one.
-    if (!isEmptyBackup(pre)) {
-      const saved = await api!.backupWrite('before-import', JSON.stringify(pre))
-      if (!saved.ok) throw new Error(saved.error)
-    }
+    await backupBefore()
     await loadParts(confirm.file, picked, [...picked])
   })
 

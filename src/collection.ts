@@ -1,4 +1,10 @@
-import type { Owned } from './types'
+import type { Card, Owned } from './types'
+
+/** Rare and up (plus alt, overnumbered, signed) only exist as foil: one counter, stored as foil. */
+const FOIL_ONLY_RARITIES = new Set(['Rare', 'Epic', 'Showcase', 'Ultimate Rare'])
+export const isFoilOnly = (c: Card) => FOIL_ONLY_RARITIES.has(c.rarity || '') || !!(c.altArt || c.signed || c.overnumbered)
+/** Plain runes (not alt art) are bulk: no foil version, worth 0 €, and not tracked. */
+export const isPlainRune = (c: Card) => (c.types || []).includes('Rune') && !isFoilOnly(c)
 
 export function ownedQty(o?: { qty: number; foil: number }) {
   return (o?.qty || 0) + (o?.foil || 0)

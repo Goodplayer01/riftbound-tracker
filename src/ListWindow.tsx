@@ -1,6 +1,8 @@
 import { useDeferredValue, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { cardThumb } from './cardImages'
-import { nearestCard, readList, type ListItem } from './cardList'
+import { copiesOf, nearestCard, type ListItem } from './cardList'
+import { readCards } from './cardTable'
+import { isFoilOnly, isPlainRune } from './collection'
 import { displayCardName } from './deckHelpers'
 import { Glide } from './Glide'
 import { cardWord, fmtEur, t, type Lang } from './i18n'
@@ -29,20 +31,54 @@ export type ListPlace = {
 }
 
 /** How many unknown lines are shown one by one. */
-const LINES = 30
-const keyOf = ({ card, foil }: ListCard) => `${card.id}${foil ? ' foil' : ''}`
+export const LINES = 30
+export const keyOf = ({ card, foil }: ListCard) => `${card.id}${foil ? ' foil' : ''}`
 /** A deck's Battlefields lie on their side here. The files of a few promos stand upright. */
 const layDown = ({ currentTarget: img }: { currentTarget: HTMLImageElement }) => img.classList.toggle('bf-turned', img.naturalHeight > img.naturalWidth)
+
+/** A list as the collection takes it: normal copies and foils of a card apart, and the plain runes it does not count. */
+export function forCollection(items: ListItem[]) {
+  const all = copiesOf(items)
+  const cards: ListCard[] = all.filter((c) => !isPlainRune(c.card)).flatMap(({ card, qty, foil }) => (isFoilOnly(card) ? [{ card, n: qty + foil }] : [{ card, n: qty }, { card, n: foil, foil: true }]).filter((c) => c.n > 0))
+  const runes: ListCard[] = all.filter((c) => isPlainRune(c.card)).map(({ card, qty, foil }) => ({ card, n: qty + foil }))
+  return { cards, runes }
+}
+
+/** Cards that come together are dealt one after the other. The number stays with the card, or it would be dealt again. */
+export function useDeal(keys: string[]) {
+  const dealt = useRef(new Map<string, number>())
+  const before = dealt.current
+  let fresh = 0
+  return (dealt.current = new Map(keys.map((key) => [key, before.get(key) ?? fresh++])))
+}
+
+/** A card of a list as a small picture with its count. `turn`: when it is dealt, `lies`: on its side. */
+export const listCard = (lang: Lang, c: ListCard, { turn, unsure, lies, onClick }: { turn?: number; unsure?: boolean; lies?: boolean; onClick: () => void }) => (
+  <button
+    key={keyOf(c)}
+    type="button"
+    className={`list-card${unsure ? ' unsure' : ''}`}
+    style={{ '--i': turn } as CSSProperties}
+    data-card-id={c.card.id}
+    aria-label={`${c.n}× ${displayCardName(c.card)}`}
+    {...peek(c.card)}
+    onClick={onClick}
+  >
+    <img src={cardThumb(c.card)} alt="" loading="lazy" decoding="async" draggable={false} onLoad={lies ? layDown : undefined} />
+    {c.foil && <span className="flag foil-flag">{t(lang, 'qty.foil')}</span>}
+    {c.n > 1 && <Count className="list-n" n={c.n}>×</Count>}
+  </button>
+)
 
 /**
  * "Paste a list", the same window wherever cards can be added: the text on the left, what it is taken for on the right,
  * while somebody types. A line nobody can read is marked in both, and a click puts the card in its place that was most
- * likely meant.
+ * likely meant. The cells of a table are read as well (cardTable.ts).
  */
 export function ListWindow({ lang, cards, place, onClose }: { lang: Lang; cards: Card[]; place: ListPlace; onClose: () => void }) {
   const [text, setText] = useState('')
   const late = useDeferredValue(text)
-  const items = useMemo(() => readList(late, cards), [late, cards])
+  const items = useMemo(() => readCards(late, cards).items, [late, cards])
   const plan = useMemo(() => place.plan(items), [place, items])
   const n = plan.parts.reduce((sum, p) => sum + p.cards.reduce((s, c) => s + c.n, 0), 0)
   const field = useRef<HTMLTextAreaElement>(null)
@@ -56,7 +92,10 @@ export function ListWindow({ lang, cards, place, onClose }: { lang: Lang; cards:
     const timer = window.setTimeout(() => setCaret(-1), 900)
     return () => window.clearTimeout(timer)
   }, [caret, text])
-  const unknown = items.filter((i) => !i.card && !(caret >= i.from && !late.slice(i.from, caret).includes('\n')))
+  // A row of a table can stand for normal copies and foils: it is one line all the same.
+  const unknown = items.filter((i, k) => !i.card && i.from !== items[k - 1]?.from && !(caret >= i.from && !late.slice(i.from, caret).includes('\n')))
+  /** What has to be put right of it: the line, in a table the cell with the name. */
+  const placeOf = (i: ListItem) => i.cell ?? [i.from, i.to]
 
   const guesses = useRef(new Map<string, Card | undefined>())
   function guess({ name, section }: ListItem) {
@@ -77,14 +116,16 @@ export function ListWindow({ lang, cards, place, onClose }: { lang: Lang; cards:
   function swap(all: typeof lines) {
     field.current!.focus()
     for (const { item, meant } of [...all].reverse()) {
-      field.current!.setSelectionRange(item.from, item.to)
-      document.execCommand('insertText', false, `${item.qty} ${displayCardName(meant!)}${item.foil ? ' foil' : ''}`)
+      const [from, to] = placeOf(item)
+      field.current!.setSelectionRange(from, to)
+      document.execCommand('insertText', false, item.cell ? `"${displayCardName(meant!)}"` : `${item.qty} ${displayCardName(meant!)}${item.foil ? ' foil' : ''}`)
     }
     setCaret(-1)
   }
 
   /** Marks the place of a card in the text. */
-  function show({ from, to }: ListItem) {
+  function show(item: ListItem) {
+    const [from, to] = placeOf(item)
     const el = field.current!
     el.focus({ preventScroll: true })
     el.setSelectionRange(from, to)
@@ -111,37 +152,23 @@ export function ListWindow({ lang, cards, place, onClose }: { lang: Lang; cards:
   }
 
   function take() {
-    const now = text === late ? items : readList(text, cards)
+    const now = text === late ? items : readCards(text, cards).items
     if (place.plan(now).parts.length) place.take(now, text, [...found.current!.querySelectorAll('.list-part:not(.out)')].flatMap(picsIn))
   }
 
-  // Cards that come together are dealt one after the other. The number stays with the card, or it would be dealt again.
-  const dealt = useRef(new Map<string, number>())
-  const before = dealt.current
-  let fresh = 0
-  dealt.current = new Map([...plan.parts, ...plan.out].flatMap((p) => p.cards.map((c) => `${p.id} ${keyOf(c)}`)).map((key) => [key, before.get(key) ?? fresh++]))
+  const turns = useDeal([...plan.parts, ...plan.out].flatMap((p) => p.cards.map((c) => `${p.id} ${keyOf(c)}`)))
 
   const part = ({ id, title, of, cards }: Part, out = false) => {
     const has = cards.reduce((sum, c) => sum + c.n, 0)
     return (
     <section key={id} className={`list-part${out ? ' out' : ''}`} data-part={id}>
       {title && <h3>{title}<small className={has === of ? 'full' : undefined}>{of ? <><Count n={has} />/{of}</> : <Count n={has} />}</small></h3>}
-      <Glide className="list-cards" grow>{!cards.length ? <i key="slot" className="list-slot" /> : cards.map((c) => (
-        <button
-          key={keyOf(c)}
-          type="button"
-          className={`list-card${unsure.includes(displayCardName(c.card)) ? ' unsure' : ''}`}
-          style={{ '--i': dealt.current.get(`${id} ${keyOf(c)}`) } as CSSProperties}
-          data-card-id={c.card.id}
-          aria-label={`${c.n}× ${displayCardName(c.card)}`}
-          {...peek(c.card)}
-          onClick={() => { const item = items.find((i) => i.card === c.card); if (item) show(item) }}
-        >
-          <img src={cardThumb(c.card)} alt="" loading="lazy" decoding="async" draggable={false} onLoad={id === 'battlefield' ? layDown : undefined} />
-          {c.foil && <span className="flag foil-flag">{t(lang, 'qty.foil')}</span>}
-          {c.n > 1 && <Count className="list-n" n={c.n}>×</Count>}
-        </button>
-      ))}</Glide>
+      <Glide className="list-cards" grow>{!cards.length ? <i key="slot" className="list-slot" /> : cards.map((c) => listCard(lang, c, {
+        turn: turns.get(`${id} ${keyOf(c)}`),
+        unsure: unsure.includes(displayCardName(c.card)),
+        lies: id === 'battlefield',
+        onClick: () => { const item = items.find((i) => i.card === c.card); if (item) show(item) },
+      }))}</Glide>
     </section>
     )
   }
@@ -173,8 +200,8 @@ export function ListWindow({ lang, cards, place, onClose }: { lang: Lang; cards:
         <div className="list-in">
           <div className="list-text">
             <div ref={marks} className="list-marks" aria-hidden>
-              {unknown.map((i, k) => [late.slice(k ? unknown[k - 1].to : 0, i.from), <mark key={k}>{late.slice(i.from, i.to)}</mark>])}
-              {late.slice(unknown.at(-1)?.to ?? 0)}{'\n'}
+              {unknown.map(placeOf).map(([from, to], k) => [late.slice(k ? placeOf(unknown[k - 1])[1] : 0, from), <mark key={k}>{late.slice(from, to)}</mark>])}
+              {late.slice(unknown.length ? placeOf(unknown.at(-1)!)[1] : 0)}{'\n'}
             </div>
             <textarea
               ref={field}

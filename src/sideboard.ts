@@ -14,7 +14,7 @@ export type TopLegend = { n: number; from: string; to: string; rank?: number; ma
 /** `since`: the day of the ban list, nothing in the file is older. */
 export type ToplistsFile = { updatedAt: string; source: string; since: string; articles: { date: string; title: string; url: string }[]; lists: number; legends: Record<string, TopLegend> }
 
-/** A file without `since` is from before version 3.0.11 and holds lists of decks that are banned by now. */
+/** A file without `since` is from before version 3.1.0 and holds lists of decks that are banned by now. */
 function isToplistsFile(x: unknown): x is ToplistsFile {
   const f = x as ToplistsFile
   return !!f && typeof f.since === 'string' && Array.isArray(f.articles) && !!f.legends && typeof f.legends === 'object'

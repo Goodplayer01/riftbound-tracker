@@ -3,9 +3,11 @@ import { fetchRemotePrices, loadBundledPrices, loadCachedPrices, newerPriceBook 
 import type { BorrowedCard, BorrowedGroup, Card, Catalog, Deck, DeckSection, Owned, PriceBook, PriceEntry, SidePlan } from './types'
 import { flushSync } from 'react-dom'
 import { backupOnce, loadAlertsSeen, loadBorrowed, loadCollection, loadCopies, loadDeckGifts, loadBanner, loadDecks, loadDeckGroups, loadDeckVersions, loadMyEventsFile, loadNoted, loadOfficialFile, loadOldEvents, loadRecordsFile, saveRecordsFile, loadPlayer, loadRulingsFile, oldPlayerName, loadSaleAsks, loadSales, loadSoldLog, loadWish, loadWishTargets, saveAlertsSeen, saveBanner, saveBorrowed, saveCollection, saveCopies, saveDeckGifts, saveDeckGroups, saveDecks, saveDeckVersions, saveMyEventsFile, saveNoted, saveOfficialFile, savePlayer, saveRulingsFile, saveSaleAsks, saveSales, saveSoldLog, saveWish, saveWishTargets, type Collection } from './storage'
-import { ownedQty, saleSplit } from './collection'
+import { isFoilOnly, isPlainRune, ownedQty, saleSplit } from './collection'
 import { cardWord, copyWord, dayText, fmtEur, listed, loadLang, saveLang, t, type Lang } from './i18n'
-import { autoBackup, BackupView, importJustDone } from './BackupView'
+import { autoBackup, backupBefore, BackupView, importJustDone } from './BackupView'
+import { ImportView, NO_IMPORT } from './ImportView'
+import { takeIn } from './cardTable'
 import { RulesView } from './RulesView'
 import { publicAsset, powerText, RulesText, RUNE_ICON } from './RulesText'
 import { MatchupView } from './MatchupView'
@@ -33,7 +35,7 @@ import {
   type CardKeywordBook,
 } from './keywords'
 import { copiesOf, planDeck, type ListItem } from './cardList'
-import { ListWindow, type ListCard, type ListPlace, type ListPlan } from './ListWindow'
+import { forCollection, ListWindow, type ListCard, type ListPlace, type ListPlan } from './ListWindow'
 import { formatBorrowList, isLentList, settleBorrowed } from './borrowList'
 import {
   SECTION_CAPS,
@@ -135,7 +137,7 @@ import { UpdateButton } from './UpdateButton'
 import { AskWindow, EntryWindow, type Ask } from './windows'
 import { cardThumb, loadThumbIndex, preloadArt, thumbForImage } from './cardImages'
 
-type Tab = 'home' | 'collection' | 'catalog' | 'sales' | 'decks' | 'borrowed' | 'stores' | 'rules' | 'backup'
+type Tab = 'home' | 'collection' | 'catalog' | 'sales' | 'decks' | 'borrowed' | 'stores' | 'rules' | 'import' | 'backup'
 
 /** Sidebar: tabs with their icon, a single entry is a heading. */
 const SIDEBAR = [
@@ -146,10 +148,11 @@ const SIDEBAR = [
   ['sales', 'tab.sales', 'card-coin', 'verkaufen sell warenkorb cart cardmarket gewinn profit'],
   ['borrowed', 'tab.borrowed', 'lend', 'verliehen verleihen ausleihen geliehen lent lend'],
   ['nav.play'],
-  ['decks', 'tab.decks', 'deck', 'deckbuilder import export matchup'],
+  ['decks', 'tab.decks', 'deck', 'deckbuilder export matchup'],
   ['stores', 'tab.stores', 'calendar', 'läden stores shops turniere tournaments nexus night'],
   ['nav.more'],
   ['rules', 'tab.rules', 'book-open', 'regeln regelwerk rules rulebook faq'],
+  ['import', 'tab.import', 'card-in', 'import umzug umziehen csv excel tabelle spreadsheet sheets datei file bulk piltover archive riftbound.gg riftmana cardnexus collectr tcgplayer riftcore openrift super rift deck'],
   ['backup', 'tab.backup', 'database', 'export import wiederherstellen restore'],
 ] as const
 
@@ -177,19 +180,8 @@ function uid() {
   return crypto.randomUUID()
 }
 
-/** Rare and up (plus alt, overnumbered, signed) only exist as foil: one counter, stored as foil. */
-const FOIL_ONLY_RARITIES = new Set(['Rare', 'Epic', 'Showcase', 'Ultimate Rare'])
 /** Invisible native drag image: search cards draw their own big preview while dragged. */
 const EMPTY_DRAG_IMAGE = Object.assign(new Image(), { src: 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7' })
-
-function isFoilOnly(c: Card) {
-  return FOIL_ONLY_RARITIES.has(c.rarity || '') || !!(c.altArt || c.signed || c.overnumbered)
-}
-
-/** Plain runes (not alt art) are bulk: no foil version, worth 0 €. */
-function isPlainRune(c: Card) {
-  return (c.types || []).includes('Rune') && !isFoilOnly(c)
-}
 
 /** The collection without plain runes (nobody tracks them). Same object when there are none. */
 function withoutPlainRunes(col: Collection, byId: Map<string, Card>): Collection {
@@ -770,6 +762,8 @@ export default function App() {
   const [cmCopied, setCmCopied] = useState(false)
   /** "Paste a list": where its cards go, null while closed. */
   const [listAsk, setListAsk] = useState<'collection' | 'sale' | 'deck' | 'borrowed' | null>(null)
+  /** What the page "Import collection" has read so far. */
+  const [importing, setImporting] = useState(NO_IMPORT)
   /** Events & Dates: the events around a place, Riot's dates, or what is played at tournaments. */
   const [storePick, setStoreView] = useState<'stores' | 'roadmap' | 'meta'>('stores')
   /** The user's home place (rb.storeHome.v1): Local Events opens there, and the home page looks for events around it. */
@@ -1829,7 +1823,7 @@ export default function App() {
     return [
       ...SIDEBAR.flatMap(([id, key, icon, words]) => (key === undefined ? [] : [{ id: `tab-${id}`, label: t(lang, key), icon, words: `${t(lang === 'de' ? 'en' : 'de', key)} ${words}`, run: () => switchTab(id) }])),
       { id: 'buy', label: t(lang, 'buy.open'), icon: 'card-plus', words: 'einkauf kaufen kauf purchase buy order', run: () => openBuyAsk([]) },
-      { id: 'list', label: t(lang, 'list.title'), icon: 'list-plus', words: 'liste codes schnellimport importieren sammlung paste import bulk add collection', run: () => { switchTab('collection'); setListAsk('collection') } },
+      { id: 'list', label: t(lang, 'list.title'), icon: 'list-plus', words: 'liste codes schnellimport sammlung paste bulk add collection', run: () => { switchTab('import'); setListAsk('collection') } },
       { id: 'deck', label: t(lang, 'decks.new'), icon: 'plus', words: 'neues deck bauen erstellen new build create', run: () => { switchTab('decks'); newDeck() } },
       { id: 'wish', label: t(lang, 'wish.title'), icon: 'heart', words: 'wunschliste wishlist wish list preisalarm alert', run: openWish },
       { id: 'value', label: t(lang, 'value.open'), icon: 'trending-up', words: 'wert verlauf value history preise prices', run: () => openValue() },
@@ -1925,12 +1919,15 @@ export default function App() {
     window.setTimeout(() => document.querySelector(`[data-deck-id="${deckId}"]`)?.scrollIntoView({ block: 'start' }), 60)
   }
 
-  const setProgress = useMemo(() => {
+  /** All sets in the order of their binders, new ones at the end. */
+  const setOrder = useMemo(() => {
     const known = BINDER_SET_ORDER.filter((id) => id in sets)
     const knownSet = new Set<string>(known)
-    const rest = Object.keys(sets).filter((id) => !knownSet.has(id))
-    let order = [...known, ...rest]
-    if (hideNexusNight) order = order.filter((id) => !String(id).endsWith('-NN'))
+    return [...known, ...Object.keys(sets).filter((id) => !knownSet.has(id))].map((id) => ({ id: id as string, name: sets[id] || id }))
+  }, [sets])
+
+  const setProgress = useMemo(() => {
+    const order = setOrder.map((s) => s.id).filter((id) => !hideNexusNight || !id.endsWith('-NN'))
     const out: SetProgress[] = []
     for (const id of order) {
       // Plain runes are not tracked, so they are not part of a set's progress either.
@@ -2215,73 +2212,92 @@ export default function App() {
     })
   }
 
+  /** What a list brought, as a notification. */
+  function told(items: ListItem[], plan: ListPlan, title = 'list.added'): Note {
+    const all = plan.parts.flatMap((p) => p.cards)
+    const n = all.reduce((sum, c) => sum + c.n, 0)
+    const kinds = new Set(all.map((c) => c.card.id)).size
+    // A row of a table can stand for normal copies and foils.
+    const lost = new Set(items.filter((i) => !i.card).map((i) => `${i.from} ${i.name}`)).size
+    return {
+      icon: 'check',
+      title: t(lang, title, { n: n.toLocaleString(lang), cardWord: cardWord(lang, n) }),
+      text: [
+        kinds < n && t(lang, 'list.kinds', { n: kinds.toLocaleString(lang) }),
+        plan.eur && `~${fmtEur(lang, plan.eur)}`,
+        lost && t(lang, 'list.lost', { n: lost }),
+      ].filter(Boolean).join(' · '),
+    }
+  }
+
+  /** A list without parts: what gets in, and what does not. */
+  const flatPlan = (cards: ListCard[], worth: (c: ListCard) => number | null, out: ListCard[] = [], why = ''): ListPlan => ({
+    parts: cards.length ? [{ id: 'all', cards }] : [],
+    out: out.length ? [{ id: 'out', title: t(lang, why), cards: out }] : [],
+    eur: cards.reduce((sum, c) => sum + (worth(c) ?? 0), 0),
+  })
+  const collectionPlan = (items: ListItem[]) => {
+    const { cards, runes } = forCollection(items)
+    return flatPlan(cards, ({ card, n, foil }) => (unitEur(priceBook?.cards[card.id], !!foil || isFoilOnly(card)) ?? 0) * n, runes, 'list.outRunes')
+  }
+
+  /** The cards of a list or a file go into the collection, or take its place: they fly to their sets, and a notification
+   *  can take it back. */
+  function takeCards(items: ListItem[], pics: Pic[], instead = false) {
+    const plan = collectionPlan(items)
+    const ids = plan.parts.flatMap((p) => p.cards.map((c) => c.card.id))
+    const next = takeIn(items.filter((i) => i.card && !isPlainRune(i.card)), { collection: rawCollection, copies }, instead, isFoilOnly)
+    flushSync(() => {
+      setListAsk(null)
+      // A list pasted meanwhile leaves the file on that page alone.
+      if (!listAsk) setImporting(NO_IMPORT)
+      switchTab('collection')
+      setBinderView(null)
+      setBinderRarity(null)
+      setWishOpen(false)
+      setValueOpen(null)
+      setCollection(next.collection)
+      setCopies(next.copies)
+    })
+    void dealAll(pics, ({ id }) => document.querySelector(`[data-set="${CSS.escape(byId.get(id)?.set ?? '')}"] :is(.binder-set-art, .set-fan)`), true)
+    say({
+      ...told(items, plan, instead ? 'import.replaced' : undefined),
+      back: () => {
+        setCollection((prev) => (instead ? rawCollection : takeBack(prev, rawCollection, ids)))
+        setCopies((prev) => (instead ? copies : takeBack(prev, copies, ids)))
+      },
+    })
+  }
+
+  /** "Import collection": a file takes the place of the collection only after a question, with a backup before it. */
+  function takeFile(items: ListItem[], instead: boolean, pics: Pic[]) {
+    if (!instead) return takeCards(items, pics)
+    const n = forCollection(items).cards.reduce((sum, c) => sum + c.n, 0)
+    hushPeek()
+    setAsk({
+      icon: 'swap',
+      title: t(lang, 'import.askTitle'),
+      text: t(lang, 'import.askText', { old: totals.copies.toLocaleString(lang), n: n.toLocaleString(lang) }),
+      yes: t(lang, 'import.instead'),
+      onYes: async () => {
+        try { await backupBefore() } catch (e) { return say({ icon: 'alert', title: t(lang, 'import.noBackup'), text: (e as Error).message }) }
+        takeCards(items, pics, true)
+      },
+    })
+  }
+
   /** Where a pasted list goes (ListWindow.tsx): what the place makes of its cards, and how they get there. Afterwards a
    *  notification says what came in, and can take it back. */
   function listPlace(to: NonNullable<typeof listAsk>): ListPlace | null {
     const close = () => setListAsk(null)
-    /** A list without parts: what gets in, and what does not. */
-    const flat = (cards: ListCard[], worth: (c: ListCard) => number | null, out: ListCard[] = [], why = ''): ListPlan => ({
-      parts: cards.length ? [{ id: 'all', cards }] : [],
-      out: out.length ? [{ id: 'out', title: t(lang, why), cards: out }] : [],
-      eur: cards.reduce((sum, c) => sum + (worth(c) ?? 0), 0),
-    })
-    /** What came in, as a notification. */
-    const told = (items: ListItem[], plan: ListPlan, title = 'list.added'): Note => {
-      const all = plan.parts.flatMap((p) => p.cards)
-      const n = all.reduce((sum, c) => sum + c.n, 0)
-      const kinds = new Set(all.map((c) => c.card.id)).size
-      const lost = items.filter((i) => !i.card).length
-      return {
-        icon: 'check',
-        title: t(lang, title, { n, cardWord: cardWord(lang, n) }),
-        text: [
-          kinds < n && t(lang, 'list.kinds', { n: kinds }),
-          plan.eur && `~${fmtEur(lang, plan.eur)}`,
-          lost && t(lang, 'list.lost', { n: lost }),
-        ].filter(Boolean).join(' · '),
-      }
-    }
     const rowPic = ({ id }: Pic) => document.querySelector<HTMLElement>(`.art-row[data-row="${CSS.escape(id)}"] img`)
 
-    if (to === 'collection') {
-      const plan = (items: ListItem[]) => {
-        const all = copiesOf(items)
-        return flat(
-          all.filter((c) => !isPlainRune(c.card)).flatMap(({ card, qty, foil }) => (isFoilOnly(card) ? [{ card, n: qty + foil }] : [{ card, n: qty }, { card, n: foil, foil: true }]).filter((c) => c.n > 0)),
-          ({ card, n, foil }) => (unitEur(priceBook?.cards[card.id], !!foil || isFoilOnly(card)) ?? 0) * n,
-          all.filter((c) => isPlainRune(c.card)).map(({ card, qty, foil }) => ({ card, n: qty + foil })),
-          'list.outRunes',
-        )
-      }
-      return {
-        name: t(lang, 'list.toCollection'),
-        example: LIST_EXAMPLE,
-        plan,
-        take: (items, _text, pics) => {
-          const made = plan(items)
-          const came = made.parts.flatMap((p) => p.cards)
-          const ids = came.map((c) => c.card.id)
-          flushSync(() => {
-            close()
-            setCollection((prev) => {
-              const next = { ...prev }
-              for (const { card, n, foil } of came) {
-                const o = next[card.id] || { qty: 0, foil: 0 }
-                next[card.id] = foil || isFoilOnly(card) ? { ...o, foil: (o.foil || 0) + n } : { ...o, qty: (o.qty || 0) + n }
-              }
-              return next
-            })
-          })
-          void dealAll(pics, ({ id }) => document.querySelector(`[data-set="${CSS.escape(byId.get(id)?.set ?? '')}"] :is(.binder-set-art, .set-fan)`), true)
-          say({ ...told(items, made), back: () => setCollection((prev) => takeBack(prev, rawCollection, ids)) })
-        },
-      }
-    }
+    if (to === 'collection') return { name: t(lang, 'list.toCollection'), example: LIST_EXAMPLE, plan: collectionPlan, take: (items, _text, pics) => takeCards(items, pics) }
 
     if (to === 'sale') {
       const plan = (items: ListItem[]) => {
         const all = copiesOf(items).map(({ card, qty, foil }) => ({ card, n: qty + foil, room: saleRemaining(card.id) }))
-        return flat(
+        return flatPlan(
           all.filter((c) => c.room > 0).map(({ card, n, room }) => ({ card, n: Math.min(n, room) })),
           ({ card, n }) => saleLineEur(card.id, (saleList[card.id] || 0) + n) - saleLineEur(card.id, saleList[card.id] || 0),
           all.filter((c) => c.n > c.room).map(({ card, n, room }) => ({ card, n: n - room })),
@@ -2310,7 +2326,7 @@ export default function App() {
     if (to === 'borrowed') {
       const g = activeBorrowed
       if (!g) return null
-      const plan = (items: ListItem[]) => flat(copiesOf(items).map(({ card, qty, foil }) => ({ card, n: qty + foil })), ({ card, n }) => (lentEur(card.id) ?? 0) * n)
+      const plan = (items: ListItem[]) => flatPlan(copiesOf(items).map(({ card, qty, foil }) => ({ card, n: qty + foil })), ({ card, n }) => (lentEur(card.id) ?? 0) * n)
       return {
         name: g.name,
         example: LIST_EXAMPLE,
@@ -4311,9 +4327,6 @@ export default function App() {
               >
                 <Icon name="eye-off" />{t(lang, 'collection.hideNexusNight')}
               </button>
-              <button type="button" className="btn" onClick={() => setListAsk('collection')}>
-                <Icon name="list-plus" />{t(lang, 'list.title')}
-              </button>
               <button type="button" className="btn" onClick={() => { setWishOpen(true); setQ(''); setSetFilter('') }}>
                 <Icon name="heart" />{t(lang, 'wish.title')}
               </button>
@@ -4332,6 +4345,11 @@ export default function App() {
                 <Icon name="tag" />
                 <span>{t(lang, 'invest.strip', { n: invest.copies, paid: fmtEur(lang, invest.paid) ?? '', worth: fmtEur(lang, invest.worth) ?? '' })}</span>
                 <b className={invest.worth - invest.paid >= 0 ? 'value-up' : 'value-down'}>{fmtSignedEur(lang, invest.worth - invest.paid)}</b>
+              </button>
+            )}
+            {totals.unique === 0 && (
+              <button type="button" className="invest-strip" onClick={() => switchTab('import')}>
+                <Icon name="card-in" /><span>{t(lang, 'import.hint')}</span><Icon name="chevron-right" size={15} />
               </button>
             )}
             <SetShelf lang={lang} sets={setProgress} rarities={rarityBySet} cards={cards} onOpen={openBinder} />
@@ -5317,6 +5335,22 @@ export default function App() {
 
         {tab === 'rules' && (
           <RulesView lang={lang} file={rulesFile} failed={rulesFailed} rulings={rulings} rulingsFailed={rulingsFailed} target={rulesTarget} onTargetDone={() => setRulesTarget(null)} cards={cards} onOpenCard={openCardLightbox} openLink={openLink} />
+        )}
+        {tab === 'import' && (
+          <ImportView
+            lang={lang}
+            cards={cards}
+            prices={priceBook?.cards}
+            sets={setOrder}
+            collection={collection}
+            now={importing}
+            set={setImporting}
+            findCards={findCards}
+            onOpenCard={openCardLightbox}
+            onPaste={() => setListAsk('collection')}
+            onBackup={() => switchTab('backup')}
+            onTake={takeFile}
+          />
         )}
         {tab === 'backup' && <BackupView lang={lang} skip={isUntracked} />}
 

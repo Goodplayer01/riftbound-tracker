@@ -2721,8 +2721,8 @@ input[type="checkbox"]:indeterminate::before { inset: 44% 22%; mask: none; borde
 .list-part[data-part="battlefield"] :is(.list-card, .list-slot) { aspect-ratio: 1039 / 744; max-width: none; }
 .list-part[data-part="battlefield"] img { height: 100%; aspect-ratio: auto; }
 .list-part[data-part="battlefield"] img.bf-turned { position: absolute; left: 50%; top: 50%; width: 71.6%; height: auto; aspect-ratio: 744 / 1039; translate: -50% -50%; rotate: 90deg; }
-.list-found h3 { display: flex; align-items: baseline; gap: 7px; margin: 0 0 8px; font-size: 13px; font-weight: 650; }
-.list-found h3 > small { font-size: 12px; font-weight: 500; color: var(--muted); font-variant-numeric: tabular-nums; }
+:is(.list-found, .imp-found) h3 { display: flex; align-items: baseline; gap: 7px; margin: 0 0 8px; font-size: 13px; font-weight: 650; }
+:is(.list-found, .imp-found) h3 > small { font-size: 12px; font-weight: 500; color: var(--muted); font-variant-numeric: tabular-nums; }
 .list-found h3 > small.full { color: var(--positive); }
 .list-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); gap: 9px; }
 .list-card { position: relative; display: block; padding: 0; border: 0; border-radius: 7px; background: none; transition: translate .2s var(--spring), box-shadow .2s var(--ease); animation: list-deal .36s var(--spring) calc(min(var(--i), 24) * 20ms) backwards; }
@@ -2767,6 +2767,134 @@ input[type="checkbox"]:indeterminate::before { inset: 44% 22%; mask: none; borde
 @keyframes list-deal { from { opacity: 0; transform: translateY(14px) scale(.94); } to { opacity: 1; transform: none; } }
 @keyframes list-wait { 50% { background: rgb(var(--primary-rgb) / .3); border-color: rgb(var(--primary-rgb) / .5); } }
 @media (prefers-reduced-motion: reduce) { .list-card, .list-none.busy i { animation: none; } }
+
+/* Import collection (ImportView.tsx): on the left where it is now, on the right the place for its file. Both are as high
+   as each other, and the place gives way to the steps. Once it is read, its cards stand on the left and what becomes of
+   them on the right, which stays in sight. */
+.imp { display: grid; grid-template-columns: minmax(0, 1fr) clamp(390px, 34%, 480px); gap: 20px; }
+.imp:not(.read) { max-width: 1700px; height: clamp(500px, 100vh - 170px, 700px); }
+.imp-from { display: flex; flex-direction: column; gap: 10px; min-height: 0; }
+.imp-from h3 { margin: 0 2px; color: var(--muted); font-size: 13px; font-weight: 600; letter-spacing: 0; }
+.imp-from h3 ~ h3 { margin-top: 12px; }
+.imp-tiles { flex: 3; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); gap: 10px; min-height: 0; }
+.imp-from > .imp-tiles:last-child { flex: 1; }
+.imp-tile {
+  display: flex; align-items: center; gap: clamp(12px, 1.1vw, 20px); min-width: 0; padding: 8px clamp(12px, 1.2vw, 22px); border: 0; border-radius: 16px;
+  background: var(--panel); box-shadow: var(--shadow), var(--edge); text-align: left;
+  transition: transform .35s var(--spring), box-shadow .25s var(--ease), background-color .2s var(--ease);
+}
+.imp-tile:hover { transform: translateY(-2px); background: #26262a; }
+.imp-tile[aria-pressed="true"] { box-shadow: var(--shadow), inset 0 0 0 1.5px var(--primary); }
+.imp-tile > span:last-child, .imp-sum > header > span:nth-child(2) { display: grid; gap: 1px; min-width: 0; }
+.imp-tile b { font-size: 14.5px; font-weight: 600; line-height: 1.25; letter-spacing: -.01em; }
+.imp-tile small, .imp-sum header small { color: var(--muted); font-size: 12px; }
+/* A card with the initials of an app. */
+.imp-mark {
+  flex: none; display: grid; place-items: center; width: 42px; aspect-ratio: 744 / 1039; border-radius: 5px;
+  background: linear-gradient(155deg, #4a4a52, #2b2b30 70%); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .13), 0 5px 12px rgb(0 0 0 / .35);
+  color: #d6d6dc; font-size: 13.5px; font-weight: 700; letter-spacing: 0;
+  transition: rotate .35s var(--spring), color .2s var(--ease), box-shadow .2s var(--ease);
+}
+.imp-tile > .imp-mark { width: clamp(42px, 3.5vw, 58px); font-size: clamp(13.5px, 1.1vw, 17px); }
+.imp-tile:hover .imp-mark, .imp-tile[aria-pressed="true"] .imp-mark { rotate: -6deg; }
+.imp-tile[aria-pressed="true"] .imp-mark { color: var(--accent2); box-shadow: inset 0 0 0 1px rgb(var(--primary-rgb) / .5), 0 5px 12px rgb(0 0 0 / .35); }
+
+.imp-drop { display: flex; flex-direction: column; min-height: 0; padding: 18px; }
+.imp-how { display: grid; gap: 12px; padding: 2px 2px 18px; }
+.imp-how > header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; }
+.imp-how h3 { margin: 0; font-size: 17px; letter-spacing: -.015em; }
+.imp-brings { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 0; padding: 0; list-style: none; font-size: 12px; }
+.imp-brings li { display: flex; align-items: center; gap: 4px; color: var(--muted); opacity: .7; }
+.imp-brings .has { color: var(--text); opacity: 1; }
+.imp-brings .has .ico { color: var(--positive); }
+.imp-how ol { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; font-size: 13.5px; line-height: 21px; }
+.imp-how ol li { display: flex; gap: 10px; }
+.imp-no { flex: none; width: 21px; height: 21px; border-radius: 50%; background: var(--fill); font-size: 11.5px; font-style: normal; font-weight: 700; letter-spacing: 0; line-height: 21px; text-align: center; }
+.imp-how ol .ico { display: inline-block; margin: 0 5px; color: var(--muted); vertical-align: -1.5px; }
+.imp-how ol b { font-weight: 600; }
+.imp-text, .imp-table table { margin: 0; border-radius: 10px; background: rgb(0 0 0 / .24); box-shadow: inset 0 0 0 1px var(--border); font-size: 12.5px; }
+.imp-text { padding: 10px 14px; font-family: ui-monospace, "SF Mono", "Cascadia Mono", Consolas, monospace; line-height: 1.6; }
+.imp-table { margin: 0; }
+.imp-table table { width: 100%; border-collapse: collapse; }
+.imp-table :is(th, td) { padding: 5px 12px; text-align: left; font-variant-numeric: tabular-nums; }
+.imp-table :is(th, td) + :is(th, td) { border-left: 1px solid var(--border); }
+.imp-table td { border-top: 1px solid var(--border); }
+.imp-table th { color: var(--muted); font-weight: 600; }
+.imp-table figcaption { margin-top: 7px; color: var(--muted); font-size: 12.5px; }
+
+.imp-zone {
+  flex: 1; display: grid; align-content: center; justify-items: center; gap: 3px; min-height: 200px; padding: 14px; border-radius: 16px;
+  border: 1.5px dashed rgb(255 255 255 / .22); background: rgb(255 255 255 / .018); text-align: center; cursor: pointer;
+  transition: border-color .2s var(--ease), background-color .2s var(--ease);
+}
+.imp-zone:hover { border-color: rgb(255 255 255 / .36); }
+.imp-zone > b { display: flex; align-items: center; gap: 10px; font-size: 17px; letter-spacing: -.015em; }
+.imp-kinds { display: flex; gap: 5px; margin-top: 5px; }
+.imp-kinds > kbd { padding: 2px 9px; border-radius: 99px; background: var(--fill); color: var(--muted); font: inherit; font-size: 12px; font-weight: 600; }
+.imp-zone > div { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 16px; }
+/* Three cards, grey until a file is held over the window. */
+.imp-fan { position: relative; flex: none; width: 190px; height: 132px; margin-bottom: 6px; }
+.imp-fan > img {
+  position: absolute; left: 53px; top: 12px; width: 84px; aspect-ratio: 744 / 1039; border-radius: 6px; object-fit: cover; box-shadow: 0 6px 18px rgb(0 0 0 / .5);
+  filter: grayscale(1) brightness(.5); transform-origin: 50% 130%; transition: transform .5s var(--spring), filter .35s var(--ease);
+}
+.imp-fan > img:nth-child(1) { z-index: 1; }
+.imp-fan > img:nth-child(2) { transform: rotate(-13deg); }
+.imp-fan > img:nth-child(3) { transform: rotate(13deg); }
+.imp-zone:hover .imp-fan > img { filter: grayscale(.6) brightness(.72); }
+.over .imp-zone { border-color: var(--primary); background: rgb(var(--primary-rgb) / .09); }
+.over .imp-fan > img { filter: none; transform: translateY(-4px) scale(1.05); }
+.over .imp-fan > img:nth-child(2) { transform: rotate(-21deg) translateY(-4px) scale(1.03); }
+.over .imp-fan > img:nth-child(3) { transform: rotate(21deg) translateY(-4px) scale(1.03); }
+.imp-trouble { display: flex; align-items: center; gap: 8px; margin: 8px 0 0; padding: 8px 12px; border-radius: 10px; background: rgb(var(--danger-rgb) / .12); font-size: 13px; text-align: left; text-wrap: balance; animation: view-in .3s var(--spring); }
+.imp-trouble > .ico { flex: none; color: var(--danger); }
+
+.imp-found { min-width: 0; }
+.imp-found .list-cards { grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 11px; }
+.imp-set { padding-bottom: 26px; content-visibility: auto; contain-intrinsic-size: auto 420px; }
+.imp-set > h3 { align-items: center; gap: 10px; margin-bottom: 10px; font-size: 16px; letter-spacing: -.015em; }
+.imp-set > h3 > .binder-set-art { width: 30px; height: 30px; filter: drop-shadow(0 2px 5px rgb(0 0 0 / .5)); }
+.imp-set > h3 > small { font-size: 13px; }
+.imp-found .list-miss { margin-bottom: 24px; padding: 10px 12px 6px 16px; }
+.imp-found .list-miss > h3 { min-height: 36px; font-size: 15px; letter-spacing: -.01em; }
+.imp-found .list-miss > h3 > small { font-size: 13px; }
+.imp-row { display: grid; min-width: 0; padding: 5px 0; }
+.imp-row > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.imp-row > small { color: var(--muted); font-size: 12px; }
+.imp-fix { display: flex; flex: none; align-items: center; gap: 8px; max-width: 64%; }
+.imp-fix > .list-meant { max-width: none; min-width: 0; }
+.imp-fix > .list-meant > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.imp-fix > .btn { width: 34px; min-height: 34px; padding: 0; }
+.list-miss li > .sold-add { width: min(340px, 60%); }
+
+.imp-sum { position: sticky; top: 0; align-self: start; display: grid; gap: 18px; font-variant-numeric: tabular-nums; }
+.imp-sum > header { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 14px; }
+.imp-sum > header b { overflow: hidden; font-size: 16px; letter-spacing: -.015em; line-height: 1.3; text-overflow: ellipsis; white-space: nowrap; }
+.imp-sum > header small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.imp-parts { display: flex; flex-wrap: wrap; gap: 6px; }
+.imp-parts .chip { min-height: 28px; padding: 0 12px; font-size: 12.5px; }
+.imp-total { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 0 12px; padding-top: 16px; border-top: 1px solid var(--border); }
+.imp-total p { margin: 0; color: var(--muted); font-size: 15px; }
+.imp-total b { color: var(--text); font-size: 34px; font-weight: 700; letter-spacing: -.035em; line-height: 1.15; }
+.imp-total em { color: var(--accent2); font-size: 17px; font-style: normal; font-weight: 700; letter-spacing: -.015em; }
+.imp-total small { grid-column: 1 / -1; color: var(--muted); font-size: 13px; }
+.imp-notes { display: grid; gap: 7px; margin: 0; padding: 0; list-style: none; font-size: 13px; color: var(--muted); }
+.imp-notes:not(:has(li)) { display: none; }
+.imp-notes li { display: flex; align-items: center; gap: 8px; }
+.imp-notes .ico { flex: none; }
+.imp-notes .warn { color: var(--warn); }
+.imp-notes .lost { color: var(--danger); }
+.imp-notes button { padding: 0; border: 0; background: none; color: inherit; text-align: left; }
+.imp-notes button:hover { text-decoration: underline; text-underline-offset: 3px; }
+.imp-mode { display: grid; gap: 12px; }
+.imp-mode .hand-seg button { flex: 1; padding-block: 7px; font-size: 13.5px; }
+.imp-mode p { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 14px; color: var(--muted); }
+.imp-mode p > span { margin-right: auto; }
+.imp-mode p > b { min-width: 2.6em; color: var(--text); text-align: right; }
+.imp-sum > .btn { min-height: 42px; font-size: 15px; }
+.imp-sum.over { box-shadow: var(--shadow), inset 0 0 0 1.5px var(--primary); }
+@media (max-width: 900px) { .imp { grid-template-columns: minmax(0, 1fr); } .imp:not(.read) { height: auto; } .imp-sum { position: static; order: -1; } }
+@media (prefers-reduced-motion: reduce) { .imp-tile, .imp-mark, .imp-fan > img { transition: none; } .imp-trouble { animation: none; } }
 
 /* Sales log: the "mark as sold" dialog (cart, search and Cardmarket import) and the sold list under the cart. */
 /* Windows with input (EntryWindow): title, fields and buttons stay where they are, the cards in between scroll. */
