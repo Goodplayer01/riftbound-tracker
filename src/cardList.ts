@@ -86,6 +86,15 @@ export function matchCardByName(cards: Card[], rawName: string, section?: DeckSe
   return found
 }
 
+/** The same for many names: each is only looked for once. */
+export function nameFinder(cards: Card[]) {
+  const known = new Map<string, Card | undefined>()
+  return (name: string) => {
+    if (!known.has(name)) known.set(name, matchCardByName(cards, name))
+    return known.get(name)
+  }
+}
+
 /** How many letters have to change, as long as it is no more than `most`. */
 function farFrom(a: string, b: string, most: number) {
   if (Math.abs(a.length - b.length) > most) return most + 1

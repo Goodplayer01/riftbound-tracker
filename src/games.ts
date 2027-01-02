@@ -1,5 +1,7 @@
 /** Results of matches: who won, records with their win rate, and the current run. */
 
+import type { Lang } from './i18n.ts'
+
 /** Games won and lost in one match, Bo1 or Bo3 (2:1): the higher number took the match, equal is a draw. */
 export type Score = { won: number; lost: number }
 
@@ -22,6 +24,22 @@ export function gameRecord(log: Score[]): GameRecord {
 /** "5–2" or "5–2–1" with draws. */
 export function recordText(r: GameRecord) {
   return `${r.wins}–${r.losses}${r.draws ? `–${r.draws}` : ''}`
+}
+
+/** Below this many matches a win rate is shown as uncertain. */
+export const FEW_GAMES = 10
+
+export const pct = (x: number | null) => (x == null ? '—' : `${Math.round(x * 100)} %`)
+/** The same with one digit more, for shares of the decks, which are mostly small, and for what is worked out from many. */
+export const finePct = (lang: Lang, x: number) => `${(100 * x).toLocaleString(lang === 'de' ? 'de-DE' : 'en-GB', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} %`
+
+/** Win rate colour from red (0.44 and below) over neutral to green (0.56 and above). */
+export function wrClass(wr: number | null) {
+  if (wr == null) return ''
+  if (wr >= 0.56) return ' good'
+  if (wr >= 0.5) return ' ok'
+  if (wr > 0.44) return ' meh'
+  return ' bad'
 }
 
 /** One record per key, most played first. Entries whose key is empty are left out. */

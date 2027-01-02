@@ -1,4 +1,4 @@
-import { gameRecord, gameResult, recordsBy, recordText, streak } from '../src/games.ts'
+import { finePct, gameRecord, gameResult, pct, recordsBy, recordText, streak, wrClass } from '../src/games.ts'
 
 function assert(cond, msg) {
   if (!cond) throw new Error(msg)
@@ -13,6 +13,9 @@ const all = gameRecord(log)
 assert(all.wins === 3 && all.losses === 1 && all.draws === 1 && all.n === 5 && all.wr === 0.75, `draws stay out of the win rate: ${JSON.stringify(all)}`)
 assert(gameRecord([]).wr === null, 'no games, no win rate')
 assert(recordText(all) === '3–1–1' && recordText(gameRecord(log.slice(0, 2))) === '2–0', 'draws only show when there are any')
+
+assert(pct(0.456) === '46 %' && pct(null) === '—' && finePct('de', 0.1061) === '10,6 %' && finePct('en', 0.05) === '5.0 %', 'percents, with a decimal comma in German')
+assert([0.6, 0.56, 0.5, 0.45, 0.44, 0].map(wrClass).join() === ' good, good, ok, meh, bad, bad' && wrClass(null) === '', 'the colour of a win rate')
 
 const byOpp = recordsBy(log, (x) => x.opp)
 assert(byOpp.length === 2 && byOpp[0].key === 'Vex' && byOpp[0].n === 3 && byOpp[0].wr === 0.5, 'per opponent, most played first, unknown ones left out')

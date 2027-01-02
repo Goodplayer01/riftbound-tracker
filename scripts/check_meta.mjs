@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { BANS } from '../src/banlist.ts'
 import { displayCardName } from '../src/deckHelpers.ts'
-import { againstField, chances, field, isMetaFile, metaOf } from '../src/meta.ts'
+import { againstField, chances, field, isMetaFile, metaOf, strongest } from '../src/meta.ts'
 import { MIN_FIELD, buildMeta, eventSums, formats } from './meta_parse.mjs'
 
 function assert(cond, msg) {
@@ -61,6 +61,9 @@ near(de[0].wr, 4 / 6, 'draws stay out of the win rate')
 const grown = field({ ...file, eu: { events: 9, players: 2000, matches: 0, recent: 1000, rows: [[0, 300, 0, 0, 0, 0, 0, 250], [1, 200, 0, 0, 0, 0, 0, 101]] } }, 'eu')
 near(grown[0].trend, 20, 'a share that clearly went up')
 assert(grown[1].trend === 0 && grown[0].wr === null, 'one point more or less is chance; no match, no win rate')
+
+const won = (name, wins, losses) => ({ name, wins, losses })
+assert(strongest([won('lucky', 3, 0), won('good', 120, 80), won('even', 300, 300)]).name === 'good' && strongest([]) === undefined, 'many good results are worth more than three lucky ones')
 
 const a = chances(file, 'A, X')
 const b = chances(file, 'B, X')

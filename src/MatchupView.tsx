@@ -1,50 +1,27 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Ambient } from './Ambient'
 import { cardThumb } from './cardImages'
-import { matchCardByName } from './cardList'
+import { nameFinder } from './cardList'
 import { CardStrip } from './CardStrip'
 import { ChanceField } from './ChanceField'
 import { displayCardName } from './deckHelpers'
-import { CURVE_TYPES, curveType } from './deckStats'
-import { recordText } from './games'
+import { FEW_GAMES, finePct, pct, recordText, wrClass } from './games'
 import { Glide } from './Glide'
-import { dayText, t, type Lang } from './i18n'
+import { t, type Lang } from './i18n'
 import { Icon } from './Icon'
 import { LegendArt, LegendFace } from './LegendArt'
 import { againstField, chances, field, metaFile, metaOf } from './meta'
+import { MetaSource } from './MetaView'
 import { Count, RollingSum } from './motion'
 import { cardMatchesQuery } from './search'
-import { adviceFor, asOneList, fitPlan, isEmptyPlan, knownCards, opponentProfile, suggestCards, swapCount, toplistsFile, trickKind, type Advice, type ListedCard, type Suggestion, type SwapLine } from './sideboard'
+import { adviceFor, fitPlan, isEmptyPlan, knownCards, opponentProfile, suggestCards, swapCount, toplistsFile, type Advice, type Suggestion, type SwapLine } from './sideboard'
 import { SwapPlan } from './SwapPlan'
+import { TopList } from './TopList'
 import type { Card, Deck, SidePlan } from './types'
 import { useLive } from './useLive'
 
-/** Below this many matches a number is shown as uncertain. */
-export const FEW_GAMES = 10
 /** The overview shows so many opponents, the most played ones. */
 const COMMON = 24
-/** With this many lists of a Legend, a card only one of them runs says nothing about the Legend. */
-const MANY_LISTS = 4
-
-export const pct = (x: number | null) => (x == null ? '—' : `${Math.round(x * 100)} %`)
-/** A share of the decks, which are mostly small numbers. */
-export const sharePct = (lang: Lang, x: number) => `${(100 * x).toLocaleString(lang === 'de' ? 'de-DE' : 'en-GB', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} %`
-
-/** Win rate colour from red (0.35 and below) over neutral to green (0.65 and above). */
-export function wrClass(wr: number | null) {
-  if (wr == null) return ''
-  if (wr >= 0.56) return ' good'
-  if (wr >= 0.5) return ' ok'
-  if (wr > 0.44) return ' meh'
-  return ' bad'
-}
-
-export function Thumb({ c }: { c?: Card }) {
-  const src = c ? cardThumb(c) : undefined
-  return src
-    ? <img className="mu-thumb" src={src} alt="" loading="lazy" decoding="async" onError={(e) => { e.currentTarget.style.visibility = 'hidden' }} />
-    : <span className="mu-thumb mu-thumb-empty" aria-hidden />
-}
 
 /**
  * The deck builder's Matchup view: how the deck's Legend does against every other one at tournaments, and what to swap
@@ -84,14 +61,7 @@ export function MatchupView({ lang, deck, legend, champion, cards, main, side, b
   /** A plan that was just cleared, for taking that back. */
   const [cleared, setCleared] = useState<{ opp: string; plan: SidePlan } | null>(null)
 
-  const byName = useMemo(() => {
-    const m = new Map<string, Card | undefined>()
-    for (const c of cards) if (!m.has(displayCardName(c))) m.set(displayCardName(c), c)
-    return (name: string) => {
-      if (!m.has(name)) m.set(name, matchCardByName(cards, name))
-      return m.get(name)
-    }
-  }, [cards])
+  const byName = useMemo(() => nameFinder(cards), [cards])
 
   /** Every Legend by full name, ordinary print first. */
   const legends = useMemo(() => {
@@ -167,18 +137,18 @@ export function MatchupView({ lang, deck, legend, champion, cards, main, side, b
   const save = (to: SidePlan) => { if (opp) { onPlan(opp, to); setCleared(null) } }
 
   const renderOpponent = ([name, c]: [string, Card]) => {
-    const share = shares.has(name) && t(lang, 'mu.share', { share: sharePct(lang, shares.get(name)!) })
+    const share = shares.has(name) && t(lang, 'mu.share', { share: finePct(lang, shares.get(name)!) })
     return (
-    <li key={name}>
-      <button type="button" className={`vs-row${opp === name ? ' active' : ''}`} onClick={() => open(name)} aria-pressed={opp === name}>
-        <LegendFace card={c} />
-        <span>
-          <b>{c.name}{plans?.[name] && <Icon name="swap" size={13} aria-label={t(lang, 'mu.hasPlan')} />}</b>
-          <small>{[(!share || twins.has(c.name)) && c.subtitle, share].filter(Boolean).join(' · ')}</small>
-        </span>
-        {chanceOf(name) != null && <span className={wr(name)}>{pct(chanceOf(name))}</span>}
-      </button>
-    </li>
+      <li key={name}>
+        <button type="button" className={`vs-row${opp === name ? ' active' : ''}`} onClick={() => open(name)} aria-pressed={opp === name}>
+          <LegendFace card={c} />
+          <span>
+            <b>{c.name}{plans?.[name] && <Icon name="swap" size={13} aria-label={t(lang, 'mu.hasPlan')} />}</b>
+            <small>{[(!share || twins.has(c.name)) && c.subtitle, share].filter(Boolean).join(' · ')}</small>
+          </span>
+          {chanceOf(name) != null && <span className={wr(name)}>{pct(chanceOf(name))}</span>}
+        </button>
+      </li>
     )
   }
 
@@ -193,7 +163,7 @@ export function MatchupView({ lang, deck, legend, champion, cards, main, side, b
           <h2>{legend.name}</h2>
           <p>{legend.subtitle}</p>
         </div>
-        {overall != null && <p className="vs-odds"><b className={`mu-wr${wrClass(overall)}`}><RollingSum value={100 * overall} format={(x) => `${number(x)} %`} /></b><small>{t(lang, 'mu.field')}</small></p>}
+        {overall != null && <p className="vs-odds"><b className={`mu-wr${wrClass(overall)}`}><RollingSum value={overall} format={(x) => finePct(lang, x)} /></b><small>{t(lang, 'mu.field')}</small></p>}
       </header>
       <div className="vs-page">
         {!meta ? noNumbers && <p className="empty">{t(lang, 'mu.noNumbers')}</p>
@@ -220,55 +190,10 @@ export function MatchupView({ lang, deck, legend, champion, cards, main, side, b
             })}
           </div>
         )}
-        {meta && (
-          <p className="vs-source">
-            {t(lang, meta.ban ? 'meta.sinceBan' : 'meta.sinceRelease', { set: meta.set, day: dayText(lang, meta.from, { day: 'numeric', month: 'long' }) })}
-            {' · '}{t(lang, 'mu.basis', { de: number(meta.de.events), n: number(meta.eu.matches), date: dayText(lang, meta.updatedAt.slice(0, 10), { day: 'numeric', month: 'long' }) })}
-            {' · '}<button type="button" className="link-btn" onClick={() => openLink(meta.source)}>{new URL(meta.source).hostname}<Icon name="external-link" size={12} /></button>
-          </p>
-        )}
+        {meta && <MetaSource lang={lang} meta={meta} basis={t(lang, 'mu.basis', { de: number(meta.de.events), n: number(meta.eu.matches) })} openLink={openLink} />}
       </div>
     </>
   )
-
-  /** The opponent's tournament list, by kind like the deck itself: what can catch the player out says so. */
-  const theirDeck = (them: Card) => {
-    const few = top && top.n >= MANY_LISTS ? 0.25 : 0
-    const line = ({ name, copies, share }: ListedCard) => {
-      const c = byName(name)
-      const trick = c && trickKind(textOf(c))
-      return c && (
-        <CardStrip key={name} card={c} n={copies} cost={!c.types.includes('Battlefield')} onClick={() => onOpenCard(c)}>
-          {share < 1 && <small>{pct(share)}</small>}
-          {trick && <em className="strip-tip trick" title={t(lang, `mu.trick.${trick}`)}>{{ hidden: 'Hidden', reaction: 'Reaction', action: 'Action' }[trick]}</em>}
-        </CardStrip>
-      )
-    }
-    const byCost = (l: ListedCard[]) => [...l].sort((a, b) => (byName(a.name)?.energy ?? 99) - (byName(b.name)?.energy ?? 99) || a.name.localeCompare(b.name))
-    const main = top ? byCost(asOneList(top.main, top.n, few)) : []
-    const parts = top ? [
-      ...CURVE_TYPES.map((kind) => [`${kind}s`.replace('Gears', 'Gear'), main.filter((l) => { const c = byName(l.name); return c && curveType(c) === kind })] as const),
-      ['Battlefields', asOneList(top.bf, top.n, few)] as const,
-      ['Sideboard', byCost(asOneList(top.side, top.n, few))] as const,
-    ].filter(([, l]) => l.length) : []
-    const article = top && lists?.articles.find((a) => a.date === top.to)
-    return (
-      <>
-        {textOf(them) && <section className="vs-panel vs-text">{renderRules(textOf(them))}</section>}
-        {!top ? <p className="empty">{t(lang, lists ? 'mu.noList' : noLists ? 'mu.failed' : 'mu.loading', { opp: them.name })}</p> : (
-          <>
-            <p className="vs-from">
-              <b>{top.rank ? t(lang, 'mu.lists', { n: top.n, rank: top.rank }) : t(lang, 'mu.listsOnly', { n: top.n })}</b>
-              {article && <button type="button" className="link-btn" onClick={() => openLink(article.url)}>{article.title}, {dayText(lang, article.date, { day: 'numeric', month: 'long' })}<Icon name="external-link" size={12} /></button>}
-            </p>
-            <div className="vs-list-parts">
-              {parts.map(([label, l]) => <section key={label}><h4>{label}<small>{l.reduce((n, x) => n + x.copies, 0)}</small></h4>{l.map(line)}</section>)}
-            </div>
-          </>
-        )}
-      </>
-    )
-  }
 
   const where = (s: Suggestion) => {
     if (s.where === 'others') return t(lang, 'mu.inOtherSides', { n: s.runs, of: s.of })
@@ -309,11 +234,13 @@ export function MatchupView({ lang, deck, legend, champion, cards, main, side, b
           <Ambient src={cardThumb(legend)} /><Ambient src={cardThumb(them)} />
           <span className="vs-us"><LegendArt card={legend} seen={0.3} /></span><LegendArt card={them} seen={0.3} />
           <h2>{legend.name}<small>{legend.subtitle}</small></h2>
-          <p className="vs-odds" title={t(lang, 'mu.expectedHint')}>
-            <b className={wr(name)}>{p == null ? '—' : <RollingSum value={100 * p} format={(x) => `${Math.round(x)} %`} />}</b>
-            {p != null && <span className="vs-bar"><i style={{ width: `${100 * p}%` }} /></span>}
-            <small>{name === own ? 'Mirror' : met?.n ? t(lang, 'mu.direct', { record: recordText(met), n: met.n }) : t(lang, 'mu.directNone')}</small>
-          </p>
+          {meta ? (
+            <p className="vs-odds" title={t(lang, 'mu.expectedHint')}>
+              <b className={wr(name)}>{p == null ? '—' : <RollingSum value={p} format={pct} />}</b>
+              {p != null && <span className="vs-bar"><i style={{ width: `${100 * p}%` }} /></span>}
+              <small>{name === own ? 'Mirror' : met?.n ? t(lang, 'mu.direct', { record: recordText(met), n: met.n }) : t(lang, 'mu.directNone')}</small>
+            </p>
+          ) : <span />}
           <h2>{them.name}<small>{them.subtitle}</small></h2>
         </header>
         <div className="vs-tabs">
@@ -332,7 +259,10 @@ export function MatchupView({ lang, deck, legend, champion, cards, main, side, b
         </div>
         <div key={part} className="vs-page">
           {part === 'plan' && <SwapPlan lang={lang} main={main} side={side} battlefields={battlefields} plan={plan} cardOf={byName} tip={(n) => tip(tips.get(n))} onChange={(x) => save({ ...plan, ...x })} />}
-          {part === 'deck' && theirDeck(them)}
+          {part === 'deck' && <>
+            {textOf(them) && <section className="vs-panel vs-text">{renderRules(textOf(them))}</section>}
+            <TopList lang={lang} legend={them} name={name} lists={lists} failed={noLists} cardOf={byName} textOf={textOf} onOpenCard={onOpenCard} openLink={openLink} />
+          </>}
           {part === 'cards' && (found.length ? <div className="vs-two">{suggested('side')}{suggested('main')}</div> : <p className="empty">{t(lang, lists ? 'mu.sugNone' : noLists ? 'mu.failed' : 'mu.loading')}</p>)}
         </div>
       </>

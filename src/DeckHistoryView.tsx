@@ -3,7 +3,7 @@ import { displayCardName, groupPrints, SECTION_LABEL, SECTION_ORDER } from './de
 import { diffLists, MAX_LABEL, MAX_VERSIONS, sameList, unpackList, type DeckVersion, type DiffLine } from './deckHistory'
 import { Icon } from './Icon'
 import { t, type Lang } from './i18n'
-import { Thumb } from './MatchupView'
+import { Thumb } from './Thumb'
 import type { Card, Deck } from './types'
 
 const PARTS = ['changed', 'since', 'all'] as const

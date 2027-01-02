@@ -79,6 +79,8 @@ import { dragRow } from './rowDrag'
 import { watchSections } from './sectionSpy'
 import { fromTally, legendsByPrint, recordOf, toTally } from './playerRecords'
 import { LocalEvents, newSearch } from './LocalEvents'
+import { MetaView } from './MetaView'
+import { metaFile } from './meta'
 import { RoadmapView } from './RoadmapView'
 import { cardMatchesQuery } from './search'
 import {
@@ -768,8 +770,8 @@ export default function App() {
   const [cmCopied, setCmCopied] = useState(false)
   /** "Paste a list": where its cards go, null while closed. */
   const [listAsk, setListAsk] = useState<'collection' | 'sale' | 'deck' | 'borrowed' | null>(null)
-  /** Events & Dates: the events around a place, or Riot's dates. */
-  const [storeView, setStoreView] = useState<'stores' | 'roadmap'>('stores')
+  /** Events & Dates: the events around a place, Riot's dates, or what is played at tournaments. */
+  const [storePick, setStoreView] = useState<'stores' | 'roadmap' | 'meta'>('stores')
   /** The user's home place (rb.storeHome.v1): Local Events opens there, and the home page looks for events around it. */
   const [storeHome, setStoreHome] = useState(() => { try { return localStorage.getItem(STORE_HOME_KEY) || '' } catch { return '' } })
   const [localSearch, setLocalSearch] = useState(() => newSearch(storeHome))
@@ -825,6 +827,10 @@ export default function App() {
   const [statsDeckId, setStatsDeckId] = useState<string | null>(null)
   /** Quick search (Ctrl+K). */
   const [spotOpen, setSpotOpen] = useState(false)
+  /** The tournament numbers can be switched off for every app (meta.ts), the view goes with them. */
+  const { data: metaNumbers } = useLive(metaFile, tab === 'stores' || spotOpen)
+  const metaOn = !(metaNumbers && 'off' in metaNumbers)
+  const storeView = storePick === 'meta' && !metaOn ? 'stores' : storePick
   /** The official rules and Riot's FAQ answers, shared by Da Rules, the card detail and the quick search. */
   // Rules and FAQ load behind the catalogue, so the first screen never waits for them.
   const { data: rulesFile, failed: rulesFailed } = useLive(rulesLive, !!catalog)
@@ -1831,6 +1837,7 @@ export default function App() {
       { id: 'banner', label: t(lang, 'banner.change'), icon: 'image', words: 'legend hintergrund titelbild background', run: () => { switchTab('home'); setBannerOpen(true) } },
       { id: 'setup', label: t(lang, 'setup.title'), icon: 'user', words: 'riot id einrichten konto account profil ort willkommen welcome setup', run: () => { switchTab('home'); setSetup('id') } },
       { id: 'dates', label: t(lang, 'home.dates'), icon: 'calendar', words: 'termine release dates roadmap', run: () => goFromHome('roadmap') },
+      ...(metaOn ? [{ id: 'meta', label: t(lang, 'meta.title'), icon: 'chart-column' as const, words: 'meta tier list tierlist winrate legends skirmish turniere tournaments deutschland germany europa europe', run: () => { switchTab('stores'); setStoreView('meta') } }] : []),
       { id: 'notes', label: t(lang, 'notes.title'), icon: 'file-down', words: 'neu neuigkeiten changelog version update', run: () => setNotesOpen(true) },
       { id: 'lang', label: `${t(lang, 'lang.label')}: ${t(lang, lang === 'de' ? 'lang.en' : 'lang.de')}`, icon: 'globe', words: 'sprache language deutsch englisch english german', run: () => setAppLang(lang === 'de' ? 'en' : 'de') },
     ]
@@ -3904,6 +3911,10 @@ export default function App() {
   const matchupDeck = matchupDeckId ? decks.find((d) => d.id === matchupDeckId) : undefined
   const matchupLegendId = matchupDeck?.cards.find((c) => sectionOf(c) === 'legend')?.id
   const matchupLegend = matchupLegendId ? byId.get(matchupLegendId) : undefined
+  const metaDecks = useMemo(() => inListOrder(decks, deckGroups).flatMap((d) => {
+    const legend = deckLegend(d)
+    return legend ? [{ id: d.id, name: d.name, legend, complete: isDeckComplete(d.cards) }] : []
+  }), [decks, deckGroups, byId])
   /** What the sideboard planner can swap (the chosen champion stays) and the deck's Battlefields. */
   const matchupParts = useMemo(() => {
     const part = (section: DeckSection) => (matchupDeck?.cards || []).flatMap((dc) => {
@@ -5280,7 +5291,7 @@ export default function App() {
 
         {tab === 'stores' && (
           <div className="stores-view-switch" role="tablist">
-            {(['stores', 'roadmap'] as const).map((v) => (
+            {(['stores', 'roadmap', 'meta'] as const).filter((v) => v !== 'meta' || metaOn).map((v) => (
               <button
                 key={v}
                 type="button"
@@ -5289,14 +5300,16 @@ export default function App() {
                 className={`chip${storeView === v ? ' active' : ''}`}
                 onClick={() => setStoreView(v)}
               >
-                <Icon name={v === 'stores' ? 'map-pinned' : 'calendar'} />
-                {t(lang, v === 'stores' ? 'stores.viewStores' : 'stores.viewRoadmap')}
+                <Icon name={v === 'stores' ? 'map-pinned' : v === 'roadmap' ? 'calendar' : 'chart-column'} />
+                {t(lang, v === 'stores' ? 'stores.viewStores' : v === 'roadmap' ? 'stores.viewRoadmap' : 'stores.viewMeta')}
               </button>
             ))}
           </div>
         )}
 
         {tab === 'stores' && storeView === 'roadmap' && <RoadmapView lang={lang} cards={cards} sets={sets} openLink={openLink} />}
+
+        {tab === 'stores' && storeView === 'meta' && <MetaView lang={lang} cards={cards} decks={metaDecks} textOf={(c) => errataFor(c)?.newText || c.rulesText || ''} onOpenCard={openCardLightbox} onMatchup={setMatchupDeckId} openLink={openLink} />}
 
         {tab === 'stores' && storeView === 'stores' && (
           <LocalEvents lang={lang} s={localSearch} set={setLocalSearch} home={storeHome} onHome={moveHome} onOpen={setEventOpen} openLink={openLink} />

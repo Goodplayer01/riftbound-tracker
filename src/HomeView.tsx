@@ -7,7 +7,7 @@ import { HomeHero, type BannerLegend, type Profile, type Range } from './HomeHer
 import { Icon } from './Icon'
 import { fmtEur, t, type Lang } from './i18n'
 import { LegendFace } from './LegendArt'
-import { Thumb } from './MatchupView'
+import { Thumb } from './Thumb'
 import { priceMovers, valueAt, type Mover, type PricePoint } from './priceHistory'
 import { DayLeaf } from './RecordMarks'
 import { roadmapFile, upcoming } from './roadmap'

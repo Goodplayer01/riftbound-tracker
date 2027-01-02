@@ -1,13 +1,11 @@
 import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
-import { placeFaces, placeOf, reachOf } from './faces'
+import { placeFaces, placeOf, reachOf, ROOMY } from './faces'
 import { t, type Lang } from './i18n'
 import { LegendFace } from './LegendArt'
 import type { Card } from './types'
 
 export type FieldLegend = { name: string; card: Card; p: number; share: number }
 
-/** From here on a face has room for its number. */
-const ROOMY = 46
 /** A chance this close to 50 % is neither good nor bad. */
 const EVEN = 0.02
 

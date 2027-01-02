@@ -63,6 +63,10 @@ const OWN = 20
 const DIRECT = 40
 
 const strength = (won: number, lost: number) => (won + OWN / 2) / (won + lost + OWN)
+
+/** The Legend that does best, where many matches say more than a few lucky ones. */
+export const strongest = <T extends Played>(all: T[]): T | undefined => all.reduce<T | undefined>((a, b) => (a && strength(a.wins, a.losses) >= strength(b.wins, b.losses) ? a : b), undefined)
+
 /** What two Legends' strengths against everybody else make of a match between them. */
 const meet = (a: number, b: number) => (a * (1 - b)) / (a * (1 - b) + b * (1 - a))
 
