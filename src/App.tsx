@@ -5845,7 +5845,6 @@ export default function App() {
           deck={statsDeck}
           byId={byId}
           domainIcon={(d) => (DOMAIN_ICON as Record<string, string>)[d]}
-          onOpenCard={openCardLightbox}
           onClose={() => setStatsDeckId(null)}
         />
       )}

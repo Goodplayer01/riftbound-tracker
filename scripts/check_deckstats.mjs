@@ -1,4 +1,4 @@
-import { cardsSeen, chanceAtLeast, deckStats, runesSeen } from '../src/deckStats.ts'
+import { betterRunes, cardsSeen, chanceAtLeast, curveOf, deckStats, onTime, runesSeen } from '../src/deckStats.ts'
 
 function assert(cond, msg) {
   if (!cond) throw new Error(msg)
@@ -24,24 +24,44 @@ const byId = new Map([
   card('a-alt', { name: 'a', altArt: true }),
   card('big', { energy: 9, might: 8, domains: ['Fury', 'Body'], power: 2 }),
   card('zap', { types: ['Spell'], might: null, energy: 1, power: 1 }),
+  card('axe', { types: ['Gear'], might: 2, energy: 2 }),
   card('fury', { types: ['Rune'], energy: null, might: null }),
   card('champ', { superTypes: ['Champion'] }),
 ])
 const s = deckStats([
+  { id: 'zap', qty: 3, section: 'main' },
+  { id: 'axe', qty: 1, section: 'main' },
   { id: 'a', qty: 2, section: 'main' },
   { id: 'a-alt', qty: 1, section: 'main' },
   { id: 'big', qty: 1, section: 'main' },
-  { id: 'zap', qty: 3, section: 'main' },
   { id: 'zap', qty: 1, section: 'sideboard' },
   { id: 'champ', qty: 1, section: 'champion' },
   { id: 'fury', qty: 8, section: 'rune' },
 ], byId)
-assert(s.total === 7 && s.types.Unit === 4 && s.types.Spell === 3, 'only the Main Deck counts')
-assert(s.energy[2].Unit === 3 && s.energy[7].n === 1 && s.energy[1].Spell === 3, 'Energy curve, 7 and more in the last column')
-assert(s.might[3] === 3 && s.might[7] === 1, 'Might curve of the units')
-assert(near(s.avgEnergy, (3 * 2 + 9 + 3) / 7), 'average Energy')
-assert(s.lines.length === 3 && s.lines.find((l) => l.name === 'a').qty === 3 && s.lines[0].name === 'zap', 'prints share a line, cheapest first')
-assert(s.runes[0].join() === 'Fury,8' && s.domains[0].join() === 'Fury,7' && s.domains[1].join() === 'Body,1', 'runes and domains')
-assert(s.power.get('Fury') === 5 && s.power.get('Body') === 2, 'Power per domain, two domains count for both')
+assert(s.total === 8 && s.champion.name === 'champ', 'only the Main Deck counts, the Champion is named beside it')
+assert(s.lines.map((l) => `${l.name}${l.qty}${l.type}`).join() === 'a3Unit,big1Unit,zap3Spell,axe1Gear', `prints share a line, by kind and copies: ${s.lines.map((l) => l.name + l.qty + l.type)}`)
+assert(near(s.avgEnergy, (3 * 2 + 9 + 3 + 2) / 8), 'average Energy')
+assert(s.runes.join(';') === 'Fury,8', 'runes')
+
+// Every card lies on what is under it in its column: Units at the bottom, then Spells, then Gear.
+const energy = curveOf(s.lines, 'energy')
+assert(energy.tall.join() === '0,3,4,0,0,0,0,1', `Energy curve, 7 and more in the last column: ${energy.tall}`)
+assert(energy.at.get('a').under === 0 && energy.at.get('axe').under === 3 && energy.at.get('big').col === 7, 'places in the Energy curve')
+const might = curveOf(s.lines, 'might')
+assert(might.tall.join() === '0,0,0,3,0,0,0,1' && !might.at.has('zap') && !might.at.has('axe'), 'only Units stand in the Might curve')
+
+// Power on time: a card for 2 Energy and 1 Power is paid in turn 1 when one of the 2 runes has its domain.
+const line = (o, qty = 1) => ({ name: o.name ?? 'x', qty, type: 'Unit', card: { types: ['Unit'], energy: 2, domains: ['Fury'], power: 1, ...o } })
+const runes = [['Fury', 6], ['Body', 6]]
+const one = 1 - (choose(6, 2) / choose(12, 2))
+assert(near(onTime([line({})], runes, true), one), 'one Power out of two runes')
+assert(near(onTime([line({}, 3), line({ domains: ['Fury', 'Body'] }, 1)], runes, true), (3 * one + 1) / 4), 'every copy counts, and two domains take either rune')
+assert(near(onTime([line({})], [['Fury', 12]], true), 1) && onTime([line({ power: null })], runes, true) === null, 'one domain is always there, no Power no number')
+assert(onTime([line({})], runes, false) > one, 'going second there is a rune more')
+
+const split = betterRunes([line({ power: 2, energy: 3 }, 3)], [['Body', 8], ['Fury', 4]], true)
+assert(split.join(';') === 'Body,4;Fury,8', `the runes go where the Power is needed, but at least 4 of each stay: ${split}`)
+assert(betterRunes([line({ power: 2, energy: 3 }, 3)], [['Fury', 8], ['Body', 4]], true) === null, 'nothing to say when it cannot get better')
+assert(betterRunes([line({ power: null })], runes, true) === null && betterRunes([line({})], [['Fury', 12]], true) === null, 'nothing to say without Power or with one domain')
 
 console.log('check_deckstats ok')
