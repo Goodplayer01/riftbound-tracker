@@ -1,10 +1,12 @@
-name: Bake matchups
+name: Bake meta
 
-# Refreshes the data of the deck builder's Matchup view: public/toplists.json from Riot's tournament
-# articles and public/matchups.json from RiftLite's community match matrix. Commits only when they
-# changed. Installed apps load it live from main, so no release is needed. One source that fails does
-# not hold back the other, but the run ends red so that somebody sees it.
-# Can also be started by hand from Actions > Bake matchups > Run workflow.
+# Refreshes what the app says about the game as it is right now: public/meta.json (how often each Legend is played at
+# tournaments in Germany and Europe, how it does and how two of them fare against each other) from Riot's event platform,
+# then public/toplists.json from the tournament lists in Riot's news. Commits only when they changed. Installed apps load
+# both live from main, so no release is needed. One that fails does not hold back the other, but the run ends red so that
+# somebody sees it.
+# A commit of {"off":true} as public/meta.json takes the numbers out of every app; this workflow then leaves it alone.
+# Can also be started by hand from Actions > Bake meta > Run workflow.
 on:
   schedule:
     - cron: '45 4 * * *'
@@ -14,13 +16,13 @@ permissions:
   contents: write
 
 concurrency:
-  group: bake-matchups
+  group: bake-meta
   cancel-in-progress: false
 
 jobs:
   bake:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
 
@@ -28,35 +30,42 @@ jobs:
         with:
           node-version: 26
 
-      - run: node scripts/check_matchups.mjs
+      - run: node scripts/check_meta.mjs
       - run: node scripts/check_sideboard.mjs
+
+      # Every tournament is read once; what it says is kept between the runs.
+      - uses: actions/cache@v6
+        with:
+          path: .meta-cache.json
+          key: meta-${{ github.run_id }}
+          restore-keys: meta-
+
+      - name: Bake meta.json
+        id: meta
+        continue-on-error: true
+        run: node scripts/bake_meta.mjs
 
       - name: Bake toplists.json
         id: toplists
         continue-on-error: true
         run: node scripts/bake_toplists.mjs
 
-      - name: Bake matchups.json
-        id: matchups
-        continue-on-error: true
-        run: node scripts/bake_matchups.mjs
-
-      - name: Commit matchups
+      - name: Commit meta
         run: |
-          if [ -z "$(git status --porcelain public/matchups.json public/toplists.json)" ]; then
-            echo "No matchup changes"
+          if [ -z "$(git status --porcelain public/meta.json public/toplists.json)" ]; then
+            echo "No changes"
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898299+github-actions[bot]@users.noreply.github.com"
-          git add public/matchups.json public/toplists.json
-          git commit -m "Matchups $(date -u +%F)"
+          git add public/meta.json public/toplists.json
+          git commit -m "Meta $(date -u +%F)"
           # main may have moved since checkout (daily prices); replay this commit on top.
           git pull --rebase
           git push
 
       - name: Did both load?
-        if: steps.toplists.outcome == 'failure' || steps.matchups.outcome == 'failure'
+        if: steps.meta.outcome == 'failure' || steps.toplists.outcome == 'failure'
         run: |
-          echo "::error::Tournament lists: ${{ steps.toplists.outcome }}, win rates: ${{ steps.matchups.outcome }}"
+          echo "::error::Tournament results: ${{ steps.meta.outcome }}, tournament lists: ${{ steps.toplists.outcome }}"
           exit 1
