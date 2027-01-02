@@ -1,6 +1,6 @@
-/** Sideboard planner of the Matchup view: what tournament lists of the opposing Legend run
- *  (public/toplists.json, baked by scripts/bake_toplists.mjs from Riot's tournament articles, loaded live
- *  from main), which of the deck's cards that makes better or worse, and the player's own swap plan. */
+/** Sideboard planner of the Matchup view: what tournament lists of the opposing Legend run (public/toplists.json, baked by
+ *  scripts/bake_toplists.mjs from the lists Riot published since the newest ban list, loaded live from main), which of the
+ *  deck's cards that makes better or worse, and the player's own swap plan. */
 
 import { banStatus } from './banlist.ts'
 import { SECTION_CAPS, cardFitsSection, cardMatchesLegendDomains, displayCardName } from './deckHelpers.ts'
@@ -9,24 +9,28 @@ import type { Card, SidePlan } from './types'
 
 /** [lists that run it, copies over all lists] */
 export type ListCount = [number, number]
-export type TopLegend = { n: number; from: string; to: string; main: Record<string, ListCount>; side: Record<string, ListCount>; bf: Record<string, ListCount> }
-export type ToplistsFile = { updatedAt: string; source: string; lists: number; legends: Record<string, TopLegend> }
+/** `n` lists of a Legend from the days `from` to `to`; `rank` is the best place one of them took, if the article says. */
+export type TopLegend = { n: number; from: string; to: string; rank?: number; main: Record<string, ListCount>; side: Record<string, ListCount>; bf: Record<string, ListCount> }
+/** `since`: the day of the ban list, nothing in the file is older. */
+export type ToplistsFile = { updatedAt: string; source: string; since: string; articles: { date: string; title: string; url: string }[]; lists: number; legends: Record<string, TopLegend> }
 
+/** A file without `since` is from before version 3.0.11 and holds lists of decks that are banned by now. */
 function isToplistsFile(x: unknown): x is ToplistsFile {
   const f = x as ToplistsFile
-  return !!f && !!f.legends && typeof f.legends === 'object'
+  return !!f && typeof f.since === 'string' && Array.isArray(f.articles) && !!f.legends && typeof f.legends === 'object'
 }
 
 export const toplistsFile = live('toplists.json', isToplistsFile)
 
-export type PlayedCard = { name: string; share: number }
+/** A card in the lists of a Legend: how many copies those with it run, and how many of the lists have it. */
+export type ListedCard = { name: string; copies: number; share: number }
 
-/** Cards by the share of the lists that run them, most common first. */
-export function mostPlayed(counts: Record<string, ListCount>, lists: number, limit = 12): PlayedCard[] {
+/** The lists of a Legend as one: what at least `minShare` of them run, the most common cards first. */
+export function asOneList(counts: Record<string, ListCount>, lists: number, minShare = 0): ListedCard[] {
   return Object.entries(counts)
-    .map(([name, [n]]) => ({ name, share: n / lists }))
-    .sort((a, b) => b.share - a.share || a.name.localeCompare(b.name))
-    .slice(0, limit)
+    .map(([name, [n, copies]]) => ({ name, copies: Math.round(copies / n), share: n / lists }))
+    .filter((c) => c.share >= minShare)
+    .sort((a, b) => b.share - a.share || b.copies - a.copies || a.name.localeCompare(b.name))
 }
 
 /** How a card can catch you out: face down for 0 later, any time (also in your turn), or their turn and showdowns. */
@@ -38,16 +42,6 @@ export function trickKind(text: string): TrickKind | null {
   if (/(^|\n)\[(Reaction|Quick-Draw|Ambush)\]/.test(text)) return 'reaction'
   if (/(^|\n)\[Action\]/.test(text)) return 'action'
   return null
-}
-
-export type Trick = PlayedCard & { kind: TrickKind }
-
-/** Tricks in at least `minShare` of the lists' Main Decks, most common first. */
-export function typicalTricks(top: TopLegend, textOf: (name: string) => string, minShare = 0.25, limit = 8): Trick[] {
-  return mostPlayed(top.main, top.n, Infinity).flatMap((p) => {
-    const kind = p.share >= minShare ? trickKind(textOf(p.name)) : null
-    return kind ? [{ ...p, kind }] : []
-  }).slice(0, limit)
 }
 
 /** Rules text without the reminders in parentheses, which name things the card does not do. */
@@ -66,14 +60,14 @@ const COUNTS: Record<Target, (c: Card, text: string) => boolean> = {
 }
 
 /** Average copies in the Main Deck: at most `low` makes an answer weak, at least `high` makes it strong. Taken
- *  from the spread over all Legends (Dec 2026: about the lowest and the highest quarter). Hard removal is
- *  never called weak, it also hits small units. */
+ *  from the spread over all Legends (lists since the ban of Nov 2026: about the lowest and the highest quarter). Hard
+ *  removal is never called weak, it also hits small units. */
 export const LIMITS: Record<Target, { low: number; high: number }> = {
-  gear: { low: 2, high: 6 },
-  spells: { low: 10, high: 20 },
+  gear: { low: 2, high: 7 },
+  spells: { low: 10, high: 19 },
   trash: { low: 1, high: 4 },
-  small: { low: 8, high: 15 },
-  big: { low: -1, high: 6 },
+  small: { low: 9, high: 16 },
+  big: { low: -1, high: 7 },
 }
 
 export type Profile = Record<Target, number>
@@ -91,12 +85,12 @@ export function opponentProfile(top: TopLegend, cardOf: (name: string) => Card |
 }
 
 const ANSWERS: [Target, RegExp][] = [
-  // "Kill a gear", "move an enemy gear", "Kill all gear", "Give a gear [Temporary]", but not "return a gear from your trash"
-  ['gear', /\b(kill|return|banish|move|choose|give) (a|an enemy|all) (unit or (a )?)?gear\b(?! from)|\bor a gear\b|\ball units and gear\b|\bkills one of their gear\b|\bopponent plays a gear\b/i],
+  // "Kill a gear", "kill up to one gear", "Kill all gear", "Give a gear [Temporary]", but not "return a gear from your trash"
+  ['gear', /\b(kill|return|banish|move|choose|give) (a|an enemy|all|up to one) (unit or (a )?)?gear\b(?! from)|\bor a gear\b|\ball units and gear\b|\bkills one of their gear\b|\bopponent plays a gear\b/i],
   ['spells', /\bcounter (a|an enemy) spell\b|\bprevent all spell\b|\bcan't be chosen by enemy spells\b|\benemy spells cost\b/i],
   ['trash', /\bopponents?'s? trash(es)?\b|\bcards from (a trash|trashes)\b/i],
   ['small', /\bdeal [1-4] to (all|each|up to (two|three))\b|\benemy units -\d|\bunits? (at a battlefield )?with [1-3] \[S\] or less\b/i],
-  ['big', /(?<!you )\b(kill|return) (a|an enemy) unit\b(?![^.]*(or less|from your trash))/i],
+  ['big', /(?<!you )\b(kill|return) (a|an enemy) unit\b(?![^.]*(or less|from your trash))|\bkill all units\b|\bdeal ([5-9]|1\d) to (a|an enemy|all|each of up to (two|three)) units?\b/i],
 ]
 
 const DOMAIN_HATE = /\b(?:enemy|an?) (Fury|Calm|Mind|Body|Chaos|Order) (?:unit|spell|card|gear)\b/
@@ -166,7 +160,7 @@ export type Suggestion = {
 }
 
 /** An answer the own Legend's lists do not play must be in at least this many sideboards of other Legends. */
-const MIN_OTHERS = 5
+const MIN_OTHERS = 3
 const COPIES = 3
 /** A card only makes room for one that clearly more of the own lists run (share of the lists). */
 const CLEARLY = 0.25

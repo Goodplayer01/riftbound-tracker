@@ -9,7 +9,7 @@ export const CURVE_MAX = 7
 export const CURVE_TYPES = ['Unit', 'Spell', 'Gear'] as const
 export type CurveType = (typeof CURVE_TYPES)[number]
 
-const typeOf = (c: Card): CurveType => CURVE_TYPES.find((t) => c.types.includes(t)) ?? 'Unit'
+export const curveType = (c: Card): CurveType => CURVE_TYPES.find((t) => c.types.includes(t)) ?? 'Unit'
 
 /** One card of the Main Deck, all its prints together: any of them is a hit. */
 export type CurveCard = { name: string; card: Card; qty: number; type: CurveType }
@@ -31,12 +31,12 @@ export function deckStats(cards: DeckCard[], byId: Map<string, Card>) {
       const d = c.domains[0]
       if (d) runes.set(d, (runes.get(d) || 0) + dc.qty)
     } else if (sectionOf(dc) === 'champion') {
-      champion = { name: displayCardName(c), card: c, qty: dc.qty, type: typeOf(c) }
+      champion = { name: displayCardName(c), card: c, qty: dc.qty, type: curveType(c) }
     } else if (sectionOf(dc) === 'main') {
       const name = displayCardName(c)
       const line = lines.get(name)
       if (line) line.qty += dc.qty
-      else lines.set(name, { name, card: c, qty: dc.qty, type: typeOf(c) })
+      else lines.set(name, { name, card: c, qty: dc.qty, type: curveType(c) })
     }
   }
   const all = [...lines.values()].sort((a, b) => CURVE_TYPES.indexOf(a.type) - CURVE_TYPES.indexOf(b.type) || b.qty - a.qty || a.name.localeCompare(b.name))

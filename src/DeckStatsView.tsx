@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useState, type CSSProperties } from 'react'
 import { Ambient } from './Ambient'
 import { cardThumb } from './cardImages'
+import { CardStrip } from './CardStrip'
 import { sectionOf } from './deckHelpers'
 import { betterRunes, cardsSeen, chanceAtLeast, CURVE_MAX, CURVE_TYPES, curveOf, deckStats, onTime, type CurveBy, type CurveCard } from './deckStats'
 import { Icon } from './Icon'
 import { listed, t, type Lang } from './i18n'
 import { LegendArt } from './LegendArt'
 import { Count, RollingSum } from './motion'
-import { peek } from './peek'
 import { Ring } from './RecordMarks'
 import type { Card, Deck } from './types'
 
@@ -56,23 +56,20 @@ function Curve({ lang, lines, by, picked, onPick }: { lang: Lang; lines: CurveCa
           </button>
         )
       })}
-      {lines.map(({ name, card, qty, type }, i) => {
+      {lines.map(({ name, card, qty }, i) => {
         const place = at.get(name)
         const { col, under } = place ?? energy.at.get(name) ?? { col: from, under: 0 }
         return (
-          <button
+          <CardStrip
             key={name}
-            type="button"
-            className={`ds-piece ds-${type.toLowerCase()}${picked.has(name) ? ' on' : ''}${place ? '' : ' off'}`}
-            style={{ '--col': col - from, '--under': under, '--n': qty, '--i': i, backgroundImage: `url("${cardThumb(card)}")` } as CSSProperties}
+            card={card}
+            n={qty}
+            className={`ds-piece${picked.has(name) ? ' on' : ''}${place ? '' : ' off'}`}
+            style={{ '--col': col - from, '--under': under, '--n': qty, '--i': i } as CSSProperties}
             disabled={!place}
             aria-pressed={picked.has(name)}
             onClick={() => onPick([name])}
-            {...peek(place ? card : null)}
-          >
-            <span>{name}</span>
-            <i>×{qty}</i>
-          </button>
+          />
         )
       })}
     </div>
@@ -137,7 +134,7 @@ export function DeckStatsView({ lang, deck, byId, domainIcon, onClose }: {
               {CURVE_TYPES.map((type) => {
                 const of = lines.filter((l) => l.type === type)
                 return of.length > 0 && (
-                  <button key={type} type="button" className={`chip ds-type ds-${type.toLowerCase()}${has(of.map((l) => l.name)) ? ' active' : ''}`} aria-pressed={has(of.map((l) => l.name))} disabled={by === 'might' && type !== 'Unit'} onClick={() => pick(of.map((l) => l.name))}>
+                  <button key={type} type="button" className={`chip ds-type kind-${type.toLowerCase()}${has(of.map((l) => l.name)) ? ' active' : ''}`} aria-pressed={has(of.map((l) => l.name))} disabled={by === 'might' && type !== 'Unit'} onClick={() => pick(of.map((l) => l.name))}>
                     <i />{type} <small>{of.reduce((n, l) => n + l.qty, 0)}</small>
                   </button>
                 )

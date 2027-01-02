@@ -5851,6 +5851,7 @@ export default function App() {
       {matchupDeck && matchupLegend && catalog && (
         <MatchupView
           lang={lang}
+          deck={matchupDeck.name}
           legend={matchupLegend}
           cards={catalog.cards}
           {...matchupParts}

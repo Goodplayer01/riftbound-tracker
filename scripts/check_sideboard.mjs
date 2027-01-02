@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { BANS, banStatus } from '../src/banlist.ts'
 import { displayCardName } from '../src/deckHelpers.ts'
 import { articleHead, buildToplists, parseTopDecks, playedBanned, LISTS_PER_LEGEND } from './toplists_parse.mjs'
-import { adviceFor, fitPlan, isEmptyPlan, knownCards, mostPlayed, opponentProfile, suggestCards, swapCount, swapLines, trickKind, typicalTricks } from '../src/sideboard.ts'
+import { adviceFor, asOneList, fitPlan, isEmptyPlan, knownCards, opponentProfile, suggestCards, swapCount, swapLines, trickKind } from '../src/sideboard.ts'
 
 function assert(cond, msg) {
   if (!cond) throw new Error(msg)
@@ -50,27 +50,28 @@ same(signed.legends['Sett, The Boss'].side, { 'Showstopper, Sett': [1, 2] }, 'a 
 const cardOf = (n) => cards.find((c) => (c.subtitle ? `${c.name}, ${c.subtitle}` : c.name) === n)
 const profile = opponentProfile(sett, cardOf, () => '')
 same(profile, { gear: 36, spells: 2, trash: 0, small: 0, big: 1 }, 'average copies per Main Deck')
-same(mostPlayed({ B: [1, 1], A: [2, 2] }, 2), [{ name: 'A', share: 1 }, { name: 'B', share: 0.5 }], 'share of the lists')
+same(asOneList({ B: [1, 1], C: [4, 8], A: [4, 11] }, 4), [{ name: 'A', copies: 3, share: 1 }, { name: 'C', copies: 2, share: 1 }, { name: 'B', copies: 1, share: 0.25 }], 'several lists as one')
+same(asOneList({ B: [1, 1], A: [4, 11] }, 4, 0.5).map((c) => c.name), ['A'], 'without what hardly any of them runs')
 assert(trickKind('[Hidden] (Hide now.)\n[Action] (Play on your turn.)\nStun a unit.') === 'hidden', 'hidden beats action')
 assert(trickKind('[Quick-Draw] (This has [Reaction].)\n[Equip] [1]') === 'reaction', 'quick-draw is a reaction')
 assert(trickKind('Deal 3 to a unit.\nYour spells have [Reaction].') === null, 'a mention in prose is no trick')
-same(typicalTricks({ n: 4, main: { X: [4, 9], Y: [1, 1], Z: [3, 3] } }, (n) => (n === 'Z' ? 'Draw 1.' : '[Action] Deal 2.')).map((x) => x.name), ['X', 'Y'], 'tricks in a quarter of the lists')
 
 // Advice, on the real cards' texts.
 const real = JSON.parse(readFileSync(new URL('../public/cards.json', import.meta.url), 'utf8')).cards
 const none = { gear: 0, spells: 0, trash: 0, small: 0, big: 0 }
 const all = { gear: 99, spells: 99, trash: 99, small: 99, big: 99 }
+const errata = JSON.parse(readFileSync(new URL('../public/card-errata.json', import.meta.url), 'utf8'))
 const ask = (name, p, domains = []) => {
   const c = real.find((x) => (x.subtitle ? `${x.name}, ${x.subtitle}` : x.name) === name)
   assert(c, `${name} is in the catalogue`)
-  const a = adviceFor(c, c.rulesText || '', domains, p)
+  const a = adviceFor(c, errata.byName[name.toLowerCase()]?.newText || c.rulesText || '', domains, p)
   return a && `${a.verdict} ${a.target ?? a.domain}`
 }
 for (const [name, target] of [['Salvage', 'gear'], ['Disarming Rake', 'gear'], ['Thermo Beam', 'gear'], ['Turn to Dust', 'gear'], ['Not So Fast', 'spells'], ['Unyielding Spirit', 'spells'], ['Disposal Order', 'trash'], ['Gust', 'small']]) {
   assert(ask(name, all) === `good ${target}`, `${name} is good against ${target}: ${ask(name, all)}`)
   assert(ask(name, none) === `bad ${target}`, `${name} is dead without ${target}: ${ask(name, none)}`)
 }
-assert(ask('Vengeance', all) === 'good big' && ask('Vengeance', none) === null, 'hard removal is never called weak')
+for (const name of ['Vengeance', 'Unchecked Power', 'Singularity', 'The Ruination']) assert(ask(name, all) === 'good big' && ask(name, none) === null, `${name}: hard removal is never called weak`)
 assert(ask('Baron Nashor', none) === null, 'a unit is not taken out for a side effect')
 assert(ask('Aspiring Engineer', all) === null, 'gear from the own trash is no answer')
 assert(ask('Salvage', { ...none, gear: 4 }) === null, 'an ordinary count gives no advice')
@@ -95,7 +96,7 @@ const pool = [
 const inPool = (n) => pool.find((c) => (c.subtitle ? `${c.name}, ${c.subtitle}` : c.name) === n)
 const world = { legends: {
   'Hero, Me': { n: 10, from: '2026-01-01', to: '2026-06-01', bf: {}, side: { Tech: [2, 4] }, main: { Staple: [9, 27], Fine: [8, 24], Weak: [1, 3], Scrapheap: [10, 30], Blue: [10, 30], 'Own Sig': [6, 6], Dead: [9, 27] } },
-  'Other, Me': { n: 20, from: '2026-01-01', to: '2026-09-01', bf: {}, side: { 'Rare Tech': [4, 8], 'Foreign Sig': [20, 40], Tech: [9, 9] }, main: { Later: [1, 1] } },
+  'Other, Me': { n: 20, from: '2026-01-01', to: '2026-09-01', bf: {}, side: { 'Rare Tech': [2, 4], 'Foreign Sig': [20, 40], Tech: [9, 9] }, main: { Later: [1, 1] } },
 } }
 const known = knownCards(world, inPool)
 same([known(inPool('Weak'), '2026-06-01'), known(inPool('Later'), '2026-06-01'), known(inPool('Later'), '2026-09-01'), known(inPool('Fresh'), '2026-09-01')], [true, false, true, false], 'a set counts once lists of that day could run it')
