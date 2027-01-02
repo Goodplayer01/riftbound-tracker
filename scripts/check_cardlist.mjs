@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs'
-import { copiesOf, deckFrom, nearestCard, planDeck, readList, resolveToken } from '../src/cardList.ts'
+import { copiesOf, deckFrom, nameFinder, nearestCard, planDeck, readList, resolveToken } from '../src/cardList.ts'
 import { displayCardName } from '../src/deckHelpers.ts'
 
 function assert(cond, msg) {
@@ -22,6 +22,9 @@ for (const name of new Set(cards.map(displayCardName))) for (const line of [`2 $
   const [a, more] = read(line)
   assert(a.card && displayCardName(a.card) === name && a.qty === 2 && !more, `the line ${line}`)
 }
+
+const byName = nameFinder(cards)
+assert(byName('Traveling Merchant').code === 'OGN-185/298' && byName('Traveling Merchant') === byName('traveling merchant') && byName('No such card') === undefined && byName('No such card') === undefined, 'names looked up again and again')
 
 // The count, as people write it.
 for (const line of ['3 Traveling Merchant', '3x Traveling Merchant', '3 x Traveling Merchant', '3× Traveling Merchant', '3xTraveling Merchant', 'x3 Traveling Merchant', '(3) Traveling Merchant', '[3] Traveling Merchant', '- 3 Traveling Merchant', '3\tTraveling Merchant', 'Traveling Merchant x3', 'Traveling Merchant 3', 'Traveling Merchant (3)', 'Traveling Merchant (x3)']) is(line, '3x OGN-185/298')

@@ -3,6 +3,10 @@ import { displayCardName } from './deckHelpers.ts'
 
 export type BanStatus = 'banned' | 'banned2v2' | null
 
+/** The first day of the newest bans below and the newest set that day. Tournament results and deck lists from before it
+ *  show a game that is gone (scripts/bake_meta.mjs, bake_toplists.mjs): a new ban list needs a new day here. */
+export const BANS = { from: '2026-11-23', set: 'Radiance' }
+
 /** Normalize for ban-list matching (display name form). */
 function normKey(s: string) {
   return s.trim().toLowerCase().replace(/\s+/g, ' ')

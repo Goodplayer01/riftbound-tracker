@@ -20,7 +20,7 @@ for (const key of Object.keys(de).filter((k) => k.endsWith('.1'))) {
 
 assert(t('de', 'decks.count', { n: 1 }) === '1 Deck' && t('en', 'decks.count', { n: 1 }) === '1 deck', 'one deck')
 assert(t('de', 'decks.count', { n: 2 }) === '2 Decks' && t('en', 'decks.count', { n: 0 }) === '0 decks', 'several decks, and none')
-assert(t('en', 'mu.gamesFew', { n: '1' }).startsWith('Only one'), 'a number that is text already')
+assert(t('en', 'decks.count', { n: '1' }) === '1 deck', 'a number that is text already')
 assert(t('de', 'decks.lackOf', { cards: 30, n: 1 }) === '30 Karten, 1 davon fehlt', 'the other numbers stay')
 assert(t('de', 'decks.inPill', { deck: 'A $& B', n: 1 }) === 'In A $& B ×1', 'a text without a form of its own, and a name that looks like code')
 assert(t('de', 'no.such.text') === 'no.such.text', 'an unknown text shows its key')

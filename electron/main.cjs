@@ -2,6 +2,7 @@ const { app, BrowserWindow, shell, ipcMain, Menu, nativeImage, protocol, net, di
 const path = require('path')
 const fs = require('fs')
 const crypto = require('crypto')
+const { askRiot } = require('./rbEvents.cjs')
 const { fetchRiotNews } = require('./riotNews.cjs')
 const { savePdf } = require('./pdf.cjs')
 
@@ -256,21 +257,8 @@ ipcMain.handle('window:close', () => {
 })
 
 
-// Riftbound event search on events.playriftbound.com (the "Events" page on playriftbound.com).
-// The endpoint only runs persisted queries by id; ids are the sha256 of the query body in the site's
-// query manifest. shortcut: ids are pinned here. When Riot changes the search query the Store tab says the
-// search is not reachable; when only the organizer query changes, stores keep their events without contacts.
-// Then copy the new ids from the manifest chunk of the events page.
-const RB_EVENTS_URL = 'https://events.playriftbound.com/api/gql'
-const RB_EVENTS_QUERIES = {
-  search: { name: 'CompeteTournamentSearch', hash: '868030f676276bec926c740aada7129713d4097f6e2dd7c3a0451c4fb43852eb' },
-  organizer: { name: 'OrganizerSummary', hash: '3c1b5c84a25e8c304922e4130a99a196e6eac6c90d740690ba1afd0f040010cf' },
-  // One event with its registered players, pairings, game results and standings (the public event page; no login needed).
-  event: { name: 'GetCompeteTournamentForRiftboundPlayer', hash: '8e2ea589083e8d44d76670224074d45fa5ad562dc209cb757786b256e84aa191' },
-}
-
+// Riftbound's events (rbEvents.cjs): the search, a store's profile and one event with its players and results.
 ipcMain.handle('net:rbEvents', async (_e, req) => {
-  let op
   let variables
   if (req && req.op === 'search') {
     const { lat, lng, distanceMeters, from, after } = req
@@ -279,7 +267,6 @@ ipcMain.handle('net:rbEvents', async (_e, req) => {
     if (!ok || (from != null && (typeof from !== 'string' || !/^\d{4}-\d\d-\d\dT[\d:.]+Z$/.test(from))) || (after != null && (typeof after !== 'string' || !/^[A-Za-z0-9+/=_-]{1,200}$/.test(after)))) {
       return { ok: false, error: 'invalid search' }
     }
-    op = RB_EVENTS_QUERIES.search
     variables = {
       sport: 'rb',
       first: 50,
@@ -293,41 +280,17 @@ ipcMain.handle('net:rbEvents', async (_e, req) => {
       ...(after ? { after } : {}),
     }
   } else if (req && req.op === 'organizer' && typeof req.id === 'string' && /^[0-9a-f-]{36}$/i.test(req.id)) {
-    op = RB_EVENTS_QUERIES.organizer
     variables = { id: req.id }
   } else if (req && req.op === 'event' && typeof req.id === 'string' && /^\d{1,30}$/.test(req.id)) {
-    op = RB_EVENTS_QUERIES.event
     variables = { tournamentId: req.id, includeAdminFields: false }
   } else {
     return { ok: false, error: 'invalid request' }
   }
   try {
-    const res = await fetch(RB_EVENTS_URL, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Accept: 'application/graphql-response+json,application/json;q=0.9',
-        // The endpoint rejects requests without Apollo client headers.
-        'apollographql-client-name': 'Esports Web',
-        'apollographql-client-version': app.getVersion(),
-        'User-Agent': 'Deakrix/' + app.getVersion() + ' (events and own matches)',
-      },
-      body: JSON.stringify({
-        operationName: op.name,
-        variables,
-        extensions: { persistedQuery: { version: 1, sha256Hash: op.hash } },
-      }),
-      signal: AbortSignal.timeout(20000),
-    })
-    const json = await res.json().catch(() => null)
-    // The profile of a store without a phone number comes with an error about that, and with everything else there is.
-    const enough = op === RB_EVENTS_QUERIES.organizer && json?.data?.organizerSummary
-    if (!res.ok || !json || (json.errors?.length && !enough)) {
-      return { ok: false, error: json?.errors?.[0]?.message || 'HTTP ' + res.status }
-    }
-    return { ok: true, data: json.data }
+    const data = await askRiot(req.op, variables, { version: app.getVersion(), agent: 'Deakrix/' + app.getVersion() + ' (events and own matches)' })
+    return { ok: true, data }
   } catch (e) {
-    return { ok: false, error: String(e) }
+    return { ok: false, error: e?.message || String(e) }
   }
 })
 

@@ -10,4 +10,6 @@ tsconfig.tsbuildinfo
 
 # Baked by scripts/bake_thumbs.py in the Release workflow
 public/thumbs/
+# Events scripts/bake_meta.mjs has read, kept between its runs
+.meta-cache.json
 __pycache__/

@@ -3,8 +3,8 @@ import { cardThumb } from './cardImages'
 import { RuleWords, RulingAnswer } from './CardRules'
 import { displayCardName } from './deckHelpers'
 import { Icon, type IconName } from './Icon'
-import { t, type Lang } from './i18n'
-import { Thumb } from './MatchupView'
+import { cardWord, t, type Lang } from './i18n'
+import { Thumb } from './Thumb'
 import { ruleWithParts, spotIndex, spotSearch, type SpotAction, type SpotHit, type SpotSet } from './quickSearch'
 import type { Rule, RulesFile } from './rules'
 import { RulesText } from './RulesText'
@@ -130,6 +130,7 @@ export function Spotlight({ lang, cards, owned, decks, legendOf, sets, actions, 
     )
   }
 
+  const count = (deck: Deck) => deck.cards.reduce((n, c) => n + c.qty, 0)
   function preview(h: SpotHit) {
     if (h.kind === 'card' || h.kind === 'deck') {
       const card = h.kind === 'card' ? h.card : h.legend
@@ -140,7 +141,7 @@ export function Spotlight({ lang, cards, owned, decks, legendOf, sets, actions, 
           </div>
           <h3>{h.kind === 'card' ? displayCardName(h.card) : h.deck.name}</h3>
           {card && <p className="sub">{h.kind === 'card' ? cardLine(card) : displayCardName(card)}</p>}
-          {h.kind === 'card' ? info(h.card) : <p className="sub">{t(lang, 'ds.cards')}: {h.deck.cards.reduce((n, c) => n + c.qty, 0)}</p>}
+          {h.kind === 'card' ? info(h.card) : <p className="sub">{count(h.deck)} {cardWord(lang, count(h.deck))}</p>}
         </>
       )
     }
